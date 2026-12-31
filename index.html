@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
-<title>IZT AI Studio Toolkit • 1.0</title>
+<title>IZT AI Studio Toolkit • 1.1</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#e9ecf3;background:#101319;font:14px/1.45 system-ui,sans-serif;--accent:#ffbc74;--line:#313641;--muted:#a9b1c2;color-scheme:dark}
 button,input,textarea,select{font:inherit;color:inherit;background:#20252e;border:1px solid #393f4c;border-radius:8px;padding:8px 11px;min-width:0}button,select{cursor:pointer}button:hover,button.active{border-color:var(--accent);color:var(--accent)}button.primary{background:var(--accent);color:#25190f;font-weight:650;border-color:transparent}button.primary:hover{background:#ffcf99}button:disabled{opacity:.4;cursor:default}
@@ -16,8 +16,8 @@ h2,h3,p{margin:0 0 12px}h2{font-size:17px}h3{font-size:15px}p,pre{white-space:pr
 @media(max-width:940px){.layout{grid-template-columns:1fr}aside{max-height:none;position:static}.brand{width:100%}.toolbar #title{flex-basis:100%}}
 @media(max-width:560px){.cards{grid-template-columns:1fr}.toolbar{gap:6px}button{padding:7px}.panel{padding:12px}header{gap:6px}.toolbar input{width:68px}}
 @media print{body{background:white;color:black}header,nav,.toolbar,aside,footer,#timeline,.noprint,#note{display:none}.layout{display:block}button.card,article{background:white;color:black;break-inside:avoid}.sub,.status,small{color:#333}.cards{grid-template-columns:1fr 1fr}.card.active{box-shadow:none}}
-</style></head>
-<body><header id="head"></header><main><div class="toolbar" id="tools"></div><nav></nav>
+#player{background:#161b24;color:inherit;border:1px solid #48525d;border-radius:16px;width:min(900px,96vw)}#player::backdrop{background:#070a10df}#screen{margin:12px auto;display:grid;justify-items:center;background:#090c11}#screen .frame{width:100%;max-height:58vh}#screen .frame svg{object-fit:contain}#cue{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:10px}#seek{accent-color:var(--accent)}#clock{font:13px monospace}#combined{max-height:48vh;overflow:auto}@media print{#combined{max-height:none;overflow:visible}}</style></head>
+<body><dialog id="player"></dialog><header id="head"></header><main><div class="toolbar" id="tools"></div><nav></nav>
 <div class="layout"><section><div id="timeline" class="panel"></div><div id="view"></div></section><aside class="panel"></aside></div>
 <div id="note" role="status" class="sub"></div><footer></footer></main>
 <input type="file" id="open" accept=".json" hidden><input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden><div id="toast" hidden role="alert"></div>
@@ -81,9 +81,99 @@ const field=(name,label,kind='',obj=project.shots[pos],scope='shot')=>{
  return '<label>'+label+(Array.isArray(kind)?`<select ${attrs}>${opts(kind,v)}</select>`:kind==='area'?`<textarea maxlength="100000" ${attrs}>${esc(v)}</textarea>`:`<input maxlength="100000" ${attrs} value="${esc(v)}">`)+'</label>'
 }
 const frame=(s,i)=>`<span class="frame" style="aspect-ratio:${project.ratio.replace(':','/')}">${diagram(s)}<span class="chip">#${num(i)} · ${sec(s)} s</span></span>`
+const models=['Universal','Seedance 2.0','Kling 3.0']
+const mode=()=>models.includes(project.model)?project.model:models[0]
+const seconds=n=>+(n/project.fps).toFixed(4)
+function selection(only=project.onlyScene){
+ return project.shots.map((s,i)=>({s,i})).filter(({s})=>!only||s.scene===project.shots[pos].scene)
+}
+function sequence(only){
+ let n=0,r=0
+ const rows=selection(only).map(({s,i})=>{
+  const start=n;n+=s.frames
+  return {s,i,start,end:n,ref:s.image?++r:0}
+ })
+ return {rows,total:n,count:r}
+}
+function master(){
+ const {rows,total}=sequence()
+ const clean=x=>x.replace(/^(Предложение внешности|Черновой режиссёрский тест)[:.]\s*/i,'').trim()
+ const name=i=>project.characters[i].name.replace(/\s*\(эскиз\)$/i,'')
+ const people=[...new Set(rows.flatMap(({s})=>s.cast))]
+ const lines=[seconds(total)+' s · '+project.fps+' fps · '+project.ratio,clean(project.style),
+ t('Сохраняй облик героев, реквизит и направление движения между планами.','Keep character designs, props and screen direction consistent across cuts.'),
+ ...people.map(i=>name(i)+' — '+clean(project.characters[i].look))]
+ for(const {s,i,start,end,ref} of rows){
+ const link=mode()===models[1]&&ref?'@Image'+ref:mode()===models[2]&&start===0&&ref?t('Начальный кадр','Start frame'):''
+ lines.push('\n'+seconds(start)+'–'+seconds(end)+' s · #'+num(i)+' '+link,
+ [sizes()[s.size],moves()[s.move],s.camera].filter(Boolean).join(' · '),
+ [s.cast.map(name).join(', '),s.action].filter(Boolean).join(' — '),
+ s.dialogue&&t('Реплика — ','Dialogue — ')+s.dialogue,s.sound&&t('Звук — ','Sound — ')+s.sound)
+ }
+ return lines.filter(Boolean).join('\n')
+}
+function promptBox(){
+ const {rows,total,count}=sequence()
+ const advice=mode()===models[1]?t('Загрузи JPEG из ZIP по порядку номеров. @Image соответствует порядку загрузки.','Upload ZIP images in numerical order for @Image references.'):mode()===models[2]?t('Для API берётся только первый кадр. Остальные планы описаны текстом.','API uses the first frame only. Later cuts are described in text.'):t('Промпт без привязки к сервису.','Provider-neutral prompt.')
+ return '<article><div class="row"><b>'+t('Единый промпт','Combined prompt')+'</b><span class="right accent">'+seconds(total)+' s · '+total+' '+t('кадр.','frames')+'</span></div><div class="row noprint" style="margin:12px 0"><select id="model" aria-label="Model">'+models.map(m=>'<option '+(m===mode()?'selected':'')+'>'+m+'</option>').join('')+'</select><select id="scope" aria-label="Scope"><option value="all">'+t('Весь проект','All shots')+'</option><option value="scene" '+(project.onlyScene?'selected':'')+'>'+t('Сцена ','Scene ')+esc(project.shots[pos].scene)+'</option></select></div><p class="sub">'+advice+' · JPEG × '+count+'</p><pre id="combined">'+esc(master())+'</pre><div class="row noprint">'+btn('fullcopy',t('Копировать целиком','Copy all'),'primary')+btn('fulltxt','↓ TXT')+btn('bundle',t('↓ Промпт и кадры ZIP','↓ Prompt & frames ZIP'))+'</div></article><h2>'+t('По планам','Individual shots')+'</h2>'
+}
+// Stored ZIP, little endian, UTF-8 filenames. JPEGs are already compressed.
+function pack(files){
+ const enc=new TextEncoder(),chunks=[],central=[]
+ let offset=0,bytes=0
+ function header(n){const data=new Uint8Array(n),v=new DataView(data.buffer);return {data,u:(i,x)=>v.setUint16(i,x,true),d:(i,x)=>v.setUint32(i,x,true)}}
+ for(const [path,buf] of files){
+ const name=enc.encode(path),data=typeof buf==='string'?enc.encode(buf):buf
+ let crc=-1
+ for(const x of data){crc^=x;for(let j=0;j<8;j++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+ const a=header(30),b=header(46)
+ a.d(0,0x04034b50);a.u(4,20);a.u(6,2048);a.u(12,33);a.d(14,~crc);a.d(18,data.length);a.d(22,data.length);a.u(26,name.length)
+ b.d(0,0x02014b50);b.u(4,20);b.data.set(a.data.slice(4),6);b.d(42,offset)
+ chunks.push(a.data,name,data);central.push(b.data,name)
+ offset+=30+name.length+data.length;bytes+=46+name.length
+ }
+ const e=header(22);e.d(0,0x06054b50);e.u(8,files.length);e.u(10,files.length);e.d(12,bytes);e.d(16,offset)
+ return new Blob([...chunks,...central,e.data],{type:'application/zip'})
+}
+function bundle(){
+ const {rows,total}=sequence(),files=[['prompt.txt',master()]]
+ const images=[]
+ for(const {s,i,ref} of rows)if(ref){
+ const path='image-'+String(ref).padStart(3,'0')+'-shot-'+num(i)+'.jpg'
+ files.push([path,Uint8Array.from(atob(s.image.split(',')[1]),x=>x.charCodeAt(0))]);images.push(path)
+ }
+ files.push(['job.json',JSON.stringify({model:mode(),duration:total/project.fps,ratio:project.ratio,images,first:!!rows[0].ref},null,2)])
+ download('zip',pack(files))
+}
+let playId=0
+function preview(){
+ const dialog=$('#player'),{rows,total}=tab===4?sequence():sequence(false)
+ dialog.innerHTML='<div class="row"><b>'+t('Просмотр раскадровки','Storyboard playback')+'</b><span id="clock" class="right"></span><button id="closeplay">×</button></div><div id="screen"></div><div class="row"><button id="pause"></button><input id="seek" class="grow" type="range" min="0" max="'+total+'" value="0" aria-label="Seek"></div><div id="cue"></div>'
+ dialog.showModal()
+ let current=0,last=-1,base=0,running=false
+ const pause=$('#pause'),seek=$('#seek')
+ function draw(n){
+ current=Math.min(total,n);seek.value=current
+ const row=rows.find(x=>x.end>current)||rows[rows.length-1]
+ $('#clock').textContent=tc(current)+' / '+tc(total)
+ if(last===row.i)return
+ last=row.i
+ $('#screen').innerHTML=frame(row.s,last)
+ $('#cue').textContent=[row.s.action,row.s.dialogue,row.s.sound&&'♫ '+row.s.sound].filter(Boolean).join('\n')
+ }
+ function stop(){cancelAnimationFrame(playId);running=false;pause.textContent=current===total?t('Повтор','Replay'):t('Играть','Play')}
+ function tick(now){draw(Math.max(0,Math.floor((now-base)*project.fps/1000)));if(current===total)stop();else playId=requestAnimationFrame(tick)}
+ function start(){if(current===total)draw(0);running=true;base=performance.now()-current*1000/project.fps;pause.textContent=t('Пауза','Pause');playId=requestAnimationFrame(tick)}
+ pause.onclick=()=>running?stop():start()
+ seek.oninput=()=>{draw(+seek.value);stop()}
+ $('#closeplay').onclick=()=>dialog.close()
+ dialog.onclose=stop
+ draw(0);start()
+}
+
 function shell(){
  document.documentElement.lang=en?'en':'ru'
- $('#head').innerHTML='<div class="brand">'+logo+' IZT AI Studio <small>Toolkit 1.0</small></div>'+btn('new',t('Новый','New'))+btn('demo',t('Пример','Demo'))+btn('open',t('Открыть','Open'))+btn('save',t('Сохранить JSON','Save JSON'),'primary')+btn('lang',t('English','Русский'))
+ $('#head').innerHTML='<div class="brand">'+logo+' IZT AI Studio <small>Toolkit 1.1</small></div>'+btn('new',t('Новый','New'))+btn('demo',t('Пример','Demo'))+btn('open',t('Открыть','Open'))+btn('save',t('Сохранить JSON','Save JSON'),'primary')+btn('lang',t('English','Русский'))
  $('#tools').innerHTML=`<input id="title" aria-label="${t('Проект','Project')}" maxlength="1000" value="${esc(project.title)}" data-scope="project" data-key="title"><label>FPS <input type="number" min="1" max="120" id="fps" value="${project.fps}"></label>
  <label>${t('Цель, с','Target, s')} <input type="number" min="1" max="86400" id="target" value="${project.target}"></label>
  <select aria-label="${t('Формат','Ratio')}" id="ratio">${['16:9','9:16','1:1','4:3'].map(v=>'<option '+(project.ratio===v?'selected':'')+'>'+v+'</option>').join('')}</select>`
@@ -93,7 +183,7 @@ function shell(){
 }
 function timeline(){
  const total=project.shots.reduce((a,s)=>a+s.frames,0),d=total-project.target*project.fps
- $('#timeline').innerHTML=`<div class="row"><b class="time">${tc(total)}</b><span class="sub">${total} ${t('кадр.','frames')} · ${project.shots.length} ${t('пл.','shots')}</span><output class="right">${d?(d>0?'+':'')+d+t(' кадр. от цели',' frames vs target'):t('Точно по цели','On target')}</output></div><div class="bar">${project.shots.map((s,i)=>btn('pick'+i,num(i),pos===i?'active':'','style="flex:'+s.frames+'"')).join('')}</div><div class="row"><span class="sub">${ranges()[pos].join(' → ')}</span>${btn('add',t('＋ План','＋ Shot'),'right compact')}</div>`
+ $('#timeline').innerHTML=`<div class="row"><b class="time">${tc(total)}</b><span class="sub">${total} ${t('кадр.','frames')} · ${project.shots.length} ${t('пл.','shots')}</span><output class="right">${d?(d>0?'+':'')+d+t(' кадр. от цели',' frames vs target'):t('Точно по цели','On target')}</output></div><div class="bar">${project.shots.map((s,i)=>btn('pick'+i,num(i),pos===i?'active':'','style="flex:'+s.frames+'"')).join('')}</div><div class="row"><span class="sub">${ranges()[pos].join(' → ')}</span>${btn('preview',t('▶ Просмотр','▶ Preview'),'right compact')+btn('tab4',t('Промпт сцены','Scene prompt'),'compact')+btn('add',t('＋ План','＋ Shot'),'compact')}</div>`
 }
 function view(){
  const list=project.shots,cur=list[pos],times=ranges()
@@ -103,7 +193,7 @@ function view(){
  if(tab===1)html='<h2>'+t('Паспорта персонажей','Character profiles')+'</h2>'+project.characters.map((c,i)=>'<article>'+field('name',t('Имя','Name'),'',c,i)+field('look',t('Постоянные признаки внешности и костюма','Appearance and costume continuity'),'area',c,i)+btn('drop'+i,t('Удалить персонажа','Delete character'),'danger compact')+'</article>').join('')+btn('cast',t('＋ Персонаж','＋ Character'),'primary')
  if(tab===2)html='<div class="panel"><div class="preview">'+frame(cur,pos)+'</div><h2>'+sizes()[cur.size]+' · '+moves()[cur.move]+'</h2><p>'+esc(cur.camera)+'</p><hr>'+list.map((s,i)=>'<div class="row">'+edit(i)+'<p class="grow">'+sizes()[s.size]+' / '+moves()[s.move]+' '+esc(s.camera)+'</p></div>').join('')+'</div>'
  if(tab===3)html=list.map((s,i)=>'<article><div class="row">'+edit(i)+'<small>'+times[i].join(' → ')+'</small></div><p>'+esc(s.action)+'</p><b>'+t('Реплика','Dialogue')+'</b><p>'+esc(s.dialogue||'—')+'</p><b>'+t('Звук','Sound')+'</b><p>'+esc(s.sound||'—')+'</p></article>').join('')
- if(tab===4)html=list.map((s,i)=>'<article><div class="row">'+edit(i)+btn('copy'+i,t('Копировать','Copy'),'right compact noprint')+'</div><pre>'+esc(promptFor(s))+'</pre></article>').join('')
+ if(tab===4)html=promptBox()+list.map((s,i)=>'<article><div class="row">'+edit(i)+btn('copy'+i,t('Копировать','Copy'),'right compact noprint')+'</div><pre>'+esc(promptFor(s))+'</pre></article>').join('')
  if(tab===5)html='<article><h2>'+t('Готовность','Completion')+' · '+list.filter(s=>s.status===3).length+' / '+list.length+'</h2>'+stages().map((st,j)=>'<p class="status">'+st+' · '+list.filter(s=>s.status===j).length+'</p>'+list.map((s,i)=>s.status===j?btn('pick'+i,'#'+num(i)+' · '+esc(s.owner||'—')+' · '+esc(s.action),'wide '+(i===pos?'active':'')):'').join('')).join('')+'</article>'
  $('#view').innerHTML=html
 }
@@ -129,7 +219,7 @@ function persist(){
 }
 function download(ext,data){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(new Blob([data],{type:ext==='json'?'application/json':'text/plain;charset=utf-8'}))
+ a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type:ext==='json'?'application/json':'text/plain;charset=utf-8'}))
  a.download='IZT-'+project.title.replace(/[^\p{L}\p{N}_-]/gu,'_').slice(0,55)+'-'+Date.now()+'.'+ext
  a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
@@ -151,6 +241,7 @@ document.addEventListener('input',e=>{
 })
 document.addEventListener('change',async e=>{
  const el=e.target,id=el.id,v=Number(el.value),s=project.shots[pos]
+ if(id==='model'||id==='scope'){if(id==='model')project.model=el.value;else project.onlyScene=el.value==='scene';persist();view();return}
  if(id==='open'||id==='photo'){
  const file=el.files[0];el.value='';if(!file)return
  try{
@@ -178,6 +269,10 @@ document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-do]');if(!b)return
  const [,cmd,idx]=b.dataset.do.match(/^([a-z]+)(\d*)$/),i=+idx,a=project.shots,s=a[pos]
  switch(cmd){
+ case 'preview':return preview()
+ case 'bundle':return bundle()
+ case 'fulltxt':return download('txt',master())
+ case 'fullcopy':try{await navigator.clipboard.writeText(master());notify(t('Скопировано','Copied'))}catch{notify(t('Скачай TXT','Download TXT'))}return
  case 'tab':tab=i;return shell()
  case 'lang':en=!en;$('#note').textContent='';shell();persist();return
  case 'new':case 'demo':return replaceProject(init(cmd==='demo'))
