@@ -1,11 +1,11 @@
 <img src="logo.svg" width="56" alt="IZT">
 
-# IZT AI Studio Toolkit · 1.0
+# IZT AI Studio Toolkit · 1.1
 
 **Plan shots, check timing and prepare video prompts in one local workspace.**  
 Developed by IZT Studio · English / Русский · MIT
 
-**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 1.0.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v1.0.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
+**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 1.1.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v1.1.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
 
 ## Быстрый старт
 
@@ -51,3 +51,32 @@ python test_ui.py
 For bug reports, provide a minimal fictional project, browser version, expected timing and actual results. Contributions should include a regression test and both UI languages.
 
 [MIT](LICENSE)
+
+## 1.1 · От раскадровки к ролику
+
+1. Сохрани текущий проект в JSON. Открой файл версии 1.0 или создай новый.
+2. «Просмотр» воспроизводит статичные рисунки по таймкодам. Ползунок останавливает воспроизведение на выбранном кадре. Реплики и звуки отображаются текстом.
+3. Открой «Промпт сцены». Выбери весь проект или номер сцены текущего плана. Одинаковые номера объединяются в порядке монтажа. Таймкоды отсчитываются от нуля. Здесь «Просмотр» учитывает выбор.
+4. Выбери профиль, скопируй единый текст либо нажми «Промпт и кадры ZIP». Архив содержит prompt.txt, job.json и JPEG из проекта. Встроенные схематические рисунки демонстрации в архив не входят.
+5. Seedance использует нумерацию @Image по порядку загруженных рисунков. Для Kling нужен рисунок первого плана. Остальные указания передаются в тексте. Точное соблюдение склеек и частоты кадров моделью не гарантируется.
+
+## Optional fal API / Дополнительная генерация
+
+The website sends nothing to fal. Use Python 3.10+ and the local generate.py script from the release. Use only material you are allowed to share. Keep credentials outside the browser, repository and project files.
+
+Проверка ZIP локальная и бесплатная. Замени scene.zip именем скачанного архива.
+
+```sh
+python generate.py scene.zip
+```
+
+Paid submission requires a separate fal account, a local FAL_KEY environment variable and the fal-client package. Review the provider price and data policy first. The script sends the prompt and relevant JPEGs with audio generation enabled only after --submit and explicit YES. It prints a request ID and the resulting video URL. Check the provider dashboard before retrying an interrupted request.
+
+Для платного запуска установи fal-client и задай FAL_KEY локально. Только команда с --submit и ввод YES передают текст и выбранные изображения внешнему сервису и могут списать средства. Сначала проверь тариф. Ключ в JSON не записывай.
+
+```sh
+python -m pip install fal-client
+python generate.py scene.zip --submit
+```
+
+[Seedance reference API](https://fal.ai/models/bytedance/seedance-2.0/reference-to-video/api) · [Kling image API](https://fal.ai/models/fal-ai/kling-video/v3/standard/image-to-video/api)

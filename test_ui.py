@@ -48,5 +48,31 @@ with sync_playwright() as pw:
     assert "Fog" in page.inner_text("#view")
     page.set_viewport_size({"width":390,"height":844})
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    click("tab4")
+    page.select_option("#scope", "scene")
+    page.select_option("#model", "Seedance 2.0")
+    assert "4.5 s" in page.inner_text("#combined")
+    click("preview")
+    page.wait_for_selector("#player[open]")
+    page.click("#pause")
+    page.locator("#seek").press("End")
+    assert "00:00:04:15" in page.inner_text("#clock")
+    page.click("#closeplay")
+    click("tab0")
+    page.set_input_files("#photo", {"name":"demo.png", "mimeType":"image/png",
+                                     "buffer":page.screenshot()})
+    page.wait_for_selector(".card img")
+    click("tab4")
+    assert "@Image1" in page.inner_text("#combined")
+    from generate import prepare
+    for model in ["Seedance 2.0", "Kling 3.0"]:
+        page.select_option("#model", model)
+        page.fill("#duration", "2")
+        page.press("#duration", "Tab")
+        with page.expect_download() as grab:
+            click("bundle")
+        endpoint, args = prepare(grab.value.path())
+        assert args["duration"] == "5"
+        assert ("image_urls" in args) == model.startswith("Seedance")
     assert not errors, errors
     browser.close()
