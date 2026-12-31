@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>IZT AI Studio Toolkit</title>
+<style>
+*{box-sizing:border-box}body{background:#12161c;color:#f5f4ed;font:16px/1.5 system-ui;margin:5vh auto;padding:0 5%;max-width:1180px}header,section,footer{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{justify-content:space-between}b,output{color:#acedd4}b{letter-spacing:2px;font-size:13px}h1{font-size:clamp(28px,5vw,54px);letter-spacing:-.04em;margin:20px 0}textarea,input,button{font:inherit;border:1px solid #485260;background:#202733;color:inherit;padding:10px;border-radius:8px}button{cursor:pointer}button:hover{border-color:#acedd4}input{width:85px}textarea{width:100%;margin:12px 0;line-height:1.75}article{padding:18px 0;border-bottom:1px solid #38404c;white-space:pre-wrap;overflow-wrap:anywhere}p,label{color:#bac5d2}footer{margin:24px 0}#save{background:#acedd4;color:#12161c;font-weight:bold}button:disabled{opacity:.45}#bar{display:flex;gap:2px;margin:20px 0;height:9px}i{background:#acedd4}i:nth-child(even){background:#ffb285}output{font-weight:bold;font-variant-numeric:tabular-nums}
+</style>
+<header><b>IZT / AI STUDIO TOOLKIT　 0.1</b><button id="lang">English</button></header>
+<h1></h1>
+<section><label><span></span> <input id="fps" type="number" value="24" min="1" max="120"></label>
+<label><span></span> <input id="limit" type="number" value="10" min="1"></label></section>
+<p></p>
+<textarea id="shots" rows="6" aria-label="Shots" spellcheck="false">3 | Общий план | Маяк освещает пустой причал | Медленный наезд | Шум волн
+2 | Деталь | На перила садится чайка | Статика | Взмах крыльев
+5 | Средний план | Чайка поворачивается к свету | Панорама вправо | Гудок</textarea>
+<output aria-live="polite"></output><div id="bar"></div><main></main>
+<footer><button id="save">CSV</button><button id="txt">TXT</button></footer>
+<script>
+const $=s=>document.querySelector(s)
+let en=false, rows=[]
+function tc(n,f){
+ return [Math.floor(n/(3600*f)),Math.floor(n/(60*f))%60,Math.floor(n/f)%60,n%f].map(v=>String(v).padStart(2,'0')).join(':')
+}
+function render(){
+ const f=Number($('#fps').value),limit=Number($('#limit').value)
+ const t=(ru,eng)=>en?eng:ru
+ $('#lang').textContent=t('English','Русский')
+ document.documentElement.lang=t('ru','en')
+ $('h1').textContent=t('Монтажный лист','Shot planner')
+ $('span').textContent=t('Кадров/с','FPS')
+ $('label+label span').textContent=t('Лимит, сек','Target, sec')
+ $('p').textContent=t('Строка на каждый план. Секунды | Крупность | Действие | Камера | Звук','One shot per line. Seconds | Framing | Action | Camera | Sound')
+ $('#save').textContent=t('Скачать CSV','Download CSV')
+ $('#txt').textContent=t('Промпты TXT','Prompts TXT')
+ $('main').replaceChildren()
+ $('#bar').replaceChildren()
+ $('#save').disabled=$('#txt').disabled=true
+ const out=$('output')
+ rows=[]
+ if(!Number.isInteger(f)||f<1||f>120||!Number.isInteger(limit)||limit<1){out.textContent=t('Проверь частоту и лимит.','Check FPS and target.');return}
+ let n=0
+ for(const [idx,line] of $('#shots').value.split('\n').entries()){
+  if(!line.trim())continue
+  const fields=line.split('|').map(v=>v.trim())
+  const frames=Number(fields[0].replace(',','.'))*f
+  if(fields.length!==5||fields.some(v=>!v)||!Number.isFinite(frames)||frames<1||frames>86400*f||Math.abs(frames-Math.round(frames))>1e-6){
+   out.textContent=t('Проверь строку ','Check line ')+(idx+1)+t('. Нужны пять полей и целое число кадров (до суток).','. Use five fields and whole frames (up to 24 h).');return
+  }
+  const start=n
+  n+=Math.round(frames)
+  rows.push([rows.length+1,tc(start,f),tc(n,f),n-start,...fields.slice(1)])
+ }
+ if(!rows.length){out.textContent=t('Добавь план','Add a shot');return}
+ const d=n-limit*f
+ out.textContent=tc(n,f)+' • '+n+t(' кадр.',' frames')+' • '+(d===0?t('Точно по лимиту','On target'):(d>0?'+':'')+d+t(' кадр. от лимита',' frames vs target'))
+ for(const [id,a,b,len,size,action,cam,sound] of rows){
+  const seg=document.createElement('i')
+  seg.style.flex=len
+  $('#bar').append(seg)
+  const item=document.createElement('article')
+  item.textContent='#'+id+'   '+a+' → '+b+'   ·   '+len+'/'+f+' s\n'+size+'. '+action+'. '+cam+'. '+t('Звук — ','Sound — ')+sound
+  $('main').append(item)
+ }
+ $('#save').disabled=$('#txt').disabled=false
+}
+function download(ext,data){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(new Blob([data],{type:'text/plain;charset=utf-8'}))
+ a.download='IZT-'+$('#fps').value+'fps.'+ext
+ a.click()
+ setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+}
+function csvCell(v){
+ const s=String(v)
+ return '"'+(/^[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"'
+}
+$('#save').onclick=()=>download('csv','\ufeffID,In,Out,Frames,Framing,Action,Camera,Sound\r\n'+rows.map(r=>r.map(csvCell).join(',')).join('\r\n'))
+$('#txt').onclick=()=>download('txt',Array.from(document.querySelectorAll('article'),a=>a.textContent).join('\n\n'))
+$('#lang').onclick=()=>{en=!en;render()}
+document.oninput=render
+render()
+</script></html>
