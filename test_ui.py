@@ -220,5 +220,32 @@ with sync_playwright() as pw:
     expect(page.locator(".refcard")).to_have_count(1)
     page.set_input_files("#libFile",{"name":"library.json","mimeType":"application/json","buffer":backup})
     expect(page.locator(".refcard")).to_have_count(1)
+    click("tab10")
+    expect(page.locator("#frameChoices .chooseFrame")).to_have_count(1)
+    click("pick0")
+    pic1 = page.screenshot()
+    page.fill("#frameQuery","zz_no_match")
+    pic2 = page.screenshot()
+    page.set_input_files("#frameFiles", [
+        {"name":"angle.png","mimeType":"image/png","buffer":pic1},
+        {"name":"light.png","mimeType":"image/png","buffer":pic2}])
+    expect(page.locator("[data-frame-note]")).to_have_count(3)
+    click("zoomref1")
+    click("close")
+    page.fill('[data-frame-note="1"]',"Camera angle only")
+    click("tab4")
+    assert "Camera angle only" in page.inner_text("#combined")
+    with page.expect_download() as grab:
+        click("bundle")
+    with zipfile.ZipFile(grab.value.path()) as z:
+        assert len(json.loads(z.read("job.json"))["library"]) == 3
+    expect(page.locator("#state")).to_have_text("Сохранено в браузере")
+    page.reload()
+    click("tab10")
+    expect(page.locator('[data-frame-note="1"]')).to_have_value("Camera angle only")
+    click("refremove1")
+    expect(page.locator("[data-frame-note]")).to_have_count(2)
+    click("undo")
+    expect(page.locator("[data-frame-note]")).to_have_count(3)
     assert not errors, errors
     browser.close()

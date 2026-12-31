@@ -1,11 +1,11 @@
 <img src="logo.svg" width="56" alt="IZT">
 
-# IZT AI Studio Toolkit · 2.0
+# IZT AI Studio Toolkit · 2.1
 
 **Plan shots, check timing and prepare video prompts in one local workspace.**  
 Developed by IZT Studio · English / Русский · MIT
 
-**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 2.0.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v2.0.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
+**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 2.1.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v2.1.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
 
 ## Новое в 2.0 / New in 2.0
 
