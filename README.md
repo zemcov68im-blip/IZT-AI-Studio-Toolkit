@@ -1,11 +1,26 @@
 <img src="logo.svg" width="56" alt="IZT">
 
-# IZT AI Studio Toolkit · 2.1
+# IZT AI Studio Toolkit · 3.0
 
 **Plan shots, check timing and prepare video prompts in one local workspace.**  
 Developed by IZT Studio · English / Русский · MIT
 
-**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 2.1.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v2.1.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
+**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 3.0.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v3.0.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
+
+## 3.0 · От сценария до MP4
+
+1. Сохрани текущий проект в JSON и отдельно экспортируй библиотеку. При смене адреса студии импортируй их заново. Паспорта из раздела «Персонажи» сохраняются в общей базе этого браузера для текущего адреса. Для переноса добавь героев в проект и сохрани его JSON.
+2. Во вкладке «Сценарий» введи по плану на строку, например `2 | Пилот: Поехали!`. Проверь разбор и добавь планы. Подбор референсов сравнивает слова в именах файлов или карточек с текстом выбранного плана и героями. Нажми на совпадение для привязки.
+3. В «Дублях и озвучке» импортируй файлы (до 50 МБ каждый, до 120 МБ дублей суммарно). Отметь по одному видео и голосу на план. Цену вводи вручную. Сумма учитывает отклонённые дубли, удаление плана убирает его расходы. Системный голос служит для прослушивания.
+4. В «Монтаже» выставь порядок планов, начало видео и длительность. Выбранная озвучка заменяет звук видео. Просмотр приблизительный. Для MP4 установи FFmpeg с libx264 и ffprobe в PATH. Предел 300 планов и 30 минут. Сначала проверь короткий фрагмент.
+
+### Запуск на компьютере
+
+Распакуй ZIP. Установи Python 3.10+ и открой start.bat или выполни `python studio.py`. Оставь окно открытым. Адрес http://127.0.0.1:8765. Без ключей доступны монтаж и импорт.
+
+Для платных функций задай переменные среды до запуска. OPENAI_API_KEY нужен для анализа текста и проверки одного остановленного кадра выбранного видео по первым четырём прикреплённым изображениям. Ответ добавится к заметкам дубля. Модель можно изменить через IZT_MODEL. Для видео и озвучки установи `py -3 -m pip install fal-client` и задай FAL_KEY. Проверь тариф и права на передачу данных. После подтверждения материалы отправляются провайдеру. Перед повтором проверь историю запросов. Не добавляй ключи в исходники или проект.
+
+**English.** Save project JSON and export your library separately before changing origins. Script splits lines into shots and suggests references by keyword. Store character profiles in Characters. Import takes, select video and replacement audio, record costs manually and preview cuts. Run Python 3.10+ via start.bat or `python studio.py` for local FFmpeg/ffprobe MP4 export. Optional experimental paid actions use OPENAI_API_KEY for breakdown and single-frame review, FAL_KEY and fal-client for video and speech. Confirm only if you agree to transmit the selected content. Live paid calls have not been tested.
 
 ## Новое в 2.0 / New in 2.0
 
