@@ -11,6 +11,8 @@ def prepare(path):
         if sum(f.file_size for f in archive.infolist()) > 200_000_000:
             raise ValueError("Bundle exceeds 200 MB")
         job = json.loads(archive.read("job.json"))
+        if job.get("media") or job["model"] not in ("Seedance 2.0", "Kling 3.0"):
+            raise ValueError("Manual export only. Upload this bundle's files in your video service.")
         prompt = archive.read("prompt.txt").decode("utf-8")
         duration = job["duration"]
         if not isinstance(duration, int) or not 3 <= duration <= 15:

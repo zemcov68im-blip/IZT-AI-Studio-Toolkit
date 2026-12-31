@@ -74,5 +74,85 @@ with sync_playwright() as pw:
         endpoint, args = prepare(grab.value.path())
         assert args["duration"] == "5"
         assert ("image_urls" in args) == model.startswith("Seedance")
+    click("help")
+    click("jump1")
+    assert page.locator('[data-do="attach"]').is_visible()
+    # Record a synthetic canvas so the test uses no external or private files.
+    import base64
+    import io
+    import wave
+    import zipfile
+    clip = base64.b64decode(page.evaluate("""async () => {
+        const c = document.createElement('canvas'), ctx=c.getContext('2d')
+        c.width=64;c.height=64
+        const stream=c.captureStream(15), rec=new MediaRecorder(stream,{mimeType:'video/webm;codecs=vp8'})
+        const chunks=[]
+        rec.ondataavailable=e=>chunks.push(e.data)
+        const done=new Promise(resolve=>rec.onstop=resolve)
+        rec.start()
+        for(let i=0;i<8;i++){
+            ctx.fillRect(i*4,0,4,50)
+            await new Promise(resolve=>setTimeout(resolve,80))
+        }
+        rec.stop(); await done
+        stream.getTracks().forEach(t=>t.stop())
+        return btoa(String.fromCharCode(...new Uint8Array(await new Blob(chunks).arrayBuffer())))
+    }"""))
+    raw = io.BytesIO()
+    with wave.open(raw, "wb") as w:
+        w.setparams((1, 2, 8000, 0, "NONE", "NONE"))
+        w.writeframes(bytes(8000))
+    for k, body, name, mime in [
+        ("video", clip, "cam.webm", "video/webm"),
+        ("audio", raw.getvalue(), "sample.wav", "audio/wav")
+    ]:
+        click("tab6" if k == "video" else "tab7")
+        with page.expect_file_chooser() as picker:
+            click("attach")
+        picker.value.set_files({"name":name, "mimeType":mime,"buffer":body})
+        page.wait_for_function("k=>document.querySelector(k)?.readyState>=1", arg=k)
+        page.fill("#mediaNote", k+" sample note")
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    click("detach")
+    assert page.locator("audio").count() == 0
+    click("undo")
+    assert page.input_value("#mediaNote") == "audio sample note"
+    page.keyboard.press("Control+y")
+    assert not page.locator("audio").count()
+    page.keyboard.press("Control+z")
+    page.wait_for_function("document.querySelector('#state').textContent==='Saved locally'")
+    page.reload()
+    page.wait_for_selector(".card")
+    click("tab6")
+    assert page.input_value("#mediaNote") == "video sample note"
+    click("tab7")
+    assert page.input_value("#mediaNote") == "audio sample note"
+    click("tab4")
+    for model in ["Seedance 2.6","HappyWan","Kling 4.0"]:
+        page.select_option("#model",model)
+        with page.expect_download() as grab:
+            click("bundle")
+        with zipfile.ZipFile(grab.value.path()) as z:
+            assert z.testzip() is None
+            assert z.read("audio-001-shot-01.wav") == raw.getvalue()
+            assert z.read("video-001-shot-01.webm") == clip
+            assert json.loads(z.read("job.json"))["model"] == model
+            text=z.read("prompt.txt").decode().lower()
+            assert all(x in text for x in ["@audio1","@video1","@image1","audio sample note","video sample note"])
+    with page.expect_download() as grab:
+        click("save")
+    saved=grab.value.path().read_bytes()
+    click("new")
+    page.set_input_files("#open", {"name":"demo.json","mimeType":"application/json","buffer":saved})
+    page.wait_for_selector(".card:nth-child(4)")
+    click("tab7")
+    assert page.input_value("#mediaNote") == "audio sample note"
+    click("tab0")
+    click("del")
+    click("undo")
+    assert page.locator(".card").count() == 4
+    click("redo")
+    assert page.locator(".card").count() == 3
+    page.wait_for_function("!dirty")
     assert not errors, errors
     browser.close()
