@@ -2,7 +2,7 @@
 import json
 import os
 from pathlib import Path
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROME_BIN"))
@@ -110,7 +110,7 @@ with sync_playwright() as pw:
         with page.expect_file_chooser() as picker:
             click("attach")
         picker.value.set_files({"name":name, "mimeType":mime,"buffer":body})
-        page.wait_for_function("k=>document.querySelector(k)?.readyState>=1", arg=k)
+        page.locator(k).evaluate("async el=>{await el.play(); el.pause()}")
         page.fill("#mediaNote", k+" sample note")
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     click("detach")
@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     page.keyboard.press("Control+y")
     assert not page.locator("audio").count()
     page.keyboard.press("Control+z")
-    page.wait_for_function("document.querySelector('#state').textContent==='Saved locally'")
+    expect(page.locator("#state")).to_have_text("Сохранено в браузере")
     page.reload()
     page.wait_for_selector(".card")
     click("tab6")
@@ -153,6 +153,6 @@ with sync_playwright() as pw:
     assert page.locator(".card").count() == 4
     click("redo")
     assert page.locator(".card").count() == 3
-    page.wait_for_function("!dirty")
+    expect(page.locator("#state")).to_have_text("Сохранено в браузере")
     assert not errors, errors
     browser.close()
