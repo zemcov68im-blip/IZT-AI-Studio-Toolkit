@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     assert "360" in page.inner_text("#timeline")
 
     def click(cmd):
-        page.locator(f'[data-do="{cmd}"]').first.click()
+        page.locator(f'[data-do="{cmd}"]:visible').first.click()
 
     click("lang")
     assert "On target" in page.inner_text("output")
@@ -187,6 +187,7 @@ with sync_playwright() as pw:
     with page.expect_download() as grab:
         click("save")
     portable=grab.value.path().read_bytes()
+    expect(page.locator("#state")).to_have_text("Сохранено в браузере")
     page.reload()
     page.wait_for_selector(".card")
     click("tab8")
