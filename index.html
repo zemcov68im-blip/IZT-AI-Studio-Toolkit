@@ -1,8 +1,8 @@
 <!doctype html>
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'">
-<title>IZT AI Studio Toolkit • 1.1</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'">
+<title>IZT AI Studio Toolkit • 1.2</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#e9ecf3;background:#101319;font:14px/1.45 system-ui,sans-serif;--accent:#ffbc74;--line:#313641;--muted:#a9b1c2;color-scheme:dark}
 button,input,textarea,select{font:inherit;color:inherit;background:#20252e;border:1px solid #393f4c;border-radius:8px;padding:8px 11px;min-width:0}button,select{cursor:pointer}button:hover,button.active{border-color:var(--accent);color:var(--accent)}button.primary{background:var(--accent);color:#25190f;font-weight:650;border-color:transparent}button.primary:hover{background:#ffcf99}button:disabled{opacity:.4;cursor:default}
@@ -16,10 +16,46 @@ h2,h3,p{margin:0 0 12px}h2{font-size:17px}h3{font-size:15px}p,pre{white-space:pr
 @media(max-width:940px){.layout{grid-template-columns:1fr}aside{max-height:none;position:static}.brand{width:100%}.toolbar #title{flex-basis:100%}}
 @media(max-width:560px){.cards{grid-template-columns:1fr}.toolbar{gap:6px}button{padding:7px}.panel{padding:12px}header{gap:6px}.toolbar input{width:68px}}
 @media print{body{background:white;color:black}header,nav,.toolbar,aside,footer,#timeline,.noprint,#note{display:none}.layout{display:block}button.card,article{background:white;color:black;break-inside:avoid}.sub,.status,small{color:#333}.cards{grid-template-columns:1fr 1fr}.card.active{box-shadow:none}}
-#player{background:#161b24;color:inherit;border:1px solid #48525d;border-radius:16px;width:min(900px,96vw)}#player::backdrop{background:#070a10df}#screen{margin:12px auto;display:grid;justify-items:center;background:#090c11}#screen .frame{width:100%;max-height:58vh}#screen .frame svg{object-fit:contain}#cue{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:10px}#seek{accent-color:var(--accent)}#clock{font:13px monospace}#combined{max-height:48vh;overflow:auto}@media print{#combined{max-height:none;overflow:visible}}</style></head>
-<body><dialog id="player"></dialog><header id="head"></header><main><div class="toolbar" id="tools"></div><nav></nav>
+#player{background:#161b24;color:inherit;border:1px solid #48525d;border-radius:16px;width:min(900px,96vw)}#player::backdrop{background:#070a10df}#screen{margin:12px auto;display:grid;justify-items:center;background:#090c11}#screen .frame{width:100%;max-height:58vh}#screen .frame svg{object-fit:contain}#cue{white-space:pre-wrap;overflow-wrap:anywhere;padding-top:10px}#seek{accent-color:var(--accent)}#clock{font:13px monospace}#combined{max-height:48vh;overflow:auto}@media print{#combined{max-height:none;overflow:visible}}@media screen{
+body{font-size:16px;--muted:#c0cada;--line:#374150;background:#0e1117}
+header{padding:10px 2.3vw;position:sticky;top:0;z-index:5;box-shadow:0 4px 18px #0003}
+button,select{min-height:42px;font-size:15px;font-weight:600;background:#27303e;border-color:#485569;padding:8px 13px}
+button:hover:not(:disabled){background-color:#343d4b;color:#ffca91;border-color:var(--accent)}
+button.primary:hover{background:#ffcf99;color:#25190f}
+button:disabled{opacity:.64}button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #85cdff;outline-offset:2px}
+button[data-do=undo],button[data-do=redo]{color:#ffcb91;background:#372b20;border-color:#986d42}
+button[data-do=undo]:enabled:hover,button[data-do=redo]:enabled:hover{background:#ffbc74;color:#20180f}
+main{max-width:2440px;padding:18px 2.3vw 32px}.toolbar{margin-bottom:14px}.toolbar #title{font-size:clamp(21px,1.7vw,32px)}
+nav{gap:6px;margin-bottom:12px}nav button{background:#1b222d;color:#dfe6f2;border-color:#364052}nav button.active{background:#ffbc74;color:#221708}
+#guide{padding:13px 18px;margin-bottom:16px;background:#1a2531;border:1px solid #34465c;border-left:4px solid #86ceff;border-radius:10px;color:#dce7f5;font-size:15px}
+#guide b{color:#95d8ff}#guide button{color:#b4e0ff;border-color:#577792}
+.layout{grid-template-columns:minmax(0,1fr) clamp(350px,27vw,490px);gap:18px}
+aside{top:var(--offset,80px);max-height:calc(100vh - var(--offset,80px) - 16px);scrollbar-color:#606e84 transparent}
+aside h2{color:#ffca91}
+label,.sub,small,.status,footer{font-size:14px}label input,label select,label textarea,pre{font-size:16px}
+textarea[data-key=action]{min-height:116px}textarea[data-key=style]{min-height:94px}
+.compact{padding:7px 10px}.bar button{font:600 14px system-ui;min-height:36px}.chip{font-size:14px}
+h2{font-size:20px}.time{font-size:20px}.info{gap:9px;padding:15px}.card{font-weight:400;font-size:16px}.card:hover:not(:disabled){color:white;background:#202733}
+.card.active{box-shadow:0 0 0 2px var(--accent)}
+#combined{background:#11161e;border-radius:10px;padding:16px;max-height:43vh;line-height:1.55}
+section{min-width:0}video,audio{width:100%;display:block;max-height:42vh;margin:16px 0;border-radius:10px;background:#0e1117}
+.filename{overflow-wrap:anywhere;min-width:0}.empty{padding:30px 18px;text-align:center;border:1px dashed #627087;border-radius:10px;margin-bottom:12px;color:#d2dbe9}
+.step div{font-weight:400;margin:5px 0}.step b{color:#ffca91}
+#state{max-width:210px;color:#a6e2d5;font-size:13px}
+#state:empty{display:none}
+#exports{margin:18px 0}#exports button{font-size:14px}
+#toast{max-width:95vw;width:max-content}
+@media(min-width:1350px){.cards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1880px){body,button,select,.card,label input,label select,label textarea,pre,#guide{font-size:18px}label,small,.sub,.status,#state{font-size:16px}}
+@media(max-width:1250px){header{position:static}aside{top:12px;max-height:94vh}}
+@media(max-width:1050px){.layout{grid-template-columns:1fr}aside{position:static;max-height:none}.brand{width:100%}}
+@media(max-width:640px){.cards{grid-template-columns:1fr}button,select,.compact{font-size:14px;padding:7px 9px}#guide{display:block;padding:10px}#guide button{margin-top:8px}nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}nav button{padding:6px 2px}#combined{padding:10px}#state{max-width:none}.toolbar #title{font-size:20px}#seek{flex-basis:100%}}
+}
+@media print{#guide,#exports,.noprint{display:none}}
+</style></head>
+<body><dialog id="player"></dialog><header id="head"></header><main><div class="toolbar" id="tools"></div><nav></nav><div id="guide" class="row"></div>
 <div class="layout"><section><div id="timeline" class="panel"></div><div id="view"></div></section><aside class="panel"></aside></div>
-<div id="note" role="status" class="sub"></div><footer></footer></main>
+<div class="row" id="exports"></div><input hidden type="file" id="media"><div id="note" role="status" class="sub"></div><footer></footer></main>
 <input type="file" id="open" accept=".json" hidden><input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden><div id="toast" hidden role="alert"></div>
 <script>
 'use strict'
@@ -39,11 +75,150 @@ function init(demo){
  }
  return p
 }
+const kinds=['video','audio']
+const types={video:{mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime'},audio:{mp3:'audio/mpeg',wav:'audio/wav',m4a:'audio/mp4',ogg:'audio/ogg',aac:'audio/aac',flac:'audio/flac'}}
+const limit=60*1024*1024
+const extOf=name=>name.split('.').pop().toLowerCase()
+const kindName=k=>k==='video'?t('Видео','Video'):t('Аудио','Audio')
+function validMedia(p){
+ let bytes=0
+ for(const s of p.shots)for(const k of kinds){
+  const m=s?.[k];if(m===undefined)continue
+  if(!m||typeof m.name!=='string'||m.name.length>512||typeof m.note!=='string'||m.note.length>2000||typeof m.data!=='string')return false
+  const mime=types[k][extOf(m.name)]
+  if(typeof mime!=='string'||!m.data.startsWith('data:'+mime+';base64,')||!/^data:[a-z/0-9]+;base64,[A-Za-z0-9+/]+={0,2}$/.test(m.data)||(m.data.length-m.data.indexOf(',')-1)%4!==0)return false
+  bytes+=m.data.length
+ }
+ return bytes<=limit*4/3+100000
+}
+function mediaBytes(skip,k){
+ return project.shots.reduce((a,s)=>a+kinds.reduce((b,j)=>b+(s===skip&&j===k?0:(s[j]?.data.length||0)*.75),0),0)
+}
+const past=[],future=[]
+let lastInput=null
+function copyShot(s){
+ return {...s,cast:s.cast.slice(),...(s.video?{video:{...s.video}}:{}),...(s.audio?{audio:{...s.audio}}:{})}
+}
+function copyProject(){
+ return {...project,characters:project.characters.map(c=>({...c})),shots:project.shots.map(copyShot)}
+}
+function snapshot(){return {p:copyProject(),pos,tab}}
+function buttons(){
+ for(const [id,stack] of [['undo',past],['redo',future]]){
+ const el=$('[data-do="'+id+'"]');if(el)el.disabled=!stack.length
+ }
+}
+function remember(el){
+ if(el&&el===lastInput)return
+ lastInput=el||null
+ past.push(snapshot());future.length=0
+ if(past.length>40)past.shift()
+ // Avoid retaining many large clips after repeated replacements.
+ const seen=new Set();let cost=0
+ for(let i=past.length-1;i>=0;i--){
+ for(const s of past[i].p.shots)for(const str of [s.video?.data,s.audio?.data,s.image])if(str&&!seen.has(str)){seen.add(str);cost+=str.length}
+ if(cost>160000000&&i<past.length-1){past.splice(0,i+1);break}
+ }
+ buttons()
+}
+function restore(from,to){
+ if(!from.length)return
+ to.push(snapshot())
+ const x=from.pop();project=x.p;pos=x.pos;tab=x.tab;lastInput=null
+ shell();persist()
+}
+document.addEventListener('focusout',()=>{lastInput=null})
+document.addEventListener('keydown',e=>{
+ if(!(e.ctrlKey||e.metaKey)||e.altKey||$('#player').open)return
+ if(['KeyZ','KeyY'].includes(e.code)){
+ e.preventDefault()
+ if(e.code==='KeyY'||e.shiftKey)restore(future,past);else restore(past,future)
+ }
+})
+const navLabels=()=>t(['Раскадровка','Персонажи','Камера','Реплики и звук','Промпты','Производство','Видеореференсы','Аудиореференсы'],['Storyboard','Characters','Camera','Dialogue & sound','Prompts','Production','Video references','Audio references'])
+function guide(){
+ const hints=t([
+ 'Выбери карточку плана. В редакторе укажи действие, длительность и добавь изображение.',
+ 'Опиши героя один раз. В редакторе плана отметь его в разделе «В кадре».',
+ 'Выбери план на шкале. Укажи крупность, движение камеры и ракурс в редакторе.',
+ 'Введи реплики и описание звуков в редакторе. Для записи голоса открой «Аудиореференсы».',
+ 'Выбери модель и нужные планы. Скачай ZIP, распакуй его и загрузи файлы в видеосервис. Вставь промпт и проверь привязки через @.',
+ 'Выбери план и укажи исполнителя и статус в редакторе. Для таблицы скачай монтажный лист.',
+ 'Выбери план на шкале. Прикрепи пример движения героя или камеры. Видео добавлять необязательно.',
+ 'Выбери план на шкале. Прикрепи пример голоса, атмосферы или эффекта. Аудио добавлять необязательно.'
+ ],[
+ 'Select a shot card. Set the action and duration and attach an image in the shot editor.',
+ 'Describe each character once. Tick the characters in the shot editor.',
+ 'Select a shot and set framing, movement and lens notes in the editor.',
+ 'Write dialogue and sound cues in the editor. Use Audio references to attach recordings.',
+ 'Choose a model and range. Unzip the download, upload the files to your generator, paste the prompt and check @ links.',
+ 'Assign a person and status in the editor. Download the shot list as a spreadsheet.',
+ 'Select a shot on the timeline. Optionally attach an example of action or camera motion.',
+ 'Select a shot on the timeline. Optionally attach a sample of voice, ambience or sound effects.'
+ ])
+ $('#guide').innerHTML='<div class="grow"><b>'+navLabels()[tab]+'</b><div>'+hints[tab]+'</div></div>'+btn('help',t('Как создать видео?','How to make a video?'))
+}
+function help(){
+ const d=$('#player');d.onclose=null
+ d.innerHTML='<div class="row"><h2>'+t('От идеи до видео','From concept to video')+'</h2>'+btn('close',t('Закрыть','Close'),'right')+'</div>'+[
+ [0,t('Создай проект или открой JSON. Добавь планы, секунды, действие и картинки.','Start a project or open JSON. Set up shots, timing, action and images.')],
+ [6,t('Если важна пластика или камера, прикрепи ролик к нужному плану.','Attach a motion or camera reference if needed.')],
+ [7,t('Если нужен образец звучания, прикрепи запись. Для текста открой «Реплики и звук».','Attach an audio sample if needed. Use Dialogue & sound for text.')],
+ ['preview',t('Проверь монтаж. Просмотр показывает картинки и текст без звука.','Check timing with silent storyboard playback.')],
+ [4,t('Выбери модель. Скачай ZIP с файлами и текстом для внешнего генератора.','Pick a model. Download the ZIP with references and prompt for your generator.')]
+ ].map(([n,line],i)=>btn('jump'+i,'<b>'+(i+1)+'. '+(i===3?t('Просмотр','Preview'):navLabels()[n])+'</b><div>'+line+'</div>','wide step')).join('')+'<p>'+t('«Сохранить JSON» сохраняет редактируемый проект со всеми файлами. Студия не отправляет материалы в видеосервисы.','Save JSON keeps an editable project with all files. Studio sends nothing to video services.')+'</p>'
+ d.showModal()
+}
+let mediaURL
+function mediaPanel(k){
+ const s=project.shots[pos],m=s[k],v=k==='video'
+ const formats=Object.keys(types[k]).map(x=>x.toUpperCase()).join(', ')
+ const name=v?t('видео','video'):t('аудио','audio')
+ let ui='<article><div class="row"><h2>'+kindName(k)+' · '+t('План ','Shot ')+num(pos)+'</h2>'+btn('attach',m?t('Заменить файл','Replace file'):t('＋ Загрузить ','＋ Upload ')+name,'primary right')+'</div><p class="sub">'+formats+' · '+t('Все видео и аудио в проекте','All video and audio')+' '+(mediaBytes()/1048576).toFixed(1)+' / 60 MB</p>'
+ if(m){
+ mediaURL=URL.createObjectURL(new Blob([decode(m.data)],{type:types[k][extOf(m.name)]}))
+ ui+='<'+k+' controls preload="metadata" src="'+mediaURL+'"></'+k+'><p id="unsupported" hidden>'+t('Браузер не смог воспроизвести файл. Проверь кодек. Оригинал попадёт в ZIP.','Cannot play this codec here. ZIP includes the original file.')+'</p><div class="row"><b class="filename">'+esc(m.name)+'</b>'+btn('detach',t('Убрать из плана','Detach'),'danger right')+'</div><label>'+t('Что взять из примера?','What should the model follow?')+'<textarea id="mediaNote" maxlength="2000" placeholder="'+(v?t('Например, повторить только движение камеры','E.g. follow camera motion only'):t('Например, сохранить тембр голоса','E.g. follow vocal timbre'))+'">'+esc(m.note)+'</textarea></label>'
+ }else ui+='<div class="empty">'+t('Файл пока не выбран. Прикрепи один файл к этому плану.','No file yet. Attach one file to this shot.')+'</div>'
+ ui+='<p class="sub">'+t('Оригиналы входят в JSON и ZIP. Проверь, какие форматы принимает твой видеосервис.','JSON and ZIP include originals. Check the formats accepted by your video service.')+'</p><div class="row">'+btn(v?'tab7':'tab6',v?t('К аудиореференсам','Audio references'):t('К видеореференсам','Video references'))+btn('tab4',t('Собрать промпт →','Build prompt →'),'right')+'</div></article>'
+ return ui+'<h2>'+t('Файлы по планам','Files by shot')+'</h2>'+project.shots.map((x,i)=>btn('pick'+i,'<strong>'+num(i)+'</strong>　'+esc(x[k]?.name||t('Без файла','No file')),'wide '+(i===pos?'active':''))).join('')
+}
+function decode(data){return Uint8Array.from(atob(data.split(',')[1]),x=>x.charCodeAt(0))}
+async function attachFile(file,s,k){
+ const mime=types[k][extOf(file.name)]
+ if(typeof mime!=='string'||file.name.length>512||!file.size||file.size+mediaBytes(s,k)>limit)return notify(t('Проверь формат и размер. Лимит видео и аудио на проект — 60 МБ.','Check file type and the 60 MB project limit.'))
+ try{
+ const reader=new FileReader()
+ const data=await new Promise((ok,fail)=>{reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(file.slice(0,file.size,mime))})
+ if(!project.shots.includes(s)||file.size+mediaBytes(s,k)>limit)throw Error()
+ remember();s[k]={name:file.name,data,note:''};persist();refresh()
+ }catch{notify(t('Не удалось добавить файл. Выбери его заново.','Could not attach file. Please try again.'))}
+}
+function attachments(rows){
+ const counts={video:0,audio:0},all=[]
+ for(const {s,i} of rows)for(const k of kinds)if(s[k]){
+ const n=++counts[k],file=s[k]
+ all.push({i,k,n,file,path:k+'-'+String(n).padStart(3,'0')+'-shot-'+num(i)+'.'+extOf(file.name)})
+ }
+ return all
+}
+function refName(k,n){
+ const stem=k[0].toUpperCase()+k.slice(1)
+ return mode()==='Kling 4.0'?'@'+k+n:mode()==='Universal'?stem+' '+n:'@'+stem+n
+}
+function profile(){
+ switch(mode()){
+ case 'Seedance 2.6':return t('Загрузи файлы по номерам и проверь @Image, @Video и @Audio в редакторе сервиса.','Upload numbered files and check @Image, @Video and @Audio in your editor.')
+ case 'HappyWan':return t('Для каждого примера укажи, что повторить. Проверь связь @ с загруженными файлами.','Describe what to follow for each sample. Check @ links after upload.')
+ case 'Kling 4.0':return t('Для нескольких примеров выбери Omni Reference, если доступно. Проверь имена @ и поддержку аудио в своём сервисе.','For multiple inputs use Omni Reference if available. Check @ names and audio support in your service.')
+ case 'Seedance 2.0':case 'Kling 3.0':return t('Локальный скрипт fal работает только с изображениями. Для видео и аудио используй ручную загрузку в совместимый сервис.','The fal script supports images only. Manually upload video and audio to a compatible service.')
+ default:return t('Универсальная версия для ручной загрузки.','Generic prompt for manual upload.')
+ }
+}
 function validate(p){
  const int=(x,max,min=0)=>Number.isInteger(x)&&x>=min&&x<=max
  const str=x=>typeof x==='string'&&x.length<=100000
  if(!p||p.version!==1||!int(p.fps,120,1)||!int(p.target,86400,1)||!['16:9','9:16','1:1','4:3'].includes(p.ratio)||!str(p.title)||!str(p.style)||!Array.isArray(p.characters)||p.characters.length>200||!p.characters.every(c=>c&&str(c.name)&&str(c.look))||!Array.isArray(p.shots)||!int(p.shots.length,1000,1))return false
- return p.shots.every(s=>s&&int(s.frames,86400*p.fps,1)&&int(s.size,3)&&int(s.move,5)&&int(s.art,4)&&int(s.status,3)&&['scene','action','camera','sound','dialogue','owner'].every(k=>str(s[k]))&&Array.isArray(s.cast)&&s.cast.length<=200&&s.cast.every(i=>int(i,p.characters.length-1))&&typeof s.image==='string'&&(!s.image||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(s.image)))
+ return validMedia(p)&&p.shots.every(s=>s&&int(s.frames,86400*p.fps,1)&&int(s.size,3)&&int(s.move,5)&&int(s.art,4)&&int(s.status,3)&&['scene','action','camera','sound','dialogue','owner'].every(k=>str(s[k]))&&Array.isArray(s.cast)&&s.cast.length<=200&&s.cast.every(i=>int(i,p.characters.length-1))&&typeof s.image==='string'&&(!s.image||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(s.image)))
 }
 function tc(n,f=project.fps){return [Math.floor(n/(3600*f)),Math.floor(n/(60*f))%60,Math.floor(n/f)%60,n%f].map(v=>String(v).padStart(2,'0')).join(':')}
 const num=i=>String(i+1).padStart(2,'0'),sec=s=>+(s.frames/project.fps).toFixed(3)
@@ -81,8 +256,8 @@ const field=(name,label,kind='',obj=project.shots[pos],scope='shot')=>{
  return '<label>'+label+(Array.isArray(kind)?`<select ${attrs}>${opts(kind,v)}</select>`:kind==='area'?`<textarea maxlength="100000" ${attrs}>${esc(v)}</textarea>`:`<input maxlength="100000" ${attrs} value="${esc(v)}">`)+'</label>'
 }
 const frame=(s,i)=>`<span class="frame" style="aspect-ratio:${project.ratio.replace(':','/')}">${diagram(s)}<span class="chip">#${num(i)} · ${sec(s)} s</span></span>`
-const models=['Universal','Seedance 2.0','Kling 3.0']
-const mode=()=>models.includes(project.model)?project.model:models[0]
+const models=['Universal','Seedance 2.0','Kling 3.0','Seedance 2.6','HappyWan','Kling 4.0']
+const mode=()=>models.includes(project.model)?project.model:models[3]
 const seconds=n=>+(n/project.fps).toFixed(4)
 function selection(only=project.onlyScene){
  return project.shots.map((s,i)=>({s,i})).filter(({s})=>!only||s.scene===project.shots[pos].scene)
@@ -97,15 +272,20 @@ function sequence(only){
 }
 function master(){
  const {rows,total}=sequence()
+ const media=attachments(rows)
  const clean=x=>x.replace(/^(Предложение внешности|Черновой режиссёрский тест)[:.]\s*/i,'').trim()
  const name=i=>project.characters[i].name.replace(/\s*\(эскиз\)$/i,'')
  const people=[...new Set(rows.flatMap(({s})=>s.cast))]
  const lines=[seconds(total)+' s · '+project.fps+' fps · '+project.ratio,clean(project.style),
+ mode()==='Seedance 2.6'&&t('Выполни смену планов точно по таймкодам.','Cut at the specified timecodes.'),
+ mode()==='HappyWan'&&rows.some(r=>r.ref)&&t('Используй изображения для облика героев и композиции каждого плана.','Follow the images for character appearance and framing.'),
+ mode()==='Kling 4.0'&&t('Сохраняй непрерывность действия при смене ракурса.','Match action across camera angles.'),
  t('Сохраняй облик героев, реквизит и направление движения между планами.','Keep character designs, props and screen direction consistent across cuts.'),
  ...people.map(i=>name(i)+' — '+clean(project.characters[i].look))]
  for(const {s,i,start,end,ref} of rows){
- const link=mode()===models[1]&&ref?'@Image'+ref:mode()===models[2]&&start===0&&ref?t('Начальный кадр','Start frame'):''
+ const link=mode()!==models[2]&&ref?refName('image',ref):mode()===models[2]&&start===0&&ref?t('Начальный кадр','Start frame'):''
  lines.push('\n'+seconds(start)+'–'+seconds(end)+' s · #'+num(i)+' '+link,
+ ...media.filter(m=>m.i===i).map(({k,n,file})=>refName(k,n)+' — '+(file.note.trim()||(k==='video'?t('Движение в этом плане','Motion for this shot'):t('Звучание в этом плане','Sound for this shot')))),
  [sizes()[s.size],moves()[s.move],s.camera].filter(Boolean).join(' · '),
  [s.cast.map(name).join(', '),s.action].filter(Boolean).join(' — '),
  s.dialogue&&t('Реплика — ','Dialogue — ')+s.dialogue,s.sound&&t('Звук — ','Sound — ')+s.sound)
@@ -114,8 +294,9 @@ function master(){
 }
 function promptBox(){
  const {rows,total,count}=sequence()
- const advice=mode()===models[1]?t('Загрузи JPEG из ZIP по порядку номеров. @Image соответствует порядку загрузки.','Upload ZIP images in numerical order for @Image references.'):mode()===models[2]?t('Для API берётся только первый кадр. Остальные планы описаны текстом.','API uses the first frame only. Later cuts are described in text.'):t('Промпт без привязки к сервису.','Provider-neutral prompt.')
- return '<article><div class="row"><b>'+t('Единый промпт','Combined prompt')+'</b><span class="right accent">'+seconds(total)+' s · '+total+' '+t('кадр.','frames')+'</span></div><div class="row noprint" style="margin:12px 0"><select id="model" aria-label="Model">'+models.map(m=>'<option '+(m===mode()?'selected':'')+'>'+m+'</option>').join('')+'</select><select id="scope" aria-label="Scope"><option value="all">'+t('Весь проект','All shots')+'</option><option value="scene" '+(project.onlyScene?'selected':'')+'>'+t('Сцена ','Scene ')+esc(project.shots[pos].scene)+'</option></select></div><p class="sub">'+advice+' · JPEG × '+count+'</p><pre id="combined">'+esc(master())+'</pre><div class="row noprint">'+btn('fullcopy',t('Копировать целиком','Copy all'),'primary')+btn('fulltxt','↓ TXT')+btn('bundle',t('↓ Промпт и кадры ZIP','↓ Prompt & frames ZIP'))+'</div></article><h2>'+t('По планам','Individual shots')+'</h2>'
+ const refs=attachments(rows)
+ const advice=profile()+' · JPEG × '+count+' · '+kinds.map(k=>kindName(k)+' × '+refs.filter(m=>m.k===k).length).join(' · ')
+ return '<article><div class="row"><b>'+t('Единый промпт','Combined prompt')+'</b><span class="right accent">'+seconds(total)+' s · '+total+' '+t('кадр.','frames')+'</span></div><div class="row noprint" style="margin:12px 0"><label>'+t('Модель','Model')+'<select id="model" aria-label="Model">'+models.map(m=>'<option '+(m===mode()?'selected':'')+'>'+m+'</option>').join('')+'</select></label><label>'+t('Какие планы включить','Include')+'<select id="scope" aria-label="Scope"><option value="all">'+t('Весь проект','All shots')+'</option><option value="scene" '+(project.onlyScene?'selected':'')+'>'+t('Сцена ','Scene ')+esc(project.shots[pos].scene)+'</option></select></label></div><p class="sub">'+advice+'</p><pre id="combined">'+esc(master())+'</pre><div class="row noprint">'+btn('fullcopy',t('Копировать промпт','Copy prompt'),'primary')+btn('fulltxt',t('↓ Текст TXT','↓ Text TXT'))+btn('bundle',t('↓ Скачать ZIP с промптом и файлами','↓ Download ZIP with prompt & files'),'primary')+'</div></article><h2>'+t('По планам · только текст','Individual shots · text only')+'</h2>'
 }
 // Stored ZIP, little endian, UTF-8 filenames. JPEGs are already compressed.
 function pack(files){
@@ -142,7 +323,11 @@ function bundle(){
  const path='image-'+String(ref).padStart(3,'0')+'-shot-'+num(i)+'.jpg'
  files.push([path,Uint8Array.from(atob(s.image.split(',')[1]),x=>x.charCodeAt(0))]);images.push(path)
  }
- files.push(['job.json',JSON.stringify({model:mode(),duration:total/project.fps,ratio:project.ratio,images,first:!!rows[0].ref},null,2)])
+ const media=attachments(rows).map(({i,k,n,file,path})=>{
+ files.push([path,decode(file.data)])
+ return {path,shot:i+1,ref:refName(k,n),note:file.note}
+ })
+ files.push(['job.json',JSON.stringify({model:mode(),media,duration:total/project.fps,ratio:project.ratio,images,first:!!rows[0].ref},null,2)])
  download('zip',pack(files))
 }
 let playId=0
@@ -173,37 +358,45 @@ function preview(){
 
 function shell(){
  document.documentElement.lang=en?'en':'ru'
- $('#head').innerHTML='<div class="brand">'+logo+' IZT AI Studio <small>Toolkit 1.1</small></div>'+btn('new',t('Новый','New'))+btn('demo',t('Пример','Demo'))+btn('open',t('Открыть','Open'))+btn('save',t('Сохранить JSON','Save JSON'),'primary')+btn('lang',t('English','Русский'))
+ $('#head').innerHTML='<div class="brand">'+logo+' IZT AI Studio <small>Toolkit 1.2</small></div>'+btn('undo',t('↶ Отменить','↶ Undo'),'','title="Ctrl + Z"')+btn('redo',t('↷ Повторить','↷ Redo'),'','title="Ctrl + Y"')+btn('new',t('Новый проект','New project'))+btn('demo',t('Пример','Demo'))+btn('open',t('Открыть JSON','Open JSON'))+btn('save',t('Сохранить JSON','Save JSON'),'primary')+btn('lang',t('English','Русский'))
+ $('#head').innerHTML+='<span id="state" role="status">'+esc($('#note').textContent||'')+'</span>'
+ buttons()
  $('#tools').innerHTML=`<input id="title" aria-label="${t('Проект','Project')}" maxlength="1000" value="${esc(project.title)}" data-scope="project" data-key="title"><label>FPS <input type="number" min="1" max="120" id="fps" value="${project.fps}"></label>
- <label>${t('Цель, с','Target, s')} <input type="number" min="1" max="86400" id="target" value="${project.target}"></label>
+ <label>${t('Цель, сек.','Target, s')} <input type="number" min="1" max="86400" id="target" value="${project.target}"></label>
  <select aria-label="${t('Формат','Ratio')}" id="ratio">${['16:9','9:16','1:1','4:3'].map(v=>'<option '+(project.ratio===v?'selected':'')+'>'+v+'</option>').join('')}</select>`
- $('nav').innerHTML=t(['Раскадровка','Персонажи','Камера','Звук','Промпты','Производство'],['Storyboard','Characters','Camera','Audio','Prompts','Production']).map((v,i)=>btn('tab'+i,v,i===tab?'active':'')).join('')+'<span class="grow"></span>'+btn('csv','↓ CSV')+btn('txt','↓ TXT')+btn('print',t('Печать','Print'))
+ const labels=navLabels()
+ $('nav').innerHTML=[0,1,2,3,6,7,4,5].map(i=>btn('tab'+i,labels[i],i===tab?'active':'','aria-pressed="'+(i===tab)+'"')).join('')
+ $('#exports').innerHTML=btn('csv',t('↓ Монтажный лист CSV','↓ Shot list CSV'))+btn('txt',t('↓ Промпты по планам TXT','↓ Shot prompts TXT'))+btn('print',t('Печать','Print'))
+ guide()
  $('footer').textContent=t('Проект хранится в этом браузере. Экспортируй JSON для резервной копии. Промпты составляются локально, без генерации видео.','Projects stay in this browser. Export JSON for backups. Prompts are composed locally. No video is generated.')
  refresh()
 }
 function timeline(){
  const total=project.shots.reduce((a,s)=>a+s.frames,0),d=total-project.target*project.fps
- $('#timeline').innerHTML=`<div class="row"><b class="time">${tc(total)}</b><span class="sub">${total} ${t('кадр.','frames')} · ${project.shots.length} ${t('пл.','shots')}</span><output class="right">${d?(d>0?'+':'')+d+t(' кадр. от цели',' frames vs target'):t('Точно по цели','On target')}</output></div><div class="bar">${project.shots.map((s,i)=>btn('pick'+i,num(i),pos===i?'active':'','style="flex:'+s.frames+'"')).join('')}</div><div class="row"><span class="sub">${ranges()[pos].join(' → ')}</span>${btn('preview',t('▶ Просмотр','▶ Preview'),'right compact')+btn('tab4',t('Промпт сцены','Scene prompt'),'compact')+btn('add',t('＋ План','＋ Shot'),'compact')}</div>`
+ $('#timeline').innerHTML=`<div class="row"><b class="time">${tc(total)}</b><span class="sub">${total} ${t('кадр.','frames')} · ${project.shots.length} ${t('пл.','shots')}</span><output class="right">${d?(d>0?'+':'')+d+t(' кадр. от цели',' frames vs target'):t('Точно по цели','On target')}</output></div><div class="bar">${project.shots.map((s,i)=>btn('pick'+i,num(i),pos===i?'active':'','style="flex:'+s.frames+'"')).join('')}</div><div class="row"><span class="sub">${ranges()[pos].join(' → ')}</span>${btn('preview',t('▶ Просмотр планов','▶ Play storyboard'),'right compact')+btn('tab4',t('Собрать промпт','Build prompt'),'compact')+btn('add',t('＋ Добавить план','＋ Add shot'),'primary')}</div>`
 }
 function view(){
+ if(mediaURL){URL.revokeObjectURL(mediaURL);mediaURL=null}
  const list=project.shots,cur=list[pos],times=ranges()
  const edit=i=>btn('pick'+i,'#'+num(i)+' · '+esc(list[i].scene),i===pos?'active compact':'compact')
  let html=''
- if(tab===0)html='<div class="cards">'+list.map((s,i)=>btn('pick'+i,frame(s,i)+`<span class="info"><span class="row"><b>${esc(s.scene)} / ${sizes()[s.size]}</b><span class="status">${stages()[s.status]}</span></span><span>${esc(s.action)||'…'}</span><small>${moves()[s.move]} · ${times[i][0]}</small></span>`,'card '+(pos===i?'active':''))).join('')+'</div>'
+ if(tab===0)html='<div class="cards">'+list.map((s,i)=>btn('pick'+i,frame(s,i)+`<span class="info"><span class="row"><b>${esc(s.scene)} / ${sizes()[s.size]}</b><span class="status">${stages()[s.status]}</span></span><span>${esc(s.action)||'…'}</span><small>${moves()[s.move]} · ${times[i][0]}</small>${kinds.some(k=>s[k])?'<span class="status">'+kinds.filter(k=>s[k]).map(kindName).join(' · ')+'</span>':''}</span>`,'card '+(pos===i?'active':''))).join('')+'</div>'
  if(tab===1)html='<h2>'+t('Паспорта персонажей','Character profiles')+'</h2>'+project.characters.map((c,i)=>'<article>'+field('name',t('Имя','Name'),'',c,i)+field('look',t('Постоянные признаки внешности и костюма','Appearance and costume continuity'),'area',c,i)+btn('drop'+i,t('Удалить персонажа','Delete character'),'danger compact')+'</article>').join('')+btn('cast',t('＋ Персонаж','＋ Character'),'primary')
  if(tab===2)html='<div class="panel"><div class="preview">'+frame(cur,pos)+'</div><h2>'+sizes()[cur.size]+' · '+moves()[cur.move]+'</h2><p>'+esc(cur.camera)+'</p><hr>'+list.map((s,i)=>'<div class="row">'+edit(i)+'<p class="grow">'+sizes()[s.size]+' / '+moves()[s.move]+' '+esc(s.camera)+'</p></div>').join('')+'</div>'
  if(tab===3)html=list.map((s,i)=>'<article><div class="row">'+edit(i)+'<small>'+times[i].join(' → ')+'</small></div><p>'+esc(s.action)+'</p><b>'+t('Реплика','Dialogue')+'</b><p>'+esc(s.dialogue||'—')+'</p><b>'+t('Звук','Sound')+'</b><p>'+esc(s.sound||'—')+'</p></article>').join('')
  if(tab===4)html=promptBox()+list.map((s,i)=>'<article><div class="row">'+edit(i)+btn('copy'+i,t('Копировать','Copy'),'right compact noprint')+'</div><pre>'+esc(promptFor(s))+'</pre></article>').join('')
  if(tab===5)html='<article><h2>'+t('Готовность','Completion')+' · '+list.filter(s=>s.status===3).length+' / '+list.length+'</h2>'+stages().map((st,j)=>'<p class="status">'+st+' · '+list.filter(s=>s.status===j).length+'</p>'+list.map((s,i)=>s.status===j?btn('pick'+i,'#'+num(i)+' · '+esc(s.owner||'—')+' · '+esc(s.action),'wide '+(i===pos?'active':'')):'').join('')).join('')+'</article>'
+ if(tab>=6)html=mediaPanel(kinds[tab-6])
  $('#view').innerHTML=html
+ if(mediaURL)$('#view '+kinds[tab-6]).onerror=()=>{if($('#unsupported'))$('#unsupported').hidden=false}
 }
 function inspector(){
  const s=project.shots[pos]
- $('aside').innerHTML=`<div class="row"><h2 style="margin:0">${t('План','Shot')} ${num(pos)}</h2>${btn('prev','←','right compact',pos?'':'disabled')}${btn('next','→','compact',pos<project.shots.length-1?'':'disabled')}${btn('dup',t('Копия','Clone'),'compact')}</div>
+ $('aside').innerHTML=`<div class="row"><h2 style="margin:0;width:100%">${t('План','Shot')} ${num(pos)}</h2>${btn('prev',t('← Сдвинуть','← Move'),'compact',pos?'':'disabled')}${btn('next',t('Сдвинуть →','Move →'),'compact',pos<project.shots.length-1?'':'disabled')}${btn('dup',t('Дублировать','Duplicate'),'compact')}</div>
  <div class="pair">${field('scene',t('Сцена','Scene'))}<label>${t('Секунды','Seconds')}<input type="number" min="0" step="any" id="duration" value="${sec(s)}"></label></div>
  <div class="pair">${field('size',t('Крупность','Framing'),sizes())}${field('move',t('Движение','Movement'),moves())}</div>
  ${field('action',t('Действие','Action'),'area')}${field('camera',t('Оптика, ракурс, траектория','Lens, angle, path'))}
- <div class="row">${btn('image',t('＋ Референс','＋ Reference'),'compact')}${s.image||s.art?btn('clear',t('Убрать','Remove'),'compact'):''}<small>${s.frames} ${t('кадр.','frames')}</small></div>
+ <div class="row">${btn('image',t('＋ Картинка плана','＋ Shot image'),'compact')}${s.image||s.art?btn('clear',t('Убрать','Remove'),'compact'):''}<small>${s.frames} ${t('кадр.','frames')}</small></div>
  <hr><b>${t('В кадре','On screen')}</b>
  ${project.characters.map((c,i)=>`<label><input type="checkbox" data-cast="${i}" ${s.cast.includes(i)?'checked':''}>${esc(c.name)||'…'}</label>`).join('')||btn('tab1',t('＋ Персонаж','＋ Character'),'compact')}
  ${field('dialogue',t('Реплика','Dialogue'),'area')}${field('sound',t('Звук и музыка','Sound and music'))}
@@ -211,11 +404,58 @@ function inspector(){
  ${field('style',t('Стиль всего проекта','Project visual style'),'area',project,'project')}
  ${btn('del',t('Удалить план','Delete shot'),'danger compact',project.shots.length===1?'disabled':'')}`
 }
-function refresh(){timeline();view();inspector()}
+function refresh(){timeline();view();inspector();buttons()}
 function notify(msg){$('#toast').textContent=msg;$('#toast').hidden=false;clearTimeout(timer);timer=setTimeout(()=>$('#toast').hidden=true,3600)}
+let dbPromise,revision=0,waiting,blocked=false
+function records(op){
+ if(!dbPromise)dbPromise=new Promise((ok,fail)=>{
+ const req=indexedDB.open('izt-projects',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('files')
+ req.onerror=()=>fail(req.error)
+ req.onsuccess=()=>ok(req.result)
+ })
+ return dbPromise.then(db=>new Promise((ok,fail)=>{
+ const tr=db.transaction('files','readwrite'),request=op(tr.objectStore('files'))
+ tr.oncomplete=()=>ok(request?.result)
+ tr.onabort=()=>fail(tr.error)
+ }))
+}
+function saveStatus(text){$('#note').textContent=text;$('#state').textContent=text}
+function failed(){
+ dirty=true;saveStatus(t('Нет автосохранения. Скачай JSON!','Save failed. Download JSON!'))
+}
 function persist(){
- try{localStorage.setItem(key,JSON.stringify(project));$('#note').textContent=t('Сохранено в браузере','Saved in browser');dirty=false}
- catch{dirty=true;$('#note').textContent=t('Не удалось сохранить в браузере. Скачай JSON перед выходом!','Browser storage failed. Download JSON before leaving!')}
+ if(waiting)clearTimeout(waiting)
+ const rev=++revision
+ function saved(){dirty=false;saveStatus(t('Сохранено в браузере','Saved locally'))}
+ if(blocked)return failed()
+ try{
+ if(!mediaBytes()){
+ const old=localStorage.getItem(key)
+ localStorage.setItem(key,JSON.stringify(project))
+ if(old==='db')records(store=>store.delete(key)).catch(()=>{})
+ return saved()
+ }
+ }catch{}
+ dirty=true;saveStatus(t('Сохраняю…','Saving…'))
+ waiting=setTimeout(async()=>{
+ try{
+ await records(store=>store.put(project,key))
+ if(rev===revision){localStorage.setItem(key,'db');saved()}
+ }catch{if(rev===revision)failed()}
+ },200)
+}
+async function boot(){
+ try{
+ const raw=localStorage.getItem(key)
+ if(raw){
+ const p=raw==='db'?await records(store=>store.get(key)):JSON.parse(raw)
+ if(!validate(p))throw Error()
+ project=p
+ }
+ }catch{blocked=true}
+ project??=init(true);shell()
+ if(blocked)saveStatus(t('Ошибка чтения. Автосохранение отключено. Скачай JSON.','Load error. Autosave disabled. Download JSON.'))
 }
 function download(ext,data){
  const a=document.createElement('a')
@@ -225,23 +465,26 @@ function download(ext,data){
 }
 function replaceProject(p){
  if(!confirm(t('Заменить текущий проект? Сначала сохрани его в JSON, если нужна копия.','Replace the current project? Save JSON first if you need a copy.')))return
- project=p;pos=tab=0;shell();persist()
+ remember();project=p;pos=tab=0;shell();persist()
 }
 document.addEventListener('input',e=>{
  const el=e.target,{scope,key:k,cast}=el.dataset
+ if(el.id==='mediaNote'){remember(el);project.shots[pos][kinds[tab-6]].note=el.value;persist();return}
  if(scope!==undefined){
+ remember(el.tagName==='SELECT'?null:el)
  const obj=scope==='project'?project:scope==='shot'?project.shots[pos]:project.characters[+scope]
  obj[k]=el.tagName==='SELECT'?Number(el.value):el.value
- if(tab!==1)view()
- else if(scope!=='shot'&&scope!=='project')inspector()
- }else if(cast!==undefined){
- const s=project.shots[pos];s.cast=el.checked?[...s.cast,+cast]:s.cast.filter(i=>i!==+cast);if(tab!==1)view()
+ if(tab!==1&&tab<6)view()
+ else if(tab===1&&scope!=='shot'&&scope!=='project')inspector()
+ }else if(cast!==undefined){remember()
+ const s=project.shots[pos];s.cast=el.checked?[...s.cast,+cast]:s.cast.filter(i=>i!==+cast);if(tab!==1&&tab<6)view()
  }else return
  persist()
 })
 document.addEventListener('change',async e=>{
  const el=e.target,id=el.id,v=Number(el.value),s=project.shots[pos]
- if(id==='model'||id==='scope'){if(id==='model')project.model=el.value;else project.onlyScene=el.value==='scene';persist();view();return}
+ if(id==='media'){const f=el.files[0];el.value='';if(f&&tab>=6)await attachFile(f,s,kinds[tab-6]);return}
+ if(id==='model'||id==='scope'){remember();if(id==='model')project.model=el.value;else project.onlyScene=el.value==='scene';persist();view();return}
  if(id==='open'||id==='photo'){
  const file=el.files[0];el.value='';if(!file)return
  try{
@@ -249,11 +492,12 @@ document.addEventListener('change',async e=>{
  if(!['image/png','image/webp','image/jpeg'].includes(file.type)||file.size>25*1024*1024)throw Error()
  const img=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,1280/Math.max(img.width,img.height))
  c.width=Math.max(1,Math.round(img.width*scale));c.height=Math.max(1,Math.round(img.height*scale))
- c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();s.image=c.toDataURL('image/jpeg',.84);s.art=0
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);img.close();if(!project.shots.includes(s))return;remember();s.image=c.toDataURL('image/jpeg',.84);s.art=0
  }catch{notify(t('Проверь JSON проекта или рисунок PNG/JPEG/WebP до 25 МБ','Check project JSON or PNG/JPEG/WebP up to 25 MB'));return}
- }else if(id==='ratio')project.ratio=el.value
+ }else if(id==='ratio'){remember();project.ratio=el.value}
  else if(['duration','fps','target'].includes(id)){
  if(!Number.isFinite(v)||v<=0||v>(id==='fps'?120:86400)||(id!=='duration'&&!Number.isInteger(v))){notify(t('Проверь число','Invalid number'));shell();return}
+ remember()
  if(id==='duration')s.frames=Math.max(1,Math.round(v*project.fps))
  if(id==='fps'){project.shots.forEach(a=>a.frames=Math.max(1,Math.round(a.frames*v/project.fps)));project.fps=v}
  if(id==='target')project.target=v
@@ -262,38 +506,48 @@ document.addEventListener('change',async e=>{
  if(id==='duration'||id==='fps'){
  $('#duration').value=sec(s)
  $('aside small').textContent=s.frames+t(' кадр.',' frames')
- timeline();if(tab!==1)view()
+ timeline();if(tab!==1&&tab<6)view()
  }else refresh()
 })
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-do]');if(!b)return
  const [,cmd,idx]=b.dataset.do.match(/^([a-z]+)(\d*)$/),i=+idx,a=project.shots,s=a[pos]
  switch(cmd){
+ case 'undo':return restore(past,future)
+ case 'redo':return restore(future,past)
+ case 'help':return help()
+ case 'close':return $('#player').close()
+ case 'jump':$('#player').close();if(i===3){tab=0;shell();return preview()}tab=[0,6,7,0,4][i];return shell()
+ case 'attach':{
+ const el=$('#media');el.accept=Object.keys(types[kinds[tab-6]]).map(x=>'.'+x).join(',');return el.click()}
+ case 'detach':remember();delete s[kinds[tab-6]];break
  case 'preview':return preview()
  case 'bundle':return bundle()
  case 'fulltxt':return download('txt',master())
  case 'fullcopy':try{await navigator.clipboard.writeText(master());notify(t('Скопировано','Copied'))}catch{notify(t('Скачай TXT','Download TXT'))}return
- case 'tab':tab=i;return shell()
+ case 'tab':tab=i;shell();if(innerWidth<=1050)$('#guide').scrollIntoView();return
  case 'lang':en=!en;$('#note').textContent='';shell();persist();return
  case 'new':case 'demo':return replaceProject(init(cmd==='demo'))
  case 'open':return $('#open').click()
  case 'image':return $('#photo').click()
- case 'clear':s.art=0;s.image='';break
+ case 'clear':remember();s.art=0;s.image='';break
  case 'save':return download('json',JSON.stringify(project))
  case 'csv':return download('csv',csv())
  case 'txt':return download('txt',a.map((x,j)=>'#'+num(j)+'\n'+promptFor(x)).join('\n\n'))
  case 'print':return window.print()
  case 'copy':try{await navigator.clipboard.writeText(promptFor(a[i]));notify(t('Скопировано','Copied'))}catch{notify(t('Выдели текст или скачай TXT','Select the text or download TXT'))}return
- case 'pick':if(tab===0&&e.target.closest('.frame')&&!a[i].image&&!a[i].art){pos=i;refresh();return $('#photo').click()}pos=i;refresh();if(innerWidth<=940)$('aside').scrollIntoView();return
- case 'prev':case 'next':{const j=pos+(cmd==='prev'?-1:1);if(!a[j])return;[a[pos],a[j]]=[a[j],a[pos]];pos=j;break}
- case 'add':case 'dup':if(a.length>=1000)return notify('Max 1000');a.splice(++pos,0,cmd==='dup'?{...s,cast:[...s.cast],status:0}:{...shot(),scene:s.scene,frames:project.fps*3});break
- case 'del':if(a.length<=1||!confirm(t('Удалить план?','Delete shot?')))return;a.splice(pos,1);pos=Math.min(pos,a.length-1);break
- case 'cast':if(project.characters.length>=200)return notify('Max 200');project.characters.push({name:t('Новый герой','New character'),look:''});break
- case 'drop':if(!confirm(t('Удалить из всех планов?','Remove from every shot?')))return;project.characters.splice(i,1);a.forEach(x=>x.cast=x.cast.filter(j=>j!==i).map(j=>j>i?j-1:j));break
+ case 'pick':if(tab===0&&e.target.closest('.frame')&&!a[i].image&&!a[i].art){pos=i;refresh();return $('#photo').click()}pos=i;refresh();if(innerWidth<=1050)(tab<6?$('aside'):$('#view')).scrollIntoView();return
+ case 'prev':case 'next':{const j=pos+(cmd==='prev'?-1:1);if(!a[j])return;remember();[a[pos],a[j]]=[a[j],a[pos]];pos=j;break}
+ case 'add':case 'dup':if(a.length>=1000)return notify('Max 1000');if(cmd==='dup'&&mediaBytes()+kinds.reduce((b,k)=>b+(s[k]?.data.length||0)*.75,0)>limit)return notify(t('Недостаточно места для копии с файлами','Media limit exceeded'));remember();a.splice(++pos,0,cmd==='dup'?{...copyShot(s),status:0}:{...shot(),scene:s.scene,frames:project.fps*3});break
+ case 'del':if(a.length<=1||!confirm(t('Удалить план?','Delete shot?')))return;remember();a.splice(pos,1);pos=Math.min(pos,a.length-1);break
+ case 'cast':if(project.characters.length>=200)return notify('Max 200');remember();project.characters.push({name:t('Новый герой','New character'),look:''});break
+ case 'drop':if(!confirm(t('Удалить из всех планов?','Remove from every shot?')))return;remember();project.characters.splice(i,1);a.forEach(x=>x.cast=x.cast.filter(j=>j!==i).map(j=>j>i?j-1:j));break
  }
  persist();refresh()
 })
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
-try{const p=JSON.parse(localStorage.getItem(key));if(validate(p))project=p}catch{}
-project??=init(true);shell()
+if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
+ document.documentElement.style.setProperty('--offset',(entry.target.offsetHeight+12)+'px')
+}).observe($('#head'))
+boot()
 </script></body></html>
