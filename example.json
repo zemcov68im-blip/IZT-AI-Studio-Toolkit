@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "title": "Маяк на рассвете",
+  "fps": 24,
+  "target": 15,
+  "ratio": "16:9",
+  "style": "Графичная анимация, индиго и тёплый янтарь",
+  "characters": [
+    {
+      "name": "Пилот",
+      "look": "Маленький робот в жёлтом шарфе, один круглый глаз"
+    }
+  ],
+  "shots": [
+    {
+      "scene": "01",
+      "frames": 96,
+      "size": 0,
+      "move": 3,
+      "action": "Из-за скал поднимается красный шар",
+      "camera": "",
+      "sound": "Волны",
+      "dialogue": "",
+      "status": 3,
+      "owner": "",
+      "cast": [],
+      "image": "",
+      "art": 1
+    },
+    {
+      "scene": "01",
+      "frames": 72,
+      "size": 1,
+      "move": 1,
+      "action": "Луч маяка находит шар в тумане",
+      "camera": "",
+      "sound": "Гул механизма",
+      "dialogue": "",
+      "status": 2,
+      "owner": "",
+      "cast": [],
+      "image": "",
+      "art": 2
+    },
+    {
+      "scene": "02",
+      "frames": 72,
+      "size": 2,
+      "move": 0,
+      "action": "Пилот поднимает руку в знак приветствия",
+      "camera": "",
+      "sound": "Скрип металла",
+      "dialogue": "",
+      "status": 1,
+      "owner": "",
+      "cast": [
+        0
+      ],
+      "image": "",
+      "art": 3
+    },
+    {
+      "scene": "02",
+      "frames": 120,
+      "size": 0,
+      "move": 2,
+      "action": "Шар уходит к солнцу",
+      "camera": "",
+      "sound": "Ветер",
+      "dialogue": "",
+      "status": 0,
+      "owner": "",
+      "cast": [],
+      "image": "",
+      "art": 4
+    }
+  ]
+}
