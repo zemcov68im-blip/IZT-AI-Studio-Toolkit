@@ -1,10 +1,12 @@
-## 1.2.0 · Референсы и отмена действий
+## 2.0.0 · Постоянная библиотека и проекты
 
-- Отдельные вкладки для видео и аудио. Один пример каждого типа на план с проигрывателем и пояснением.
-- В JSON сохраняется проект целиком, в ZIP входят файлы выбранной сцены, промпт и настройки.
-- Профили Seedance 2.6, HappyWan и Kling 4.0 предназначены для ручной загрузки в видеосервис.
-- Крупные кнопки, подсказки, пошаговая справка, отмена и повтор действий.
+- Общая локальная библиотека изображений, видео и аудио с поиском по миру, категории и названию.
+- Добавляй материалы в один или все планы; проект сохраняет снимок подключённых файлов. ZIP включает уникальные референсы в порядке нумерации.
+- Архив проектов с сохранением текущей работы при переключении и отдельными JSON-копиями.
+- Импорт и экспорт библиотеки JSON; добавление файлов из уже подготовленного плана.
+- Совместимость с JSON версий 1.0–1.2. Новые профили видеомоделей остаются ручными.
+- Локальное хранение на устройстве. Резервные копии важны.
 
-## 1.2.0 · Media references and undo
+## 2.0.0 · Persistent reference library and project shelf
 
-Attach video and audio samples per shot, preview them and describe their roles. Export a complete project JSON or a scoped ZIP for manual use with Seedance 2.6, HappyWan and Kling 4.0. Includes undo, redo, guided navigation and support for 1.0 and 1.1 projects. No new API endpoints or automatic uploads.
+Organize images, video, audio by world and category. Select reusable assets for one or all shots, save portable project snapshots, export deduplicated numbered references and keep multiple projects in the local project shelf. Import/export reference library JSON. Supports older project files and undo of shot attachments. No cloud sync, model requests or paid generation.

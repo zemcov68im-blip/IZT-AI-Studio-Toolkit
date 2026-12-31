@@ -1,13 +1,23 @@
 <img src="logo.svg" width="56" alt="IZT">
 
-# IZT AI Studio Toolkit · 1.2
+# IZT AI Studio Toolkit · 2.0
 
 **Plan shots, check timing and prepare video prompts in one local workspace.**  
 Developed by IZT Studio · English / Русский · MIT
 
-**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 1.2.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v1.2.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
+**[Открыть приложение / Launch Studio](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Release 2.0.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v2.0.0) · [Download ZIP](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/archive/refs/heads/main.zip) · [Что нового / Release notes](CHANGELOG.md) · [Пример / Example](example.json)
 
-## Новое в 1.2 / New in 1.2
+## Новое в 2.0 / New in 2.0
+
+- **Библиотека референсов** общая для всех проектов и хранится в IndexedDB этого браузера. Добавь один раз изображения, видео и аудио. Укажи мир, категорию и назначение. Можно выбрать один файл, несколько файлов, импортировать готовый JSON или сохранить текущий референс плана.
+- В библиотеке выбери номер плана и «В план». В карточке файла есть «Во все планы». В редакторе плана можно отсоединить файл или открыть библиотеку.
+- Проект хранит независимые копии подключённых файлов; изменения и удаления в общей библиотеке не затрагивают старые проекты. Один и тот же файл, подключённый к нескольким планам, включается в ZIP один раз; его номер указан в промпте и в job.json.
+- В «Мои проекты» архивируй текущий проект. При переключении студия сохраняет предыдущий проект в архиве, если IndexedDB доступна. Скачай отдельный JSON и резервную копию библиотеки для переноса или восстановления.
+- Ограничения: 256 МБ на библиотеку, 50 МБ на один файл, 128 МБ на библиотечные референсы одного проекта, до 100 архивных проектов. Свободное место зависит от браузера. Нет общей синхронизации между устройствами. Не публикуй свои производственные JSON и ZIP.
+
+Shared reference library, world/category filters, per-shot or all-shot attachment, project shelf, private browser storage and portable backups. Asset snapshots are immutable for existing projects. ZIP includes shared files once, with numbered references and manifest. Size limits: 256 MB library, 50 MB each file, 128 MB library refs per project, 100 archived projects. Browser storage quotas may be lower. No automatic AI generation or cloud sync.
+
+## 1.2 / Existing features
 
 Открой «Как создать видео?» для навигации. Выбери план на шкале и добавь по желанию один видеореференс и один аудиореференс. На каждой вкладке можно воспроизвести файл и уточнить, что из него взять. Лимит проекта на видео и аудио вместе составляет 60 МБ. Для больших проектов автосохранение использует IndexedDB. При ошибке сохранения скачай JSON до закрытия страницы. История отмены действует до перезагрузки, до 40 действий, меньше при больших файлах. Ctrl/Cmd+Z отменяет изменение, Ctrl/Cmd+Shift+Z или Ctrl+Y повторяет его.
 
@@ -40,9 +50,9 @@ Extract the ZIP and open **index.html** in a modern browser. Choose **English**,
 
 ## Storage and timing / Хранение и хронометраж
 
-One project is autosaved locally when browser storage is available. Export **JSON** before closing, clearing storage or opening another file. Imported images become JPEG previews up to 1280 px on the longest side. Retain your originals. JSON may contain private material. Never commit production projects to this public repository.
+The active project is autosaved locally when browser storage is available; the other projects are archived in the shelf. Export **JSON** before closing, clearing storage or opening another file. Imported images become JPEG previews up to 1280 px on the longest side. Retain your originals. JSON may contain private material. Never commit production projects to this public repository.
 
-Браузер хранит один текущий проект. При превышении лимита памяти появится предупреждение. Сохраняй каждый проект отдельно в JSON. Внутри есть текст и уменьшенные копии рисунков. Храни исходники отдельно. Приложение не загружает проекты на сервер.
+Браузер хранит текущий проект и архив проектов. При превышении лимита памяти появится предупреждение. Сохраняй каждый проект отдельно в JSON. Внутри есть текст и уменьшенные копии рисунков. Храни исходники отдельно. Приложение не загружает проекты на сервер.
 
 Integer 1–120 fps. Durations round to the nearest frame, minimum one frame. Changing FPS retimes each shot independently. Out points are exclusive. Up to 1,000 shots and 200 characters. Images accepted per shot are JPEG, PNG or WebP up to 25 MB. The sound view holds text cues only.
 
@@ -70,7 +80,7 @@ For bug reports, provide a minimal fictional project, browser version, expected 
 
 ## Optional fal API / Дополнительная генерация
 
-Only Seedance 2.0 and Kling 3.0 bundles without audio/video attachments are supported by this script. The website sends nothing to fal. Use Python 3.10+ and the local generate.py script from the release. Use only material you are allowed to share. Keep credentials outside the browser, repository and project files.
+Only Seedance 2.0 and Kling 3.0 bundles without audio/video or library attachments are supported by this script. The website sends nothing to fal. Use Python 3.10+ and the local generate.py script from the release. Use only material you are allowed to share. Keep credentials outside the browser, repository and project files.
 
 Проверка ZIP локальная и бесплатная. Замени scene.zip именем скачанного архива.
 
