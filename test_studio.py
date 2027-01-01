@@ -25,6 +25,7 @@ with sync_playwright() as pw:
     click('select:1')
     page.fill('#action','Мира берёт фонарь')
     click('tab:team')
+    click('dispatch')
     click('tasks')
     expect(page.locator('.job')).to_have_count(30)
     click('tab:archive')
