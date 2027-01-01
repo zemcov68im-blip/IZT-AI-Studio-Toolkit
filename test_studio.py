@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     page.set_default_timeout(10000)
     page.goto(url)
     expect(page.locator('.shot')).to_have_count(6)
-    page.wait_for_function('document.querySelector(".shot img")?.naturalWidth > 0')
+    expect(page.locator('.shot img').first).to_have_js_property('naturalWidth',586)
     page.wait_for_timeout(450)
     page.reload()
     expect(page.locator('.shot')).to_have_count(6)
@@ -153,7 +153,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     click('films')
     click('import')
     page.set_input_files('#files',dict(name='test.json',mimeType='application/json',buffer=json.dumps(saved).encode()))
-    page.wait_for_function('f.name.includes("Копия")')
+    expect(page.locator('.topbar .crumb').first).to_contain_text('Копия')
     expect(page.locator('.shot')).to_have_count(7)
     assert not errors,errors
     browser.close()
