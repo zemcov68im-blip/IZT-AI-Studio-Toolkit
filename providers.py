@@ -74,7 +74,7 @@ def remote(j):
             payload={'text':text,'duration_seconds':j['seconds']}
         elif op=='music' and 3<=j['seconds']<=600:
             endpoint='music'
-            payload={'prompt':text,'music_length_ms':int(j['seconds']*1000),'force_instrumental':True}
+            payload={'prompt':text,'music_length_ms':int(j['seconds']*1000),'force_instrumental':j.get('vocal') is not True}
         else:
             raise ValueError('Длина музыки от 3 до 600 секунд, шумов от 0,5 до 30 секунд.')
         raw=post('https://api.elevenlabs.io/v1/'+endpoint+'?output_format=mp3_44100_128',

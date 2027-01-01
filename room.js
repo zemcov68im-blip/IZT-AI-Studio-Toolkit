@@ -182,7 +182,7 @@ function orderRow(x,i,step){
  }else if(step===3){
  title=x.dialogue||x.sound||'Без реплики'
  note=[x.dialogue&&!chosen(x,'voice')?'Нужен голос':'',x.sound&&!chosen(x,'sound')?'Нужны шумы':'',...['voice','sound','music'].map(k=>materialName(x,k))].filter(Boolean).join(' · ')||'Нет звуковых дорожек'
- action=b('mixPlan:'+n,'Пульт','desk','hard')
+ action=b('mixPlan:'+n,'Звук','sound','hard')
  }else{
  title=nameShot(x)
  note=(activeSource(x)?'В монтаже':'Эскиз по тексту')+' · '+secs(x,f)+' с'
@@ -206,7 +206,7 @@ function stageContent(){
  'Проверь результат. Экспорт MP4 доступен на компьютере для планов с изображением или видео.'
  ][step]
  const next=!step?b('tab:team','Производство','team','hard white'):needsSend()?b('sendRoom','Передать правки','send','hard lime'):step===5?b('play:all','Смотреть сцену','play','hard lime'):b('nextRoom',step===4?'На просмотр':'Передать '+destinations[step+1],'right','hard lime')
- const tool=!step?b('tab:board','Раскадровка','board','hard'):step===1?b('tab:script','К сценарию','script','hard'):step===2?b('artPlan:'+idx(),'Кадр','image','hard'):step===3?b('tab:desk','Пульт','desk','hard'):b('tab:edit','Монтаж','edit','hard')
+ const tool=!step?b('tab:board','Раскадровка','board','hard'):step===1?b('tab:script','К сценарию','script','hard'):step===2?b('artPlan:'+idx(),'Кадр','image','hard'):step===3?b('tab:audioLab','Звук и музыка','sound','hard'):b('tab:edit','Монтаж','edit','hard')
  return '<div class="receiverScroll'+(step?' delivered':'')+'">'+stagePreview(s)+sent+'<div class="reportHead"><h2>'+head+'</h2><strong>'+status+'</strong></div>'+
  '<p>'+esc(line)+'</p>'+(step?'<div class="orderList">'+plans.map((x,i)=>orderRow(x,i,step)).join('')+'</div>':'<div class="nextStop">'+ico('send')+'<b>Автор</b>'+ico('right')+'<b>'+departments[byShot()?2:1]+'</b></div>')+'</div>'+
  '<div class="monitorFoot">'+tool+'<div class="push"></div>'+next+'</div>'
@@ -271,8 +271,8 @@ function roomCommand(op,k){
  const {plans,same}=breakdown(routeOf().source)
  modal.close();commitBreakdown(plans,same)
  }return
- case 'artPlan':selectShot(n);return chooser(true)
- case 'mixPlan':tab='desk';return selectShot(n)
+ case 'artPlan':tab='frames';return selectShot(n)
+ case 'mixPlan':tab='audioLab';return selectShot(n)
  case 'cutPlan':tab='edit';return selectShot(n)
  }
 }

@@ -59,7 +59,7 @@ function parseScript(text,fps){
 const asset=(f,id)=>f.assets.find(a=>a.id===id)
 const chosen=(s,k)=>s.takes.find(t=>t.track===k&&t.use)
 function listInputs(f,s){
- return [...new Set([asset(f,s.image),...references(f,s)])].filter(a=>a&&['image','audio','video'].includes(kind(a)))
+ return [...new Set([asset(f,s.image),...[s.keys?.first,...(s.keys?.middle||[]),s.keys?.last].map(id=>asset(f,id)),...references(f,s)])].filter(a=>a&&['image','audio','video'].includes(kind(a)))
 }
 function promptFor(f,s){
  if(typeof s.cuePrompt==='string')return s.cuePrompt
@@ -129,6 +129,19 @@ function checkFilm(f){
  if(owner&&owner!==e.id)fail()
  }
  checkRoute(s,true,e.id)
+ const dict=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
+ const scoped=(id,type)=>{const a=asset(f,id);return !!a&&(!a.episode||a.episode===e.id)&&kind(a)===type}
+ if(s.keys!==undefined){
+ if(!dict(s.keys))fail()
+ const mid=s.keys.middle??[]
+ if(!Array.isArray(mid)||mid.length>8||mid.some(id=>!scoped(id,'image')))fail()
+ for(const id of [s.keys.first,s.keys.last])if(id!==undefined&&id!==''&&!scoped(id,'image'))fail()
+ }
+ if(s.frameResult!==undefined&&!scoped(s.frameResult,'image'))fail()
+ if(s.audioRoles!==undefined&&(!dict(s.audioRoles)||Object.entries(s.audioRoles).some(([id,v])=>!scoped(id,'audio')||!['voice','sound','music'].includes(v))))fail()
+ if(s.videoSeconds!==undefined&&(!dict(s.videoSeconds)||Object.values(s.videoSeconds).some(v=>!Number.isFinite(v))))fail()
+ if(s.audioJobs!==undefined&&(!dict(s.audioJobs)||Object.values(s.audioJobs).some(j=>!dict(j)||['text','lyrics','engine'].some(k=>j[k]!==undefined&&typeof j[k]!=='string')||j.seconds!==undefined&&!Number.isFinite(j.seconds)||j.speakers!==undefined&&(!dict(j.speakers)||Object.values(j.speakers).some(v=>typeof v!=='string')))))fail()
+ for(const k of ['audioTab','frameDraft','frameTarget','frameMode','frameTool','klingVoice'])if(s[k]!==undefined&&typeof s[k]!=='string')fail()
  if((s.videoDraft!==undefined&&typeof s.videoDraft!=='string')||(s.videoModel!==undefined&&typeof s.videoModel!=='string'))fail()
  if(s.cuePrompt!==undefined&&typeof s.cuePrompt!=='string')fail()
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)

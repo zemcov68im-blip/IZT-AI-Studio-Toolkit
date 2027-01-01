@@ -13,58 +13,88 @@ function enable(key){
  $('#msg').textContent=token?'Не настроен '+key+'. Проверь переменные среды и перезапусти студию.':'Доступно в версии для компьютера'
  }else{if(button)button.disabled=false;$('#msg').textContent=''}
 }
-const sentFiles=op=>listInputs(f,s).filter(a=>op==='video'||(['image','banana'].includes(op)&&kind(a)==='image'))
+const sentFiles=op=>op==='video'?videoBundle().items:['image','banana'].includes(op)?imageInputs():[]
 const fileNames=items=>items.length?'<p>Будут отправлены файлы</p><div class="refs">'+items.map(a=>kind(a)==='image'?'<span class="ref">'+img(a)+'</span>':ico(kind(a)==='video'?'video':'sound')).join('')+'</div><p>'+esc(items.map(a=>a.name).join(' · '))+'</p>':'<p>Будет отправлен только текст с настройками.</p>'
-function generateBox(k){
- pop('Создать дубль · план '+pad(idx()+1),sel('generator','Что сделать',Object.hasOwn(models,k)?k:'video',models)+'<div id="genfields"></div>'+access(),token?'Проверить и отправить':'',submitGeneration,true)
+function generateBox(k,dedicated=false){
+ const key=Object.hasOwn(models,k)?k:'video'
+ const picker=sel('generator','Что сделать',key,models)
+ pop('Проверка задания · план '+pad(idx()+1),picker+'<div id="genfields"></div>'+access(),token?'Проверить и отправить':'',submitGeneration,true)
+ $('#generator').disabled=dedicated
  genFields()
 }
 function genFields(){
- const op=val('generator'),items=sentFiles(op),speaker=shotPeople(f,s).find(p=>p.voice),n=Math.ceil(secs(s,f))
- let msg=promptFor(f,s),extra=''
+ const op=val('generator'),lab=$('#generator').disabled,items=sentFiles(op)
+ const voice=['speech','voice','fish'].includes(op)
+ const n=Math.ceil(secs(s,f)),model=selectedModel(),[lo,hi]=cuts[model]
+ let msg=taskBody(),extra='',listing=fileNames(items)
  if(op==='video'){
- extra=group(sel('model','Модель','Seedance 2.6',Object.fromEntries(Object.keys(cuts).map(k=>[k,k]))),inp('secondsGen','Длина дубля, с',Math.min(30,Math.max(4,n)),'','number','min="2" max="45" step="1"'))+'<small>План занимает '+secs(s,f)+' с. Длинный дубль можно обрезать в монтаже.</small>'
+ msg=videoText()
+ extra=group(sel('model','Модель',model,Object.fromEntries(Object.keys(cuts).map(k=>[k,k]))),inp('secondsGen','Длина дубля, с',videoLength(model),'','number','min="'+lo+'" max="'+hi+'" step="1"'))+
+ '<p>План занимает '+secs(s,f)+' с. Длинный дубль можно обрезать в монтаже. Назначение файлов ниже будет добавлено к тексту.</p>'
+ listing=manifest(videoBundle())
  }else if(op==='image'||op==='banana'){
- msg=msg.split('\n').filter(l=>!/^@(Video|Audio)|^Звук/.test(l)).join('\n')
- extra='<p>Результат станет основным кадром. Предыдущий останется в архиве.</p>'
- }else if(op==='sound'||op==='music'){
- msg=op==='music'?'Оригинальная инструментальная музыка. '+s.action:s.sound
- extra=inp('secondsGen','Длина звука, с',op==='music'?Math.max(3,Math.min(600,n)):Math.min(30,n),'','number','min="1"')
+ msg=frameText()
+ extra='<p>Результат · '+destinations[lab?frameDest():'main']+'. Исходники сохранятся в архиве.</p>'
+ }else if(!voice){
+ msg=lab?soundBrief():op==='music'?'Оригинальная инструментальная музыка. '+s.action:s.sound
+ extra=inp('secondsGen','Длина звука, с',lab?audioDuration():op==='music'?Math.max(3,Math.min(600,n)):Math.min(30,n),'','number',op==='music'?'min="3" max="600"':'min="0.5" step=".1" max="30"')
+ if(lab&&soundType()==='song')extra+='<p>Песня · вокал запрашивается в тексте. Провайдер может вернуть инструментальный вариант.</p>'
  }else{
- msg=s.dialogue
- extra=op==='voice'?sel('speaker','Голос','George',{George:'George',Sarah:'Sarah',Rachel:'Rachel',Brian:'Brian'}):inp('speaker','ID разрешённого голоса '+provider[op],op==='fish'?shotPeople(f,s).find(p=>p.fish)?.fish||'':speaker?.voice||'')
+ msg=lab?soundBrief():s.dialogue
+ extra=op==='voice'?sel('speaker','Голос',defaultVoice(op),{George:'George',Sarah:'Sarah',Rachel:'Rachel',Brian:'Brian'}):inp('speaker','ID разрешённого голоса '+provider[op],defaultVoice(op))
  }
- $('#genfields').innerHTML=extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+fileNames(items)+'<p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
+ $('#genfields').innerHTML=extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
+ '<div class="actions">'+b('copyJob','Скопировать задание','copy','hard')+'</div><p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
+ if($('#model'))$('#model').disabled=lab
  enable(provider[op])
 }
 async function submitGeneration(){
- const op=val('generator'),items=sentFiles(op),prompt=val('genText')
- if(!prompt)throw Error('Заполни запрос')
+ const op=val('generator'),lab=$('#generator').disabled
  const j={op,confirmed:true}
+ let prompt=val('genText'),items=sentFiles(op),pack
+ if(!prompt)throw Error('Заполни запрос')
+ const target=lab?frameDest():'main'
  if(op==='video'||op==='image'||op==='banana'){
  Object.assign(j,{ratio:f.ratio,prompt,image:[],video:[],audio:[]})
  if(op==='video'){
  j.model=val('model');j.seconds=+val('secondsGen')
  const [lo,hi]=cuts[j.model]
  if(!Number.isInteger(j.seconds)||j.seconds<lo||j.seconds>hi)throw Error('Укажи целое число секунд от '+lo+' до '+hi)
- if(!items.some(x=>kind(x)!=='audio'))throw Error('Для видео добавь кадр или видеореференс')
- }
+ pack=videoBundle(j.model);items=pack.items
+ if(pack.problems.length)throw Error(pack.problems[0])
+ j.mode=pack.mode;j.prompt=fullVideoText(prompt,pack)
+ if(j.model==='Kling 4.0'){j.voiceId=s.klingVoice?.trim()||'';j.keepAudio=!!(s.keepClipSound&&pack.groups.video.length)}
+ }else if(target==='middle'&&mids().length>=8)throw Error('В цепочке уже 8 промежуточных кадров. Освободи место перед генерацией.')
  }else{
  j.text=prompt
  if($('#secondsGen'))j.seconds=+val('secondsGen')
+ if(op==='music')j.vocal=lab&&soundType()==='song'
  if($('#speaker')){j.voice=val('speaker');if(!j.voice)throw Error('Укажи голос')}
  }
  if(!confirm('Передать запрос и '+items.length+' файл(ов) в '+provider[op]+'? Провайдер может списать средства.'))return false
  $('#msg').textContent='Ожидаю результат. Не закрывай студию и не повторяй запрос.'
- for(const a of items)j[kind(a)].push(await readData(await getBlob(f,a)))
+ const data=async a=>readData(await getBlob(f,a))
+ if(pack){
+ for(const [role,files] of Object.entries(pack.groups)){
+ j[role]=[]
+ for(const a of files)j[role].push(await data(a))
+ }
+ }else for(const a of items)j[kind(a)].push(await data(a))
  const r=await request('run',j),blob=await makeBlob(r.data)
- const ext=Object.keys(types).find(k=>types[k]===blob.type)
- const still=blob.type.startsWith('image/')
- const a=await rememberFile(new File([blob],'IZT-'+pad(idx()+1)+'-'+Date.now()+'.'+ext),still?'frame':'take',models[op]+' · '+pad(idx()+1))
- a.episode=ep.id;a.note=(j.model||provider[op])+(r.request?' · '+r.request:'');a.prompt=prompt;a.auto=false
- change(()=>{f.assets.push(a);if(still){s.image=a.id;tab='board'}else{
- const t=addTake(s,a,['music','sound','video'].includes(op)?op:'voice');t.note=a.note;tab='takes'
- }})
+ const ext=Object.keys(types).find(k=>types[k]===blob.type),still=blob.type.startsWith('image/')
+ const track=['music','sound','video'].includes(op)?op:'voice'
+ const label=lab&&tab==='audioLab'?soundKinds[soundType()][0]:still?destinations[target]:models[op]
+ const a=await rememberFile(new File([blob],'IZT-'+pad(idx()+1)+'-'+Date.now()+'.'+ext),still?'frame':'take',label+' · '+pad(idx()+1))
+ a.episode=ep.id;a.note=(j.model||provider[op])+(r.request?' · '+r.request:'');a.prompt=j.prompt||prompt;a.auto=false
+ change(()=>{
+ f.assets.push(a)
+ if(still){linkFile(target,a);if(lab)s.frameResult=a.id;else tab='board'}
+ else{
+ const t=addTake(s,a,track);t.note=a.note
+ if(lab&&tab==='audioLab')t.cue=soundType()
+ else tab='takes'
+ }
+ })
  toast('Сохранено в текущей серии')
 }
 
