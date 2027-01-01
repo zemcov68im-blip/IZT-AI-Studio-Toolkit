@@ -9,7 +9,7 @@ Object.assign(icons,{
  breeze:'M3 7H13A2.5 2.5 0 1 0 10 4M2 11H19A2.5 2.5 0 1 0 17 7M4 15H15A2.5 2.5 0 1 1 12 18',
  sparkle:'M10 2L12 9L19 11L12 13L10 20L8 13L1 11L8 9ZM18 2V7M15.5 4.5H21M19 16V21M16.5 18.5H21.5'
 })
-const destinations={main:'Главный кадр',first:'Первый кадр',middle:'Промежуточный',last:'Последний кадр',picture:'Образец кадра'}
+const frameDestinations={main:'Главный кадр',first:'Первый кадр',middle:'Промежуточный',last:'Последний кадр',picture:'Образец кадра'}
 const libraryBins={picture:['Образцы кадров','image','frame','frames'],motion:['Видеореференсы','video','motion','video'],speechRef:['Голоса и реплики','audio','voice','mic'],noiseRef:['Шумы и эффекты','audio','sound','audioLab'],musicRef:['Музыка и песни','audio','music','tune']}
 const soundKinds={
  speech:['Озвучка','mic','voice','Реплика персонажа','Текст, который произнесёт герой…'],
@@ -26,7 +26,7 @@ const audioJob=()=>s.audioJobs?.[soundType()]||{}
 const soundTrack=()=>soundKinds[soundType()][2]
 const soundOp=()=>soundType()==='speech'?(Object.hasOwn(voiceEngines,audioJob().engine)?audioJob().engine:'speech'):soundTrack()
 const frameOp=()=>s.frameTool==='banana'?'banana':'image'
-const frameDest=()=>Object.hasOwn(destinations,s.frameTarget)?s.frameTarget:'main'
+const frameDest=()=>Object.hasOwn(frameDestinations,s.frameTarget)?s.frameTarget:'main'
 const poseMode=(model=selectedModel())=>model==='Kling 4.0'?'combined':s.frameMode==='ends'?'ends':'guide'
 const firstId=()=>s.keys?.first??s.image
 const lastId=()=>s.keys?.last||''
@@ -97,7 +97,7 @@ function bins(keys,on=()=>true){
 function filePicker(k,n){
  const track=k==='trackAudio',type=track?'audio':mediaType(k)
  const list=showAssets().filter(a=>kind(a)===type)
- const title=track?'В монтаж · '+tracks[soundTrack()]:destinations[k]||libraryBins[k][0]
+ const title=track?'В монтаж · '+tracks[soundTrack()]:frameDestinations[k]||libraryBins[k][0]
  pop(title,'<div class="actions">'+b('loadBin:'+k+(n==null?'':':'+n),'Загрузить с диска','upload','hard')+
  '<input id="binSearch" aria-label="Поиск по архиву" placeholder="Поиск в архиве"></div>'+
  (list.length?'<div class="mediaShelf">'+list.map(a=>'<div class="mediaCell" data-name="'+esc(lower(a.name))+'">'+player(a,'shelf'+a.id)+'<strong>'+esc(a.name)+'</strong><small>'+esc(roles[a.role])+'</small>'+b('adopt:'+a.id,track?'В монтаж':'Выбрать','check','hard')+'</div>').join('')+'</div>':'<p>Для этого плана пока нет подходящих файлов. Загрузить их можно с компьютера.</p>'),null,null,true)
@@ -229,7 +229,7 @@ function framePage(){
  '<section class="workBay taskPanel"><h3>Создать изображение</h3>'+toolsRow('frameEngine',frameEngines,tool,'image')+
  '<div class="labHead"><strong>Описание кадра</strong>'+b('frameReset','Из плана','sync','hard')+'</div>'+
  '<textarea id="stillText" rows="7" aria-label="Описание кадра" placeholder="Композиция, персонажи, освещение…">'+esc(frameText())+'</textarea>'+
- sel('frameTarget','Куда поставить результат',dest,destinations)+
+ sel('frameTarget','Куда поставить результат',dest,frameDestinations)+
  '<div class="manifest"><strong>На отправку · '+imageInputs().length+'</strong><p>'+esc(imageInputs().map(a=>a.name).join(' · ')||'Только описание')+'</p></div>'+
  labActions('frameReview','frameCopy',tool)+'</section></div>'+
  '<section class="workBay">'+keyStrip()+'</section>'

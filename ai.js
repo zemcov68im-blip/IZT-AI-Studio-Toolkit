@@ -34,7 +34,7 @@ function genFields(){
  listing=manifest(videoBundle())
  }else if(op==='image'||op==='banana'){
  msg=frameText()
- extra='<p>Результат · '+destinations[lab?frameDest():'main']+'. Исходники сохранятся в архиве.</p>'
+ extra='<p>Результат · '+frameDestinations[lab?frameDest():'main']+'. Исходники сохранятся в архиве.</p>'
  }else if(!voice){
  msg=lab?soundBrief():op==='music'?'Оригинальная инструментальная музыка. '+s.action:s.sound
  extra=inp('secondsGen','Длина звука, с',lab?audioDuration():op==='music'?Math.max(3,Math.min(600,n)):Math.min(30,n),'','number',op==='music'?'min="3" max="600"':'min="0.5" step=".1" max="30"')
@@ -83,7 +83,7 @@ async function submitGeneration(){
  const r=await request('run',j),blob=await makeBlob(r.data)
  const ext=Object.keys(types).find(k=>types[k]===blob.type),still=blob.type.startsWith('image/')
  const track=['music','sound','video'].includes(op)?op:'voice'
- const label=lab&&tab==='audioLab'?soundKinds[soundType()][0]:still?destinations[target]:models[op]
+ const label=lab&&tab==='audioLab'?soundKinds[soundType()][0]:still?frameDestinations[target]:models[op]
  const a=await rememberFile(new File([blob],'IZT-'+pad(idx()+1)+'-'+Date.now()+'.'+ext),still?'frame':'take',label+' · '+pad(idx()+1))
  a.episode=ep.id;a.note=(j.model||provider[op])+(r.request?' · '+r.request:'');a.prompt=j.prompt||prompt;a.auto=false
  change(()=>{
