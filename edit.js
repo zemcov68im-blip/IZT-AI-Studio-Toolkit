@@ -15,9 +15,9 @@ function visual(x){
  const t=chosen(x,'video'),src=t?.asset||x.image
  if(!src)return '<span>Нет кадра</span>'
  const tag=t?'video':'img'
- return '<'+tag+' style="filter:'+(filters[x.grade]||'none')+'" src="'+urlOf(src)+'" '+(t?'playsinline preload="auto"></video>':'>')+(x.overlay?'<img class="over" src="'+urlOf(x.overlay)+'">':'')+'<b>'+esc(x.caption)+'</b>'
+ return '<'+tag+' style="filter:'+filterFor(x)+'" src="'+urlOf(src)+'" '+(t?'playsinline preload="auto"></video>':'>')+(x.overlay?'<img class="over" src="'+urlOf(x.overlay)+'">':'')+'<b>'+esc(x.caption)+'</b>'
 }
-function overlayBox(){pop('Картинка в правом верхнем углу',sel('pic','Изображение',s.overlay||'',{'':'Без картинки',...Object.fromEntries(f.assets.filter(a=>kind(a)==='image').map(a=>[a.id,a.name]))}),'Применить',()=>change(()=>s.overlay=val('pic')))}
+function overlayBox(){pop('Картинка в правом верхнем углу',sel('pic','Изображение',s.overlay||'',{'':'Без картинки',...Object.fromEntries(showAssets().filter(a=>kind(a)==='image').map(a=>[a.id,a.name]))}),'Применить',()=>change(()=>s.overlay=val('pic')))}
 function cutShot(){
  if(s.frames<2)throw Error('Нужно не менее двух кадров')
  pop('Разрезать план',inp('cutAt','После кадра',Math.floor(s.frames/2),'','number','min="1" max="'+(s.frames-1)+'"')+'<p>Обе части получат те же исходники. Стоимость останется в первой части.</p>','Разрезать',()=>{
@@ -31,38 +31,7 @@ function cutShot(){
  })
 }
 function playEdit(i){
- const list=sc.shots.slice(i)
- if(!list[0].image&&!chosen(list[0],'video'))throw Error('Добавь кадр или видеодубль в план '+pad(i+1))
- pop('Просмотр сцены','<div class="screen" style="aspect-ratio:'+f.ratio.replace(':','/')+'"></div><p id="now"></p><div class="actions">'+b('resume','Пауза','pause','white')+b('close','Закрыть')+'</div>',null,null,true)
- let start,elapsed=0,x,raf,paused=false,active=[],screen=$('.screen'),j=0
- function clear(){cancelAnimationFrame(raf);active.forEach(m=>m.el.pause());active=[]}
- function run(){
- clear()
- x=list[j++]
- if(!x){modal.close();return}
- elapsed=0;start=performance.now()
- screen.innerHTML=visual(x)
- $('#now').textContent='План '+pad(i+j)+' · '+nameShot(x)+' · '+secs(x,f)+' с'
- const video=screen.querySelector('video')
- if(video){video.muted=!!x.mute;video.currentTime=x.start;active.push({el:video,delay:0})}
- for(const t of x.takes.filter(t=>t.use&&t.track!=='video')){
- const audio=new Audio(urlOf(t.asset))
- audio.volume=Math.min(1,t.gain);audio.currentTime=Math.max(0,-(t.offset||0));active.push({el:audio,delay:Math.max(0,t.offset||0)})
- }
- tick()
- }
- function tick(){
- if(!modal.open)return clear()
- elapsed=(performance.now()-start)/1000
- if(elapsed>=secs(x,f))return run()
- screen.style.opacity=x.fade?Math.min(1,elapsed/.18,(secs(x,f)-elapsed)/.18):1
- for(const m of active)if(m.delay<=elapsed&&!m.played){m.played=true;m.el.play().catch(()=>{if($('#now'))$('#now').textContent='Проверь кодек или разреши звук в браузере'})}
- raf=requestAnimationFrame(tick)
- }
- modal.onclose=()=>{clear();modal.onclose=null}
- const pause=$('[data-op=resume]')
- pause.onclick=()=>{paused=!paused;pause.innerHTML=paused?'Продолжить':'Пауза';if(paused){cancelAnimationFrame(raf);active.forEach(m=>{m.el.pause();m.played=false})}else{start=performance.now()-elapsed*1000;tick()}}
- run()
+ return theater(false,sc.shots.slice(0,i).reduce((n,x)=>n+x.frames,0))
 }
 function exportBox(){
  pop('Экспорт · '+f.name,'<div class="actions">'+b('backup','Фильм со всеми исходниками · JSON','export','white')+b('batch','Промпты сцены · TXT','script')+'</div><p>Копия JSON включает все сезоны и дубли открытого фильма. Для больших архивов на компьютере копируй также папку данных при закрытой студии.</p><div class="actions">'+b('sceneMP4','Сцена · MP4','video','lime','',!token)+b('mp4','Серия · MP4','video','white','',!token)+'</div>'+access())
@@ -72,7 +41,7 @@ async function renderMovie(all){
  const clips=list.map((x,i)=>{
  const src=chosen(x,'video')?.asset||x.image
  if(!src)throw Error('В плане '+pad(i+1)+' нет кадра или видео')
- return {src,frames:x.frames,start:x.start,mute:x.mute,grade:x.grade,fade:x.fade,caption:x.caption,overlay:x.overlay,audio:x.takes.filter(t=>t.use&&t.track!=='video').map(t=>({asset:t.asset,gain:t.gain,offset:t.offset||0}))}
+ return {src,frames:x.frames,start:x.start,mute:x.mute,videoGain:gainFor(x,'video'),adjust:x.adjust,grade:x.grade,fade:x.fade,caption:x.caption,overlay:x.overlay,audio:x.takes.filter(t=>t.use&&t.track!=='video').map(t=>({asset:t.asset,gain:mixFor(x,t.track),offset:t.offset||0}))}
  })
  $('#msg').textContent='Собираю монтаж. Не закрывай окно…'
  const blob=await request('run',{op:'film',film:f.id,clips,fps:f.fps,ratio:f.ratio},true)
