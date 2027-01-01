@@ -35,7 +35,9 @@ with sync_playwright() as pw:
     page.locator('#fader-sound').press('ArrowDown')
     assert page.evaluate('s.levels.sound')==63
     click('togglePlay')
-    page.wait_for_function('deck.running && deck.frame>2 && deck.active[0].level.gain.value>.6')
+    expect(page.locator('.monitor.running')).to_be_visible()
+    expect(page.locator('#deckTime')).not_to_have_text('00:00:00:00')
+    assert page.evaluate('deck.running && deck.active[0].level.gain.value>.6')
     click('togglePlay')
     click('silence:sound')
     assert page.evaluate('deck.active[0].level.gain.value')==0
@@ -46,7 +48,9 @@ with sync_playwright() as pw:
     click('watch')
     expect(page.locator('.screen')).to_be_visible()
     click('close')
-    page.wait_for_function('deck && !deck.big')
+    expect(page.locator('.theater')).not_to_be_visible()
+    page.wait_for_timeout(120)
+    assert page.evaluate('deck && !deck.big')
     click('brief')
     page.fill('#directionNote','Проверить паузу')
     click('submit')
