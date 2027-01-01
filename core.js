@@ -113,6 +113,8 @@ function checkFilm(f){
  if(!e.scenes.length||!Number.isInteger(e.season)||e.season<1)fail()
  for(const sc of e.scenes){
  checkName(sc);checkRoute(sc,false,e.id)
+ if(sc.consultations!==undefined&&(!Array.isArray(sc.consultations)||sc.consultations.length>80||sc.consultations.some(entry=>!entry||!['Claude','OpenAI'].includes(entry.service)||typeof entry.question!=='string'||typeof entry.reply!=='string'||typeof entry.model!=='string'||!Number.isSafeInteger(entry.stamp))))fail()
+ if(sc.chatDraft!==undefined&&typeof sc.chatDraft!=='string')fail()
  if(sc.writing!==undefined&&!['prompt','script'].includes(sc.writing))fail()
  if(sc.brief!==undefined&&typeof sc.brief!=='string')fail()
  if(sc.tasks&&(!Array.isArray(sc.tasks)||sc.tasks.some(t=>!Number.isInteger(t.plan))))fail()
@@ -127,6 +129,7 @@ function checkFilm(f){
  if(owner&&owner!==e.id)fail()
  }
  checkRoute(s,true,e.id)
+ if((s.videoDraft!==undefined&&typeof s.videoDraft!=='string')||(s.videoModel!==undefined&&typeof s.videoModel!=='string'))fail()
  if(s.cuePrompt!==undefined&&typeof s.cuePrompt!=='string')fail()
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)
  if(!Number.isInteger(s.frames)||s.frames<1||s.frames>f.fps*86400||!Number.isFinite(s.start)||s.start<0||!Number.isInteger(s.size)||!sizes[s.size]||!Number.isInteger(s.move)||!moves[s.move]||![0,1,2].includes(s.state))fail()

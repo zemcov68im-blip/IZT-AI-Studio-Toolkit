@@ -443,16 +443,16 @@ function drawDesk(){
 }
 function studioMenu(){
  const jump=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
- return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=510#face"></use><use class="clapper" href="logo.svg?v=510#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
+ return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=520#face"></use><use class="clapper" href="logo.svg?v=520#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
  '<button data-op="films" class="film">'+img(asset(f,f.cover)||sharedAssets().find(a=>kind(a)==='image'))+'<span><small>'+esc(st.name)+'</small><strong>Мои фильмы</strong></span>'+ico('down',15)+'</button>'+
- b('episodes','Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep),'down','legend seriesLabel direct')+['director','script','board','takes','desk','edit','team'].map(jump).join('')+
+ b('episodes','Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep),'down','legend seriesLabel direct')+['director','assistant','script','board','video','takes','desk','edit','team'].map(jump).join('')+
  '<div class="legend">Мир фильма</div>'+['people','archive','memory'].map(jump).join('')+
  '<div class="push"></div>'+(f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+
  '<div class="utilities">'+b('settings','Настройки','settings','nav')+ib('help','help','Как работать')+'</div></aside>'
 }
 function studioTop(){
- return '<header class="topbar">'+ib('menu','menu','Разделы')+b('films',f.name,'','crumb')+ico('right',14)+b('episodes',(ep.season===1?'':'Сезон '+ep.season+' · ')+episodeTitle(ep),'down','crumb direct', 'Сезон '+ep.season+' · '+episodeTitle(ep))+
- '<div class="push"></div><small id="saved"></small>'+b('undo','Отменить','undo','undoButton','Отменить действие · Ctrl+Z',!undo.length)+ib('redo','redo','Повторить · Ctrl+Y',!redo.length)+'<div class="line"></div>'+b('watch','Смотреть серию','play','hard premiere','Смотреть серию сначала')+b('export','Экспорт','export','white hard','Экспорт проекта')+'</header>'
+ return '<header class="topbar">'+ib('menu','menu','Разделы')+panelNav()+b('films',f.name,'','crumb')+ico('right',14)+b('episodes',(ep.season===1?'':'Сезон '+ep.season+' · ')+episodeTitle(ep),'down','crumb direct', 'Сезон '+ep.season+' · '+episodeTitle(ep))+
+ '<div class="push"></div><small id="saved"></small>'+b('limits','Лимиты','limits','meterKey hard','ИИ и лимиты')+b('undo','Отменить','undo','undoButton','Отменить действие · Ctrl+Z',!undo.length)+ib('redo','redo','Повторить · Ctrl+Y',!redo.length)+'<div class="line"></div>'+b('watch','Смотреть серию','play','hard premiere','Смотреть серию сначала')+b('export','Экспорт','export','white hard','Экспорт проекта')+'</header>'
 }
 // Procedural surf for the example only. No microphone, network or samples.
 function surf(){

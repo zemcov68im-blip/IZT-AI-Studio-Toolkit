@@ -1,5 +1,6 @@
 """Fixed service endpoints. No external request is made at app startup."""
 from pathlib import Path
+import metering
 import base64, json, os, re, shutil, tempfile, subprocess
 from urllib.request import Request, urlopen
 
@@ -30,6 +31,8 @@ def key(name):
     return value
 
 def post(url,headers,payload):
+    if url==metering.ENDPOINT['OpenAI']:
+        return metering.send('OpenAI','image',payload)
     req=Request(url,data=json.dumps(payload).encode('utf-8'),headers={**headers,'Content-Type':'application/json'})
     with urlopen(req,timeout=600) as response:
         raw=response.read(60*1024**2+1)

@@ -57,6 +57,9 @@ function download(name,data){
 }
 async function request(path,body,asBlob=false){
  const r=await fetch('./'+path,{method:body===undefined?'GET':'POST',headers:{'X-Mime':body instanceof Blob?body.type:'','X-IZT':token,'Content-Type':body instanceof Blob?'application/octet-stream':'application/json'},body:body instanceof Blob?body:JSON.stringify(body)})
+ if(path==='run'&&token&&body&&['image','chat','direction','script','compare'].includes(body.op)){
+ try{cloud.control=await request('meter')}catch{cloud.control=null}
+ }
  if(!r.ok){const msg=await r.json().catch(()=>({}));throw Error(msg.error||'Ошибка студии '+r.status)}
  return asBlob?r.blob():r.json()
 }
@@ -206,9 +209,9 @@ function inspector(){
  return '<section class="inspector"><div class="row"><h2>План '+pad(i+1)+'</h2><div class="push"></div>'+ib('back','left','Назад',!i)+ib('forward','right','Вперёд',i===sc.shots.length-1)+ib('options','more','Действия с планом')+ib('hideins','x','Закрыть панель')+'</div>'+
  '<div class="subnav">'+[['shot','Постановка'],['refs','Исходники'],['ai','ИИ']].map(([k,l])=>b('ins:'+k,l,k==='ai'?'star':'',ins===k?'sel':'')).join('')+'</div>'+
  '<div class="scrollY">'+(ins==='refs'?refPanel():ins==='ai'?aiPanel():
- '<div class="row">'+sel('state','Статус',s.state,statuses)+inp('seconds','Длина, с',clock,'','number','min="0.01" step="0.01" max="3600"')+'</div>'+
+ setupSwitches(clock)+
  inp('title','Название',s.title,'Коротко о плане')+inp('action','Действие',s.action,'Кто в кадре и что происходит?','area','rows="3"')+
- '<div class="row">'+sel('size','Крупность',s.size,sizes)+sel('move','Камера',s.move,moves)+'</div>'+
+ '<div class="paired">'+switchField('size','Крупность',sizes)+switchField('move','Камера',moves)+'</div>'+
  '<div id="auto"><div class="label">Референсы <small> · '+r.length+'</small></div><div class="refs">'+r.slice(0,4).map(cardRef).join('')+ib('ins:refs','plus','Подключить исходники')+'</div></div>'+
  '<details '+(s.camera?'open':'')+'><summary>Оптика и движение</summary>'+inp('camera','',s.camera,'Ракурс, фокусное расстояние…','area')+'</details>'+
  '<details '+(s.dialogue?'open':'')+'><summary>Реплики и звук</summary>'+inp('dialogue','Реплика',s.dialogue,'Текст реплики','area')+inp('sound','Звук',s.sound,'Атмосфера, шумы…')+'</details>'+
@@ -227,7 +230,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.1.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.2.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -273,8 +276,9 @@ function draw(){
  destroyDeck()
  if(tab==='director')return drawRoom()
  if(tab==='desk')return drawDesk()
+ if(tab==='assistant')return drawAssistant()
  const main=$('.main'),pos=main?.dataset.tab===tab?main.scrollTop:0,scroll=$('.scroll')?.scrollLeft||0
- const content=({board,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
+ const content=({board,video:videoPage,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<div class="layout"><div class="desk"><main class="main" data-tab="'+tab+'">'+heading()+sceneLine()+content+'</main>'+strip()+'</div>'+inspector()+'</div></div>'
  $('.main').scrollTop=pos;$('.scroll').scrollLeft=scroll;document.title=f.name+' · IZT AI Studio'
  saved(dirty?'Сохраняю…':token?'На диске':'В браузере')
@@ -480,7 +484,7 @@ async function cmd(op,k,z){
  case 'prevscene':case 'nextscene':scenePick(ep,ep.scenes[ep.scenes.indexOf(sc)+(op==='nextscene'?1:-1)]);persist();return
  case 'tab':return goPage(k)
  case 'go':tab='board';return selectShot(i)
- case 'select':selectShot(i);if(innerWidth<980)$('.inspector').classList.add('show');return
+ case 'select':selectShot(i);if(innerWidth<980)$('.inspector')?.classList.add('show');return
  case 'hideins':return $('.inspector').classList.remove('show')
  case 'start':return selectShot(0)
  case 'forward':return selectShot(idx()+1)
@@ -533,7 +537,7 @@ async function cmd(op,k,z){
  case 'overlay':return overlayBox()
  case 'mixTake':return selectTrack(asset(f,z),k)
  case 'setCover':modal.close();return change(()=>f.cover=a.id)
- default:return deskCommand(op,k)
+ default:return switchCommand(op,k,z)
  }
 }
 async function guard(fn){
@@ -560,7 +564,7 @@ document.addEventListener('click',e=>{
 $('#files').onchange=e=>{const files=Array.from(e.target.files);if(files.length)guard(()=>chooseFiles(files))}
 document.addEventListener('focusout',()=>{lastInput=null})
 function control(el){
- if(busy||modal.open||setDeskInput(el)||roomField(el))return
+ if(busy||modal.open||setDeskInput(el)||roomField(el)||specialField(el)||chatField(el))return
  const k=el.id,v=el.value
  if(k==='filter'||k==='search'){
  if(k==='filter')filter=v;else search=v
@@ -578,12 +582,14 @@ function control(el){
  remember(el)
  if(k==='seconds')s.frames=Math.max(1,Math.round(+v*f.fps))
  else target[k]=['mute','fade'].includes(k)?el.checked:['size','move','state'].includes(k)?+v:k==='start'?Math.min(86400,Math.max(0,+v||0)):v
+ if(['size','move','seconds'].includes(k))showSetting(k)
  }else return
  persist()
 }
 document.addEventListener('input',e=>control(e.target))
 document.addEventListener('change',e=>{
  const el=e.target
+ if(el.id==='durationBar'||el.id==='filmPlan'||el.id==='vidDraft'||el.closest('.assistantPanel'))return
  if(el.id==='roomText'||el.id==='roomPlan')return
  if(el.dataset.fader||el.dataset.dial){lastInput=null;return}
  if(el.id==='generator')return genFields()
@@ -593,11 +599,12 @@ document.addEventListener('change',e=>{
  return
  }
  if(el.id==='stageEngine')return
+ if(el.id==='modelOverride')return
  if(tab==='edit'&&['caption','grade','start'].includes(el.id))$('.editpreview').innerHTML=visual(s)+b('play','Смотреть отсюда','play','white')
  if(modal.open||busy||el.id==='files'||el.id==='search'||el.id==='filter'||el.id==='script'||el.id==='task'||el.id==='memory'||el.id==='style'||el.id.startsWith('job'))return
  // Only repaint the other pane. Do not remove the control about to receive a click.
  if(el.closest('.inspector')){
- if(el.id==='seconds')el.value=secs(s,f)
+ if(el.id==='seconds'){el.value=secs(s,f);showSetting('seconds')}
  if(tab==='board'){
  const card=$('.shot.selected')
  if(card){
@@ -627,7 +634,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){$('aside')?.classList.remove('show');$('.inspector')?.classList.remove('show')}
  if(busy||modal.open||e.target.matches('textarea,input,select'))return
  if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();guard(()=>cmd(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo'))}
- if(e.key==='ArrowRight'||e.key==='ArrowLeft')selectShot(idx()+(e.key==='ArrowRight'?1:-1))
+ if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&tab!=='assistant')selectShot(idx()+(e.key==='ArrowRight'?1:-1))
 })
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}})
 document.addEventListener('visibilitychange',()=>{if(dirty&&document.hidden)flush().catch(report)})
