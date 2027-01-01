@@ -1,24 +1,73 @@
-name: Test studio and publish release
+name: IZT Studio checks
 on:
   push:
-    branches: [main]
+    branches: [main, studio-4]
   pull_request:
 permissions:
   contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: node test_core.cjs
       - run: python -m pip install playwright==1.51.0
+      - run: CHROME_BIN="$(which google-chrome)" python test_studio.py
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout
+          path: "*.jpg"
+          retention-days: 1
+      - run: node test_core.cjs
       - run: CHROME_BIN="$(which google-chrome)" python test_ui.py
+      - run: python test_local.py
+  windows:
+    if: github.event_name == 'push'
+    runs-on: windows-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build Windows app
+        run: |
+          python -m pip install pyinstaller fal-client
+          python -m PyInstaller --clean --noconfirm --onedir --name IZT-Studio --collect-all fal_client --add-data "index.html:." --add-data "classic.html:." --add-data "app.js:." --add-data "ai.js:." --add-data "core.js:." --add-data "edit.js:." --add-data "logo.svg:." --add-data "demo.webp:." --add-data "studio.css:." --add-data "stage.py:." studio.py
+          if ($LASTEXITCODE) {throw 'Build failed'}
+          Copy-Item README.md,LICENSE dist/IZT-Studio/
+      - name: Check packaged application
+        run: |
+          $env:IZT_NO_BROWSER='1'
+          $env:IZT_HOME="$env:RUNNER_TEMP/empty"
+          $p=Start-Process -FilePath 'dist/IZT-Studio/IZT-Studio.exe' -PassThru
+          try {
+            for ($i=0; $i -lt 40; $i++) {
+              if ($p.HasExited) {throw 'Application stopped'}
+              Start-Sleep 1
+              try {$app=Invoke-WebRequest http://127.0.0.1:8765/ -TimeoutSec 2; break} catch {}
+            }
+            if ($app.Content -notmatch 'studio-token') {throw 'Startup failed'}
+            foreach ($file in @('app.js','core.js','demo.webp','ai.js','studio.css')) {
+              $null=Invoke-WebRequest "http://127.0.0.1:8765/$file" -TimeoutSec 5
+            }
+          } finally {
+            if (!$p.HasExited) {Stop-Process -Id $p.Id -Force}
+          }
+          Compress-Archive -Path dist/IZT-Studio -DestinationPath IZT-Studio-Windows.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-zip
+          path: IZT-Studio-Windows.zip
+          retention-days: 1
   release:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'Publish IZT AI Studio Toolkit 3.0.0'
-    needs: test
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Publish IZT AI Studio Toolkit 4.0.0'
+    needs: [test, windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -26,10 +75,13 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-zip
       - name: Publish standalone app and documentation
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          zip -q IZT-AI-Studio-Toolkit-3.0.0.zip index.html LICENSE README.md logo.svg example.json generate.py studio.py start.bat
-          gh release create v3.0.0 --target "$GITHUB_SHA" --title "IZT AI Studio Toolkit 3.0.0" --notes-file CHANGELOG.md IZT-AI-Studio-Toolkit-3.0.0.zip index.html
-          gh release view v3.0.0 --json url,assets
+          zip -q IZT-AI-Studio-Toolkit-4.0.0.zip index.html classic.html LICENSE README.md logo.svg demo.webp example.json generate.py studio.py workspace.py providers.py stage.py start.bat studio.css app.js core.js ai.js edit.js
+          gh release create v4.0.0 --target "$GITHUB_SHA" --title "IZT AI Studio Toolkit 4.0.0" --notes-file CHANGELOG.md IZT-AI-Studio-Toolkit-4.0.0.zip IZT-Studio-Windows.zip
+          gh release view v4.0.0 --json url,assets
