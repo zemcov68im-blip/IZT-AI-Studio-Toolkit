@@ -11,8 +11,6 @@ Object.assign(icons,{
 })
 screens.desk='Цвет и звук'
 const departments=['Автор','Режиссёр','Художник','Звукорежиссёр','Монтажёр','Просмотр']
-const stations=['Текст','Режиссура','Изображение','Звук','Монтаж']
-const stationIcon=['script','takes','paint','sound','edit']
 const destinations=['','режиссёру','художнику','звукорежиссёру','монтажёру']
 const byShot=()=>sc.writing==='prompt'
 const recipient=()=>byShot()?s:sc
@@ -43,6 +41,7 @@ function receiptText(step,plans){
  }).join('\n\n')
 }
 function passTo(step,restart=false){
+ browsing=null
  const owner=recipient(),source=draftText().trim(),prev=owner.route
  const stamp=Date.now(),from=restart?0:prev?.step||0
  const log=[...(prev?.log||[]),{from,to:step,stamp}].slice(-30)
@@ -110,21 +109,6 @@ function seeReceipt(){
  const refs=files.length?'<p>Исходники на момент передачи · '+files.length+'</p><div class="transferFiles">'+files.map(a=>'<div>'+cardRef(a)+'<small>'+esc(a.name)+'</small></div>').join('')+'</div>':''
  pop('Получено · '+departments[r.step],'<p>'+esc(sceneTitle())+' · '+esc(new Date(r.stamp).toLocaleString('ru-RU'))+'</p><pre class="packet">'+esc(r.incoming)+'</pre>'+refs+b('packet','Скачать задание','export','white'),null,null,true)
 }
-function seeStation(n){
- const step=stageOf()
- if(n===0){$('#roomText').focus();$('#roomText').scrollIntoView({block:'nearest'});return}
- if(step===n)return seeReceipt()
- const info=[
- '', 'Проверяет длину сцены, разбирает текст по планам. Нажми «Передать режиссёру», чтобы получить разбор сценария.',
- 'Получает промпты, кадры, героев и подобранные по меткам материалы. Выбери рисунок или видеодубль для каждого плана.',
- 'Получает список реплик и звуков. Добавь дорожки, отрегулируй громкость и прослушай сцену.',
- 'Получает порядок планов с длительностью и выбранными дорожками. Проверь склейки и покажи черновик.'
- ]
- const button=['','Сценарий','Раскадровка','Цвет и звук','Монтаж'][n]
- const page=['','script','board','desk','edit'][n]
- const back=n<step&&(!byShot()||n>=2)&&!needsSend()
- pop(departments[n],'<p>'+info[n]+'</p>'+b('tab:'+page,button,stationIcon[n],'white')+(back?'<p>Можно вернуть задание на доработку. Монтаж и исходники сохранятся.</p>'+b('returnStage:'+n,'Вернуть в работу','undo','hard'):''))
-}
 function episodeOverview(){
  const items=ep.scenes.map((c,i)=>{
  const pics=c.shots.filter(activeSource).length,approved=c.shots.filter(x=>x.state===2).length
@@ -143,14 +127,6 @@ function inspectRoute(k){
  scene.writing=shot?'prompt':'script'
  state.cursor.splice(3,2,scene.id,shot?.id||scene.shots[0].id)
  current();markPlace();persist();draw()
-}
-function roomSteps(){
- const pos=stageOf(),stale=needsSend()
- return stations.map((name,i)=>{
- const skipped=byShot()&&i===1,done=!skipped&&i<pos,active=pos===i
- const flag=skipped?'Пропущено':i===0&&stale?'Есть правки':active?(i?'Получено':'Редактировать'):done?'Передано':'Открыть'
- return '<button class="station '+(done?'done ':'')+(active?'lit':'')+'" data-op="station:'+i+'" title="'+esc(i?departments[i]:'Редактор')+'">'+ico(stationIcon[i],21)+'<div><strong>'+name+'</strong><small>'+flag+'</small></div>'+(done?ico('check',15):'<i></i>')+'</button>'
- }).join('')
 }
 function summaryFor(c){
  const routes=[c.route,...c.shots.map(x=>x.route)].filter(Boolean).sort((a,b)=>b.stamp-a.stamp)
@@ -215,6 +191,7 @@ function orderRow(x,i,step){
  return '<div class="orderRow"><span>'+pad(n+1)+'</span><div><b>'+esc(title)+'</b>'+(note?'<small>'+esc(note)+'</small>':'')+'</div>'+action+'</div>'
 }
 function stageContent(){
+ if(viewed()!==stageOf())return peekContent(viewed())
  const step=stageOf(),r=routeOf(),plans=step===1?breakdown(r.source).plans:coveredPlans()
  const missing=plans.filter(x=>!activeSource(x)).length
  const status=['Подготовка',plans.length+' пл. · '+lengthOf(plans)+' с','Кадры · '+(plans.length-missing)+' из '+plans.length,'Звуковой лист','Черновой монтаж','Версия для просмотра'][step]
@@ -235,10 +212,10 @@ function stageContent(){
  '<div class="monitorFoot">'+tool+'<div class="push"></div>'+next+'</div>'
 }
 function roomReceiver(){
- return '<section class="metal stationMonitor receiver"><div class="bezel">'+brass()+'<b>02　Производство</b><div class="push"></div>'+(stageOf()?b('inbox','Входящее','receipt','hard'):b('overview','Обзор серии','films','hard'))+brass()+'</div><div class="receive" id="received">'+stageContent()+'</div></section>'
+ return '<section class="metal stationMonitor receiver"><div class="bezel">'+receiveTitle()+'</div><div class="receive" id="received">'+stageContent()+'</div></section>'
 }
 function drawRoom(){
- const markup='<main class="roomSpace"><div class="roomTitle">'+b('episodes',sceneTitle(),'down','hard scene direct')+'<div class="push"></div><small>'+ico('lock',14)+'Внутри студии</small>'+b('journal','Журнал','history','hard')+b('tab:desk','Цвет и звук','desk','white hard')+'</div>'+
+ const markup='<main class="roomSpace"><div class="roomTitle">'+b('episodes',sceneTitle(),'down','hard scene direct')+'<div class="push"></div><small>'+ico('lock',14)+'Внутри студии</small>'+b('tab:assistant','Спросить ИИ','star','hard')+b('tab:video','Видеогенераторы','video','hard')+b('journal','Журнал','history','hard')+b('tab:desk','Цвет и звук','desk','white hard')+'</div>'+
  '<div class="monitors">'+roomWriter()+roomReceiver()+'</div>'+
  '<nav aria-label="Передача работы" id="stationKeys" class="stations metal">'+roomSteps()+'</nav>'+roomScenes()+'</main>'
  $('#app').innerHTML=side()+'<div class="work">'+header()+markup+'</div>'
@@ -256,6 +233,7 @@ function roomField(el){
  else sc.script=el.value
  persist()
  $('#roomStats').textContent=roomStats()
+ if(viewed()===0&&stageOf()!==0&&$('.posted'))$('.posted').textContent=draftText()
  if(stale!==needsSend()){
  $('#sendKey').innerHTML=sendKey()
  $('#received').innerHTML=stageContent()
@@ -268,7 +246,7 @@ function roomHelp(){
  pop('Как передать сцену','<p>1. Слева напиши сценарий. Один план на строку. Можно указать секунды, действие, реплику, камеру и звук через |.</p><pre class="packet">2 | Мира видит огонёк | Смотри!\n3 | Лис бежит к мосту</pre>'+
  '<p>2. Нажми «Передать режиссёру». Справа появятся планы и длительности. Проверь их перед передачей художнику.</p>'+
  '<p>3. Для одного кадра выбери «Промпт плана». У него своя передача художнику. Входящее показывает точный текст, журнал — историю.</p>'+
- '<p>4. На пульте внизу можно открыть любой отдел и вернуть задание на доработку. Нажми «Цвет и звук» для настройки изображения и дорожек.</p>'+
+ '<p>4. Стрелки над правым экраном и кнопки внизу позволяют проверять этапы. «К текущему» вернёт тебя на рабочий этап. «Вернуть в работу» передаст задание повторно. Стрелки сверху слева переключают панели. Нажми «Цвет и звук» для настройки изображения и дорожек.</p>'+
  '<p>Задания переходят между разделами проекта. Локально студия разбирает текст по строкам и подбирает файлы по меткам. ИИ в настольной версии вызывается отдельно с подтверждением.</p>')
 }
 function roomCommand(op,k){
@@ -286,7 +264,6 @@ function roomCommand(op,k){
  case 'journal':return showJournal()
  case 'inbox':return seeReceipt()
  case 'packet':return download('Задание-'+sc.name+'.txt',new Blob([routeOf().incoming],{type:'text/plain;charset=utf-8'}))
- case 'station':return seeStation(n)
  case 'returnStage':modal.close();if(n>0&&n<stageOf()&&!needsSend())change(()=>passTo(n));return
  case 'sendRoom':return startRoute()
  case 'nextRoom':return approveRoute()
