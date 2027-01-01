@@ -61,11 +61,11 @@ async function submitGeneration(){
  const ext=Object.keys(types).find(k=>types[k]===blob.type)
  const still=blob.type.startsWith('image/')
  const a=await rememberFile(new File([blob],'IZT-'+pad(idx()+1)+'-'+Date.now()+'.'+ext),still?'frame':'take',models[op]+' · '+pad(idx()+1))
- a.note=(j.model||provider[op])+(r.request?' · '+r.request:'');a.prompt=prompt;a.auto=false
+ a.episode=ep.id;a.note=(j.model||provider[op])+(r.request?' · '+r.request:'');a.prompt=prompt;a.auto=false
  change(()=>{f.assets.push(a);if(still){s.image=a.id;tab='board'}else{
  const t=addTake(s,a,['music','sound','video'].includes(op)?op:'voice');t.note=a.note;tab='takes'
  }})
- toast('Сохранено в архиве фильма')
+ toast('Сохранено в текущей серии')
 }
 
 function intelligence(mode){
@@ -81,7 +81,7 @@ function intelligence(mode){
  }
  const plans=whole?sc.shots:[s]
  const text=[f.name+' / '+ep.name+' / '+sc.name,f.style,f.memory,...(script?f.people.map(p=>p.name+' — '+p.look):[]),...(script?[sc.script]:plans.map((x,i)=>'План '+(i+1)+'\n'+promptFor(f,x)))].join('\n')
- const task=script?'Предложи постановку по сценарию и разбей его на планы.':whole?'Проверь непрерывность и ритм сцены, согласуй камеру, действие и звук.':compare?'Проверь соответствие образцам.':s.task||'Предложи точную постановку плана.'
+ const task=script?'Предложи постановку по сценарию и разбей его на планы.':whole?(sc.brief||'Проверь непрерывность и ритм сцены, согласуй камеру, действие и звук.'):compare?'Проверь соответствие образцам.':s.task||'Предложи точную постановку плана.'
  pop(compare?'Сверка с образцами':script?'Разбор сценария':whole?'Постановка сцены':'Правка плана',
  inp('brief','Задача',task,'','area')+inp('context','Контекст для OpenAI',text,'','area','rows="8"')+
  (compare?fileNames(samples)+'<p>Дополнительно будет отправлен этот кадр</p><img class="full" src="'+frame+'">':'<p>Будет отправлен текст из двух полей. Изменения можно проверить до применения.</p>')+access(),token?'Отправить в OpenAI':'',async()=>{

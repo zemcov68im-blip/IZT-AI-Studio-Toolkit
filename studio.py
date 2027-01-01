@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent
 HOST = '127.0.0.1:8765'
 TOKEN = secrets.token_hex(32)
+MEDIA_TOKEN = secrets.token_hex(32)
 MODELS = {
     'Seedance 2.6': ('bytedance/seedance-2.6/reference-to-video',4,30,30,10,10),
     'HappyWan': ('alibaba/happy-wan/reference-to-video',2,45,50,10,10),
@@ -144,6 +145,10 @@ def fal(job):
 from providers import remote, stage
 from workspace import asset_path, upload, db, film_render, VALID, MIMES
 class Handler(BaseHTTPRequestHandler):
+    def log_request(self,*args,**kwargs):
+        # Do not log film or asset IDs in the desktop console.
+        pass
+
     def send(self,data,mime='application/json',code=200):
         if not isinstance(data,bytes):
             data=json.dumps(data).encode()
@@ -157,6 +162,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header('X-Frame-Options','DENY')
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Cross-Origin-Resource-Policy','same-origin')
+        if mime.startswith('text/html'):
+            self.send_header('Set-Cookie', 'izt_media='+MEDIA_TOKEN+'; HttpOnly; SameSite=Strict; Path=/asset/')
+            self.send_header('Content-Security-Policy', "frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'none'")
+        self.send_header('Permissions-Policy','camera=(), microphone=(), geolocation=()')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header('Content-Length',str(n))
         self.end_headers()
@@ -192,6 +201,10 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(db())
         obj=re.fullmatch(f'/asset/({VALID})/({VALID})',path)
         if obj:
+            site=self.headers.get('Sec-Fetch-Site')
+            cookie='izt_media='+MEDIA_TOKEN in [pair.strip() for pair in self.headers.get('Cookie','').split(';')]
+            if self.headers.get('X-IZT')!=TOKEN and not (site=='same-origin' and cookie):
+                return self.send_error(403)
             try:return self.asset(asset_path(*obj.groups()))
             except ValueError:return self.send_error(404)
             except (BrokenPipeError,ConnectionResetError):return
@@ -200,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
             html=(ROOT/file).read_text(encoding='utf8')
             html=html.replace("connect-src 'none'","connect-src 'self'").replace('<head>',f'<head><meta name="studio-token" content="{TOKEN}">',1)
             return self.send(html.encode(),'text/html; charset=utf-8')
-        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','logo.svg','izt.ico','demo.webp'):
+        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','opening.webp','logo.svg','izt.ico','demo.webp'):
             return self.send_error(404)
         return self.send((ROOT/file).read_bytes(),{'js':'application/javascript','css':'text/css','svg':'image/svg+xml','ico':'image/x-icon','webp':'image/webp'}[file.split('.')[-1]])
 
