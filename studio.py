@@ -213,7 +213,7 @@ class Handler(BaseHTTPRequestHandler):
             html=(ROOT/file).read_text(encoding='utf8')
             html=html.replace("connect-src 'none'","connect-src 'self'").replace('<head>',f'<head><meta name="studio-token" content="{TOKEN}">',1)
             return self.send(html.encode(),'text/html; charset=utf-8')
-        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','opening.webp','logo.svg','izt.ico','demo.webp'):
+        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','opening.webp','logo.svg','izt.ico','demo.webp'):
             return self.send_error(404)
         return self.send((ROOT/file).read_bytes(),{'js':'application/javascript','css':'text/css','svg':'image/svg+xml','ico':'image/x-icon','webp':'image/webp'}[file.split('.')[-1]])
 

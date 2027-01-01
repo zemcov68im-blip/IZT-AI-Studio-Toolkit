@@ -227,7 +227,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.0.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.1.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -265,11 +265,14 @@ function memoryPage(){
 }
 function teamPage(){
  const plans=directorPlan(f,sc)
- return '<div class="panel"><h2>Подготовка сцены</h2>'+(sc.brief?'<p><b>Задача режиссёра</b><br>'+esc(sc.brief)+'</p>':'')+group(b('brief',sc.brief?'Править задачу':'Дать задачу','pen','white'),b('directScene','Обсудить с ИИ','star','', '',!token))+'<p>Студия подбирает исходники, собирает задания и отмечает пропуски по каждому плану. Эта проверка работает без сети.</p>'+group(b('batch','Задания для всех планов','export','white'),b('dispatch','Раздать задачи','team','lime')+b('stage','3D-сцена','cube'))+'</div>'+
+ const route='<div class="panel"><div class="actions">'+b('tab:director','Режиссёрская','director','white')+b('journal','Журнал передач','history','hard')+'</div><p>Сцена · '+esc(summaryFor(sc))+'</p></div>'
+ return route+'<div class="panel"><h2>Подготовка сцены</h2>'+(sc.brief?'<p><b>Задача режиссёра</b><br>'+esc(sc.brief)+'</p>':'')+group(b('brief',sc.brief?'Править задачу':'Дать задачу','pen','white'),b('directScene','Обсудить с ИИ','star','', '',!token))+'<p>Студия подбирает исходники, собирает задания и отмечает пропуски по каждому плану. Эта проверка работает без сети.</p>'+group(b('batch','Задания для всех планов','export','white'),b('dispatch','Раздать задачи','team','lime')+b('stage','3D-сцена','cube'))+'</div>'+
  jobsPanel()+plans.map(({i,title,inputs,people,missing})=>'<div class="panel"><h3>'+pad(i+1)+'　'+esc(title)+'</h3><p>Постановка · '+esc(sizes[sc.shots[i].size])+' · '+secs(sc.shots[i],f)+' с<br>В кадре · '+esc(people.map(p=>p.name).join(', ')||'—')+'</p><div class="refs">'+inputs.map(cardRef).join('')+'</div><p>'+esc(missing.join(' · ')||'Кадр и дорожки подготовлены')+'</p>'+b('go:'+i,'К плану','right')+'</div>').join('')
 }
 function draw(){
- destroyDeck();if(tab==='director')return drawDesk()
+ destroyDeck()
+ if(tab==='director')return drawRoom()
+ if(tab==='desk')return drawDesk()
  const main=$('.main'),pos=main?.dataset.tab===tab?main.scrollTop:0,scroll=$('.scroll')?.scrollLeft||0
  const content=({board,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<div class="layout"><div class="desk"><main class="main" data-tab="'+tab+'">'+heading()+sceneLine()+content+'</main>'+strip()+'</div>'+inspector()+'</div></div>'
@@ -300,7 +303,7 @@ function addScene(op,i){
  if(newStudio&&state.studios.some(o=>lower(o.name)===lower(target.name)))throw Error('Это название студии уже используется')
  film.episodes[0].scenes[0].script=val('idea')
  if(newStudio)state.studios.push(target)
- target.films.push(film);await switchFilm(target,film);tab='script';draw()
+ target.films.push(film);await switchFilm(target,film);tab='director';draw()
  });return
  }
  const makeEp=op==='episode',edit=op==='sceneEdit'
@@ -370,7 +373,7 @@ function uploads(mode,preferred){
 function selectTrack(a,preferred){
  const video=kind(a)==='video'
  pop('Новый дубль',player(a)+sel('track','Дорожка',video?'video':preferred||(a.role==='music'?'music':a.role==='sound'?'sound':'voice'),video?{video:'Видео'}:{voice:'Речь',sound:'Шумы',music:'Музыка'})+inp('price','Стоимость, USD',0,'','number','step=".01" min="0"'),'Добавить к плану',()=>{
- change(()=>{const t=addTake(s,a,val('track'));t.cost=Math.max(0,+val('price')||0);tab=preferred?'director':'takes'})
+ change(()=>{const t=addTake(s,a,val('track'));t.cost=Math.max(0,+val('price')||0);tab=preferred?'desk':'takes'})
  })
 }
 function chooser(frame){
@@ -428,7 +431,7 @@ function promptBox(){
 }
 function help(){
  pop('Начни с одной сцены','<p>Сейчас открыт фильм «'+esc(f.name)+'» в студии «'+esc(st.name)+'».</p>'+
- [['films','1. Мои студии','Создай студию, фильм или открой копию 3.0.'],['tab:script','2. Сценарий','Введи действия. Проверь предложенные планы.'],['tab:archive','3. Архив','Загрузи исходники и укажи метки.'],['tab:board','4. Раскадровка','Выбери план, назначь кадр, измени параметры.'],['tab:takes','5. Дубли','Добавь видео и звук. Выбери версии для монтажа.'],['tab:director','6. Режиссёрская','Выбери план на плёнке. Вращай ручку вверх или вправо, двойной щелчок вернёт ноль. Кнопка + под каналом добавляет дорожку. Пробел — пуск и пауза. Стрелки — по кадру.'],['tab:edit','7. Монтаж','Задай точку входа, титр и длительность.'],['episodes','8. Серии','Здесь можно создать серию и открыть любую сцену. Кнопка «Смотреть серию» проигрывает все её сцены.']].map(([k,title,d])=>b(k,title,'right','rowBtn')+'<p>'+d+'</p>').join('')+'<p>Ctrl+Z отменяет последнее действие. Сделай резервную копию фильма через «Экспорт».</p>')
+ [['films','1. Мои студии','Создай студию, фильм или открой копию 3.0.'],['tab:script','2. Сценарий','Введи действия. Проверь предложенные планы.'],['tab:archive','3. Архив','Загрузи исходники и укажи метки.'],['tab:board','4. Раскадровка','Выбери план, назначь кадр, измени параметры.'],['tab:takes','5. Дубли','Добавь видео и звук. Выбери версии для монтажа.'],['tab:director','6. Режиссёрская','Передай текст режиссёру или промпт художнику. Проверь результат справа и отправь его в следующий отдел.'],['tab:desk','Цвет и звук','Выбери план на плёнке. Вращай ручку вверх или вправо, двойной щелчок вернёт ноль. Кнопка + под каналом добавляет дорожку. Пробел — пуск и пауза. Стрелки — по кадру.'],['tab:edit','7. Монтаж','Задай точку входа, титр и длительность.'],['episodes','8. Серии','Здесь можно создать серию и открыть любую сцену. Кнопка «Смотреть серию» проигрывает все её сцены.']].map(([k,title,d])=>b(k,title,'right','rowBtn')+'<p>'+d+'</p>').join('')+'<p>Ctrl+Z отменяет последнее действие. Сделай резервную копию фильма через «Экспорт».</p>')
 }
 
 function goPage(k){tab=k;modal.close();draw()}
@@ -442,7 +445,7 @@ function prepareTasks(keep=false){
  const departments=['Сценарист','Оператор','Художник','Звукорежиссёр','Монтажёр']
  const lines=directorPlan(f,sc).flatMap(({i,inputs,missing})=>{
  const x=sc.shots[i]
- return [x.dialogue||x.action||'Заполни действие',sizes[x.size]+' план · '+moves[x.move]+' '+x.camera,inputs.map(a=>a.name).join(', ')||'Создай кадр',x.sound||'Определи фон',secs(x,f)+' c · '+(missing.join(', ')||'К просмотру')].map((body,n)=>({body,role:departments[n],id:x.id,plan:i+1}))
+ return [x.dialogue||x.action||'Заполни действие',sizes[x.size]+' план · '+moves[x.move]+' '+x.camera,[x.cuePrompt,inputs.map(a=>a.name).join(', ')].filter(Boolean).join(' · ')||'Создай кадр',x.sound||'Определи фон',secs(x,f)+' c · '+(missing.join(', ')||'К просмотру')].map((body,n)=>({body,role:departments[n],id:x.id,plan:i+1}))
  })
  for(const task of lines){
  task.body=(sc.brief?sc.brief+' · ':'')+task.body
@@ -554,7 +557,7 @@ document.addEventListener('click',e=>{
 $('#files').onchange=e=>{const files=Array.from(e.target.files);if(files.length)guard(()=>chooseFiles(files))}
 document.addEventListener('focusout',()=>{lastInput=null})
 function control(el){
- if(busy||modal.open||setDeskInput(el))return
+ if(busy||modal.open||setDeskInput(el)||roomField(el))return
  const k=el.id,v=el.value
  if(k==='filter'||k==='search'){
  if(k==='filter')filter=v;else search=v
@@ -578,6 +581,7 @@ function control(el){
 document.addEventListener('input',e=>control(e.target))
 document.addEventListener('change',e=>{
  const el=e.target
+ if(el.id==='roomText'||el.id==='roomPlan')return
  if(el.dataset.fader||el.dataset.dial){lastInput=null;return}
  if(el.id==='generator')return genFields()
  if(el.id==='model'){

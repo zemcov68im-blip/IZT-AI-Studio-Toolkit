@@ -64,8 +64,8 @@ function synopsis(x,c){
 }
 function newDeckImage(x,c,big){
  if(chosen(x,'video')||x.image)return visual(x)
- const steps=big?'':'<div class="firstSteps">'+(!x.action&&!x.dialogue?b('tab:script','Сценарий','script','white'):'')+b('frame','Выбрать кадр','image',x.action?'white':'hard')+b('attach:video','Видео','video','hard')+'</div>'
- return '<div class="cue"><span>Эскиз сцены · '+esc(c.name)+'</span><strong>'+esc(synopsis(x,c).slice(0,540))+'</strong>'+steps+'</div>'
+ if(!big)return chart(x,c)
+ return '<div class="cue"><span>Эскиз сцены · '+esc(c.name)+'</span><strong>'+esc(synopsis(x,c).slice(0,540))+'</strong></div>'
 }
 function brass(){return '<i class="bolt" aria-hidden="true"></i>'}
 function keyButton(cmd,icon,label,cl=''){
@@ -85,13 +85,14 @@ function knob(k){
 function channel(k){
  const x=s,on=chosen(x,k),n=getLevel(x,k),off=!!(x.off?.[k]||k==='video'&&x.mute)
  return '<div class="channel '+(on?'loaded ':'')+(off?'muted':'')+'" data-key="'+k+'"><span class="channelName">'+levelKeys[k]+'</span><div class="faderWell" style="--db:'+n+'%"><i class="scaleTicks"></i><div class="blade"><i></i></div><i class="ledMeter"><em></em></i><input id="fader-'+k+'" data-fader="'+k+'" class="deskRange" type="range" min="0" max="100" step="1" aria-label="'+levelKeys[k]+' · громкость в процентах" value="'+n+'"></div><output>'+n+'%</output>'+
+ '<button class="hear hard" data-op="audition:'+k+'" title="'+esc(on?'Прослушать · '+materialName(x,k):'Проверить громкость на пробном шуме')+'">'+ico('play',12)+(on?'Слушать':'Тест')+'</button>'+
  (on?keyButton('silence:'+k,off?'mute':'speaker',(off?'Включить':'Выключить')+' · '+levelKeys[k]):keyButton('attach:'+k,'plus','Добавить · '+levelKeys[k]))+'</div>'
 }
 function mixer(){
- return '<section class="mix metal"><div class="engraved">'+brass()+'<b>Пульт режиссёра</b>'+brass()+'</div>'+
+ return '<section class="mix metal"><div class="engraved">'+brass()+'<b>Цвет и звук</b>'+brass()+'</div>'+
  '<div class="mixBody"><div class="deskShot"><div><small id="shotCode">ПЛАН '+pad(idx()+1)+'　·　'+secs(s,f)+' С</small><h2 title="'+esc(nameShot(s))+'">'+esc(nameShot(s))+'</h2></div>'+keyButton('currentShot','pen','Изменить план')+'</div>'+
  '<section class="bank"><div class="bankTitle"><b>'+ico('sun',17)+'Изображение</b>'+ib('resetLight','undo','Сбросить три настройки изображения')+'</div><div class="knobs">'+Object.keys(adjustKeys).map(knob).join('')+'</div></section>'+
- '<section class="bank soundBank"><div class="bankTitle"><b>'+ico('sound',17)+'Звук</b>'+ib('tab:takes','archive','Выбрать дубли и дорожки')+'</div><div class="channels">'+Object.keys(levelKeys).map(channel).join('')+'</div></section>'+
+ '<section class="bank soundBank"><div class="bankTitle"><b>'+ico('sound',17)+'Звук</b>'+'<div class="mixerTips">'+b('tab:takes','Дорожки','archive','hard')+ib('levelsHelp','help','Как проверить звук')+'</div>'+'</div><div class="channels">'+Object.keys(levelKeys).map(channel).join('')+'</div></section>'+
  '<div class="mixActions">'+b('brief','Дать задачу','team','hard white fill')+b('review',s.state===2?'Утверждено':'Утвердить план','check','hard fill '+(s.state===2?'approved':'lime'))+'</div></div></section>'
 }
 function transport(){
@@ -147,6 +148,7 @@ function releaseMedia(d){
  d.active=[];silenceMeters()
 }
 function pauseDeck(d=deck){
+ finishProbe()
  if(!d)return
  cancelAnimationFrame(d.raf)
  d.running=false
@@ -185,10 +187,11 @@ function syncClip(d,force=false){
 }
 function colorScreen(d=deck){
  if(!d)return
- const el=d.glass.querySelector('img:not(.over),video')
+ const el=d.glass.querySelector('img:not(.over),video,.testPattern')
  if(el)el.style.filter=!d.big&&showRaw?'none':filterFor(d.x)
 }
 function openShot(d,item){
+ finishProbe()
  releaseMedia(d)
  d.item=item;d.x=item.x
  const x=item.x
@@ -238,6 +241,7 @@ function advanceDeck(d){
  d.raf=requestAnimationFrame(()=>advanceDeck(d))
 }
 function runDeck(d=deck){
+ finishProbe()
  if(!d)return
  if(d.running)return pauseDeck(d)
  unlockSound()
@@ -269,12 +273,12 @@ function mountDesk(frame){
 }
 function theater(whole=false,at=0){
  const list=whole?allShots():allShots().filter(x=>x.c===sc)
- const resume=tab==='director'?deck?.frame:null
+ const resume=tab==='desk'?deck?.frame:null
  const total=list.reduce((n,x)=>n+x.x.frames,0)
  pop(whole?episodeTitle(ep):sc.name,'<div class="bigPlayer"><div class="glass"><div class="program screen" style="aspect-ratio:'+f.ratio.replace(':','/')+'"></div></div><div class="scrub"><input class="seek" type="range" min="0" step="1" aria-label="Позиция просмотра"></div><div id="showTitle"></div>'+transport().replace(clockText(duration()),clockText(total))+'</div>',null,null,true)
  modal.classList.add('theater')
  const d=buildDeck($('.bigPlayer'),list,at,true)
- modal.onclose=()=>{modal.onclose=null;if(deck===d){destroyDeck();if(tab==='director'&&$('.monitor'))mountDesk(resume)}}
+ modal.onclose=()=>{modal.onclose=null;if(deck===d){destroyDeck();if(tab==='desk'&&$('.monitor'))mountDesk(resume)}}
  runDeck(d)
 }
 function jumpScene(delta){
@@ -310,6 +314,7 @@ function setDeskInput(el){
  el.closest('.faderWell').style.setProperty('--db',el.value+'%')
  el.closest('.channel').querySelector('output').textContent=el.value+'%'
  if(deck)levelChange(deck)
+ probeLevel()
  persist();return true
  }
 }
@@ -327,7 +332,7 @@ async function deskCommand(op,k){
  case 'jump':return jumpScene(+k)
  case 'step':pauseDeck();return seekDeck(d,d.frame+(+k))
  case 'clip':pauseDeck();return seekDeck(d,d.list[+k].at)
- case 'quiet':quiet=!quiet;levelChange(d);d.player.querySelector('[data-op=quiet]').classList.toggle('latched',quiet);d.player.querySelector('[data-op=quiet]').innerHTML=ico(quiet?'mute':'speaker');return
+ case 'quiet':finishProbe();quiet=!quiet;levelChange(d);d.player.querySelector('[data-op=quiet]').classList.toggle('latched',quiet);d.player.querySelector('[data-op=quiet]').innerHTML=ico(quiet?'mute':'speaker');return
  case 'repeat':repeatScene=!repeatScene;d.player.querySelector('[data-op=repeat]').classList.toggle('latched',repeatScene);return
  case 'guides':guideOn=!guideOn;d.glass.classList.toggle('framed',guideOn);$('[data-op=guides]').classList.toggle('latched',guideOn);return
  case 'compareRaw':showRaw=!showRaw;colorScreen();$('[data-op=compareRaw]').classList.toggle('latched',showRaw);return
@@ -344,17 +349,19 @@ async function deskCommand(op,k){
  return
  }
  case 'currentShot':tab='board';selectShot(idx());$('.inspector').classList.add('show');return
- case 'review':{
+ case 'review':{finishProbe();
  remember();s.state=s.state===2?1:2;persist()
  $('.mix').outerHTML=mixer();$('.reelClip.now .dot').className='dot d'+s.state
  return
  }
- case 'silence':{
+ case 'silence':{finishProbe();
  remember();s.off??={};const value=k==='video'&&s.mute||s.off[k]
  s.off[k]=!value;if(k==='video')s.mute=false
  levelChange(d);persist();$('.mix').outerHTML=mixer();return
  }
- case 'resetLight':remember();s.adjust={};showRaw=false;$('[data-op=compareRaw]').classList.remove('latched');colorScreen(d);persist();$('.mix').outerHTML=mixer();return
+ case 'resetLight':finishProbe();remember();s.adjust={};showRaw=false;$('[data-op=compareRaw]').classList.remove('latched');colorScreen(d);persist();$('.mix').outerHTML=mixer();return
+ case 'audition':return audition(k)
+ case 'levelsHelp':return pop('Проверка звука','<p>Потяни серебристый ползунок или поверни колесо мыши. «Тест» включает тихий пробный шум на пять секунд. Он не попадает в фильм.</p><p>Нажми + для загрузки файла. «Слушать» проиграет выбранный дубль отдельно, динамик отключает канал в плане. Под монитором включается вся сцена.</p>')
  case 'attach':pauseDeck();return attachBox(k)
  case 'diskTrack':return uploads('take',k)
  case 'brief':pauseDeck();return briefScene()
@@ -364,6 +371,7 @@ async function deskCommand(op,k){
  if(a&&confirm('Сделать файл доступным во всех сериях этого фильма?')){modal.close();change(()=>{delete a.episode;a.role=kind(a)==='video'?'motion':kind(a)==='audio'?'sound':'frame';a.auto=false})}
  return
  }
+ default:return roomCommand(op,k)
  }
 }
 document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseDeck()})
@@ -428,9 +436,9 @@ function drawDesk(){
 }
 function studioMenu(){
  const jump=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
- return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=500#face"></use><use class="clapper" href="logo.svg?v=500#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
+ return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=510#face"></use><use class="clapper" href="logo.svg?v=510#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
  '<button data-op="films" class="film">'+img(asset(f,f.cover)||sharedAssets().find(a=>kind(a)==='image'))+'<span><small>'+esc(st.name)+'</small><strong>Мои фильмы</strong></span>'+ico('down',15)+'</button>'+
- '<div class="legend seriesLabel">Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep)+'</div>'+['director','script','board','takes','edit','team'].map(jump).join('')+
+ b('episodes','Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep),'down','legend seriesLabel direct')+['director','script','board','takes','desk','edit','team'].map(jump).join('')+
  '<div class="legend">Мир фильма</div>'+['people','archive','memory'].map(jump).join('')+
  '<div class="push"></div>'+(f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+
  '<div class="utilities">'+b('settings','Настройки','settings','nav')+ib('help','help','Как работать')+'</div></aside>'

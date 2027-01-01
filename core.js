@@ -39,7 +39,7 @@ function demo(){
 const shotPeople=(f,s)=>f.people.filter(p=>s.cast.includes(p.id)||[p.name,...split(p.also)].some(n=>mentions(s.action+' '+s.dialogue,n)))
 function references(f,s){
  const people=shotPeople(f,s),bound=people.flatMap(p=>p.refs)
- const text=[s.action,s.dialogue,s.camera,s.sound,...people.map(p=>p.name)].join(' ')
+ const text=[s.action,s.dialogue,s.camera,s.sound,s.cuePrompt||'',...people.map(p=>p.name)].join(' ')
  return f.assets.filter(a=>s.refs.includes(a.id)||(!s.skip.includes(a.id)&&!a.episode&&a.auto&&a.role!=='take'&&(bound.includes(a.id)||[a.name,...split(a.tags)].some(n=>mentions(text,n)))))
 }
 function parseScript(text,fps){
@@ -62,6 +62,7 @@ function listInputs(f,s){
  return [...new Set([asset(f,s.image),...references(f,s)])].filter(a=>a&&['image','audio','video'].includes(kind(a)))
 }
 function promptFor(f,s){
+ if(typeof s.cuePrompt==='string')return s.cuePrompt
  const count={image:0,video:0,audio:0}
  return [f.style,f.ratio+' · '+f.fps+' fps · '+Number((s.frames/f.fps).toFixed(3))+' с',...shotPeople(f,s).map(p=>p.name+' — '+p.look),sizes[s.size]+' план. '+moves[s.move]+'. '+s.camera,s.action,s.dialogue&&'Реплика — '+s.dialogue,s.sound&&'Звук — '+s.sound,...listInputs(f,s).map(a=>{let k=kind(a);return ({image:'@Image',audio:'@Audio',video:'@Video'})[k]+(++count[k])+' '+a.name+' '+(s.notes?.[a.id]??a.note??'')})].filter(Boolean).join('\n')
 }
@@ -87,6 +88,14 @@ function checkFilm(f){
  const fail=()=>{throw Error('Повреждён проект или есть ссылка за пределы архива')},seen=new Set()
  const key=x=>{if(!validId(x)||seen.has(x))fail();seen.add(x)}
  const checkName=o=>{key(o.id);if(typeof o.name!=='string')fail()}
+ function checkRoute(owner,isShot){
+ const r=owner.route
+ if(r===undefined)return
+ const safeStage=n=>Number.isInteger(n)&&n>=0&&n<=5
+ const stamp=t=>Number.isSafeInteger(t)&&t>=0&&t<8640000000000000
+ if(!r||!safeStage(r.step)||r.step<(isShot?2:1)||!stamp(r.stamp)||typeof r.source!=='string'||typeof r.incoming!=='string'||!Array.isArray(r.log)||r.log.length>30||r.log.some(l=>!l||!safeStage(l.from)||!safeStage(l.to)||!stamp(l.stamp)))fail()
+ if(!isShot&&r.step===1)parseScript(r.source,f.fps)
+ }
  checkName(f)
  if(!Number.isInteger(f.fps)||f.fps<1||f.fps>120||!['16:9','9:16','4:3','1:1'].includes(f.ratio)||!f.episodes.length)fail()
  const episodes=new Set(f.episodes.map(e=>e.id))
@@ -99,7 +108,8 @@ function checkFilm(f){
  if(e.place!==undefined&&(!Array.isArray(e.place)||e.place.length!==2||!e.place.every(validId)))fail()
  if(!e.scenes.length||!Number.isInteger(e.season)||e.season<1)fail()
  for(const sc of e.scenes){
- checkName(sc)
+ checkName(sc);checkRoute(sc,false)
+ if(sc.writing!==undefined&&!['prompt','script'].includes(sc.writing))fail()
  if(sc.brief!==undefined&&typeof sc.brief!=='string')fail()
  if(sc.tasks&&(!Array.isArray(sc.tasks)||sc.tasks.some(t=>!Number.isInteger(t.plan))))fail()
  if(!sc.shots.length||typeof sc.script!=='string')fail()
@@ -112,6 +122,8 @@ function checkFilm(f){
  const owner=asset(f,id)?.episode
  if(owner&&owner!==e.id)fail()
  }
+ checkRoute(s,true)
+ if(s.cuePrompt!==undefined&&typeof s.cuePrompt!=='string')fail()
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)
  if(!Number.isInteger(s.frames)||s.frames<1||s.frames>f.fps*86400||!Number.isFinite(s.start)||s.start<0||!Number.isInteger(s.size)||!sizes[s.size]||!Number.isInteger(s.move)||!moves[s.move]||![0,1,2].includes(s.state))fail()
  for(const k of ['title','action','camera','sound','dialogue','caption'])if(typeof s[k]!=='string')fail()
