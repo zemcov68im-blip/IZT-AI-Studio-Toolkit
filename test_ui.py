@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("dialog", lambda d: d.accept())
-    page.goto(Path(__file__).resolve().with_name("index.html").as_uri())
+    page.goto(Path(__file__).resolve().with_name("classic.html").as_uri())
     assert page.locator(".card").count() == 4
     assert "360" in page.inner_text("#timeline")
 

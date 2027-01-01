@@ -1,0 +1,80 @@
+import os, threading, functools
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from playwright.sync_api import sync_playwright,expect
+from pathlib import Path
+import json
+server=ThreadingHTTPServer(('127.0.0.1',0),SimpleHTTPRequestHandler)
+threading.Thread(target=server.serve_forever,daemon=True).start()
+errors=[]
+with sync_playwright() as pw:
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'))
+    page=browser.new_page(viewport=dict(width=1440,height=900))
+    page.set_default_timeout(6000)
+    page.on('pageerror',lambda e: (errors.append(str(e)),print('JS error',e)))
+    page.on('dialog',lambda d:d.accept())
+    page.goto('http://127.0.0.1:%s/'%server.server_port)
+    def click(k):page.locator('[data-op="'+k+'"]:visible').last.click()
+    expect(page.locator('.shot')).to_have_count(6)
+    page.wait_for_timeout(400)
+    page.screenshot(path='board.jpg',quality=84)
+    for width,height in [(390,844),(1280,720),(1920,1080)]:
+        page.set_viewport_size(dict(width=width,height=height))
+        page.screenshot(path='s'+str(width)+'.jpg',quality=80)
+        assert page.evaluate('document.body.scrollWidth <= innerWidth')
+    page.set_viewport_size(dict(width=1440,height=900))
+    click('select:1')
+    page.fill('#action','Мира берёт фонарь')
+    click('tab:team')
+    click('tasks')
+    expect(page.locator('.job')).to_have_count(30)
+    click('tab:archive')
+    click('tab:people')
+    click('tab:edit')
+    click('tab:takes')
+    click('tab:memory')
+    click('films')
+    click('studio')
+    page.fill('#sn','North')
+    page.fill('#fn','Test')
+    page.fill('#idea','1.5 | Frost\n2 | Hello\n1.5 | End')
+    click('submit')
+    click('parse')
+    click('submit')
+    expect(page.locator('.shot')).to_have_count(3)
+    assert page.evaluate('duration()')==120
+    click('tab:archive')
+    assert page.locator('.gallery article').count()==0
+    click('addFile')
+    page.set_input_files('#files','demo.webp')
+    page.fill('#aname','Frost')
+    click('submit')
+    click('tab:board')
+    click('select:0')
+    expect(page.locator('#auto .ref')).to_have_count(1)
+    click('frame')
+    page.locator('.choice').first.click()
+    click('options')
+    click('duplicate')
+    click('undo')
+    expect(page.locator('.shot')).to_have_count(3)
+    page.wait_for_timeout(700)
+    page.reload()
+    expect(page.locator('.shot')).to_have_count(3)
+    assert page.evaluate('s.image && f.assets.length')==1
+    click('export')
+    with page.expect_download() as grab:
+        click('backup')
+    saved=json.loads(grab.value.path().read_text())
+    assert len(saved['files'])==1
+    click('close')
+    click('films')
+    click('film:0:0')
+    click('tab:board')
+    expect(page.locator('.shot')).to_have_count(6)
+    assert page.evaluate('f.assets.length')==6
+    click('play:all')
+    expect(page.locator('.screen')).to_be_visible()
+    click('close')
+    assert not errors,errors
+    browser.close()
+server.shutdown()

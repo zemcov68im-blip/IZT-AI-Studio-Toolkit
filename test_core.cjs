@@ -1,6 +1,6 @@
 // Run the exact embedded JS with lightweight stubs. Real browser checks live in test_ui.py.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const source=fs.readFileSync(__dirname+'/index.html','utf8').split('<script>')[1].split('</script>')[0]
+const source=fs.readFileSync(__dirname+'/classic.html','utf8').split('<script>')[1].split('</script>')[0]
 const nodes={},events={},store={}
 const context=vm.createContext({
  document:{documentElement:{},querySelector:k=>nodes[k]??={},addEventListener:(k,fn)=>events[k]=fn},
