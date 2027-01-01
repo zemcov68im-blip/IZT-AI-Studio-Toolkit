@@ -103,16 +103,15 @@ async function makeBlob(data){
  if(!m||!Object.values(types).includes(m[1]))throw Error('Неподдерживаемый тип файла')
  return new Blob([Uint8Array.from(atob(data.slice(m[0].length)),c=>c.charCodeAt(0))],{type:m[1]})
 }
-async function seed(){
+async function seed(film=state.studios[0].films[0]){
  const pic=new Image();pic.src='demo.webp';await pic.decode()
- let film=state.studios[0].films[0]
  for(let i=1;i<6;i++){
  const a=film.assets[i],canvas=document.createElement('canvas');canvas.width=586;canvas.height=438
  canvas.getContext('2d').drawImage(pic,Math.round(i%3*pic.width/3)+2,Math.floor(i/3)*444+2,586,438,0,0,586,438)
  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.952))
  await putBlob(film,a,blob)
  }
- await seedStudio()
+ await seedStudio(film)
 }
 function snapshot(){return {state:jsonCopy(state),tab,ins}}
 function remember(el){
@@ -140,13 +139,14 @@ function keep(a,blob){
  if(media.has(a.id))URL.revokeObjectURL(media.get(a.id))
  media.set(a.id,URL.createObjectURL(blob.slice(0,blob.size,a.mime)))
 }
-async function openFilm(){
+async function openFilm(sameFilm=false){
  destroyDeck();showRaw=false
  const n=++opening;current();scopeTakes(f)
- for(let u of media.values())URL.revokeObjectURL(u)
- media.clear()
+ const visible=showAssets(),keepAlive=new Set(sameFilm?visible.map(a=>a.id):[])
+ for(const [id,url] of media)if(!keepAlive.has(id)){URL.revokeObjectURL(url);media.delete(id)}
  const film=f
- for(const a of film.assets){
+ for(const a of visible){
+ if(media.has(a.id))continue
  if(n!==opening)return
  if(token){media.set(a.id,'./'+keyFor(film,a));continue}
  const blob=await getBlob(film,a);if(n!==opening)return
@@ -185,7 +185,7 @@ function heading(){
  (tab==='archive'?b('addFile','Загрузить','upload','white right'):tab==='people'?b('person','Герой','plus','white right'):tab==='takes'?b('takeFile','Добавить дубль','plus','white right'):tab==='edit'?b('play:all','Просмотр','play','lime right'):'')+'</div>'
 }
 function sceneLine(){
- return '<div class="sceneLine">'+b('episodes','Сцена '+pad(ep.scenes.indexOf(sc)+1)+' · '+sc.name,'down','direct scene')+'<span>'+sc.shots.length+' пл. <em>·</em> '+secs({frames:duration()},f)+' с</span><div class="push"></div>'+ib('prevscene','left','Предыдущая сцена',sc===ep.scenes[0])+ib('nextscene','right','Следующая сцена',sc===ep.scenes.at(-1))+ib('scene','plus','Добавить сцену')+'</div>'
+ return '<div class="sceneLine">'+b('episodes',sceneTitle(),'down','direct scene')+'<span>'+sc.shots.length+' пл. <em>·</em> '+secs({frames:duration()},f)+' с</span><div class="push"></div>'+ib('prevscene','left','Предыдущая сцена',sc===ep.scenes[0])+ib('nextscene','right','Следующая сцена',sc===ep.scenes.at(-1))+ib('scene','plus','Добавить сцену')+'</div>'
 }
 function board(){return '<div class="cards '+viewMode+'">'+sc.shots.map((x,i)=>
  '<button draggable="true" data-pos="'+i+'" data-op="select:'+i+'" class="shot '+(s===x?'selected':'')+'">'+
@@ -309,11 +309,14 @@ function addScene(op,i){
  inp('sceneName','Название сцены',edit?sc.name:makeEp?'Начало':'Сцена '+(ep.scenes.length+1)),edit?'Сохранить':'Создать',()=>{
  const season=makeEp||edit?+val('season'):1
  if(!Number.isInteger(season)||season<1||!val('sceneName')||((makeEp||edit)&&!val('episodeName')))throw Error('Проверь названия и сезон')
+ if(makeEp){
+ const e=mkEpisode(val('episodeName'),season);e.scenes[0].name=val('sceneName')
+ f.episodes.push(e);return loadEpisode(e)
+ }
  change(()=>{
  if(edit){ep.name=val('episodeName');sc.name=val('sceneName');ep.season=season;return}
- const e=makeEp?mkEpisode(val('episodeName'),season):ep,c=mkScene(val('sceneName'))
- if(makeEp){e.scenes=[];f.episodes.push(e)}
- e.scenes.push(c);scenePick(e,c)
+ const c=mkScene(val('sceneName'))
+ ep.scenes.push(c);scenePick(ep,c)
  })
  })
 }
@@ -388,7 +391,7 @@ function importBox(){
  let film,filesMap
  if(src.format==='izt-film-4'){film=checkFilm(src.film);filesMap=new Map(Object.entries(src.files))}
  else{const tmp=convertOld(src);film=tmp.f;filesMap=tmp.files}
- film.id=uid();delete film.demo
+ film.id=uid();delete film.demo;delete film.sample
  if(st.films.some(p=>p.name===film.name))film.name+=' · Копия'
  for(const a of film.assets){const blob=await makeBlob(filesMap.get(a.id));if(blob.type!==a.mime||blob.size>storageLimit)throw Error('Проверь файл '+a.filename);await putBlob(film,a,blob)}
  st.films.push(film);await switchFilm(st,film);toast('Фильм открыт · '+film.name)
@@ -575,6 +578,7 @@ function control(el){
 document.addEventListener('input',e=>control(e.target))
 document.addEventListener('change',e=>{
  const el=e.target
+ if(el.dataset.fader||el.dataset.dial){lastInput=null;return}
  if(el.id==='generator')return genFields()
  if(el.id==='model'){
  const [lo,hi]=cuts[el.value],dur=$('#secondsGen')

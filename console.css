@@ -2,8 +2,8 @@
 :root{--accent:#89ff39;--rail:clamp(194px,15.2vw,245px);--metal:#25282a;--hair:#393d3f;--mono:'SFMono-Regular',Consolas,'Liberation Mono',monospace;--lift:inset 0 1px #ffffff18,inset 0 -2px #111213,0 1px 3px #000b}
 body{background:#0c0d0e}
 button{transition:filter .14s,transform .12s,box-shadow .12s,color .12s}
-button.hard,.white,.lime,dialog footer button,.panel .actions button,.bottom button,.heading button:not(.icon),.startStudio,.actions button:not(.icon){border:1px solid #060708;border-radius:7px;box-shadow:var(--lift);background-image:linear-gradient(180deg,#ffffff12,#0001);text-shadow:0 1px 1px #0006}
-button.white,button.lime{color:#111411;background:linear-gradient(#fff,#e3e5e5);box-shadow:inset 0 1px 0 white,inset 0 -2px 0 #adb1b4,0 2px 3px #0008;text-shadow:none}
+:where(button.hard,.white,.lime,dialog footer button,.panel .actions button,.bottom button,.heading button:not(.icon),.startStudio,.actions button:not(.icon)){border:1px solid #060708;border-radius:7px;box-shadow:var(--lift);background-image:linear-gradient(180deg,#ffffff12,#0001);text-shadow:0 1px 1px #0006}
+button.white,button.lime{border:1px solid #060708;border-radius:7px;color:#111411;background:linear-gradient(#fff,#e3e5e5);box-shadow:inset 0 1px 0 white,inset 0 -2px 0 #adb1b4,0 2px 3px #0008;text-shadow:none}
 button.lime,.hard.mainPlay{background:linear-gradient(#9bff54,#6cf317);box-shadow:inset 0 1px 0 #d5ffb1,inset 0 -2px #419b07,0 2px 3px #040802d9,0 0 13px #72ff0010;text-shadow:none;color:#10150a}
 button.hard:hover:not(:disabled),button.white:hover,button.lime:hover{filter:brightness(1.09)}
 button.hard:active:not(:disabled),.white:active,.lime:active,.actions button:active:not(:disabled){box-shadow:inset 0 2px 5px #0005,0 1px #ffffff1a;transform:translateY(1.6px);filter:brightness(.93)}
@@ -151,3 +151,18 @@ dialog.theater{width:min(97vw,1580px);max-width:97vw;max-height:98dvh;margin:aut
  .topbar .push{display:none}.topbar .crumb.direct{justify-content:flex-end;max-width:none;gap:4px}.topbar .undoButton{padding-inline:3px}.topbar .premiere{width:34px}
 }
 
+
+.program .cue .firstSteps{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cue .firstSteps button span{font:600 13px 'Segoe UI',system-ui,sans-serif;letter-spacing:0;text-transform:none;color:inherit}
+.program .cue .firstSteps button{padding:7px 12px}
+.running .firstSteps,.program.screen .firstSteps{display:none!important}
+.cue:has(.firstSteps){padding:4%}.cue:has(.firstSteps) strong{max-height:47%;font-size:clamp(14px,2.7cqw,29px)}
+.reelClip{max-width:clamp(180px,23vw,370px)}
+.episodeTile .actions{margin-bottom:3px}.episodeTile .actions button{max-width:100%}
+.legend.seriesLabel{letter-spacing:1px;line-height:1.55}.shelfName h3{overflow-wrap:anywhere}
+@container(max-width:470px){
+ .program .cue .firstSteps{gap:4px;margin-top:0}
+ .program .cue .firstSteps button{padding:6px;min-height:30px}
+ .program .cue .firstSteps button svg{display:none}.cue .firstSteps button span{font-size:12px}
+}
+@media(min-width:1351px) and (max-width:1450px){.film{gap:7px}}

@@ -28,7 +28,8 @@ const filmShots=episode=>episode.scenes.flatMap(c=>c.shots)
 const totalFrames=episode=>filmShots(episode).reduce((n,x)=>n+x.frames,0)
 const clockText=(n,fps=f.fps)=>[Math.floor(n/fps/3600),Math.floor(n/fps/60)%60,Math.floor(n/fps)%60,n%fps].map(pad).join(':')
 const episodeNumber=e=>pad(f.episodes.filter(x=>x.season===e.season).indexOf(e)+1)
-const episodeTitle=e=>'Серия '+episodeNumber(e)+' · '+e.name
+const episodeTitle=e=>'Серия '+episodeNumber(e)+(/^Серия \d+$/i.test(e.name)?'':' · '+e.name)
+const sceneTitle=()=> 'Сцена '+pad(ep.scenes.indexOf(sc)+1)+(/^Сцена \d+$/i.test(sc.name)?'':' · '+sc.name)
 const showAssets=()=>f.assets.filter(a=>!a.episode||a.episode===ep.id)
 const sharedAssets=()=>f.assets.filter(a=>!a.episode&&a.role!=='take')
 function scopeTakes(film){
@@ -45,20 +46,26 @@ function markPlace(){
  if(!f||!ep||!sc||!s)return
  f.last=ep.id;ep.place=[sc.id,s.id]
 }
-function loadEpisode(e,scene){
+async function loadEpisode(e,scene){
+ const changed=e!==ep
  const c=scene||e.scenes.find(x=>x.id===e.place?.[0])||e.scenes[0]
  const shot=c.shots.find(x=>x.id===e.place?.[1])||c.shots[0]
  if(e!==ep){showRaw=false;undo.length=redo.length=0;lastInput=null;search=filter=''}
  state.cursor=[st.id,f.id,e.id,c.id,shot.id];current();ins='shot';tab='director'
- markPlace();draw();persist()
+ markPlace()
+ if(changed)await openFilm(true)
+ else draw()
+ persist()
 }
 const allShots=()=>ep.scenes.flatMap((c,j)=>c.shots.map((x,i)=>({x,c,i,j})))
 function synopsis(x,c){
  const lines=[x.action,x.dialogue].filter(Boolean).join('\n')
- return lines||c.script||'Добавь действие в сценарий или назначь первый кадр'
+ return lines||c.script||'С чего начнём сцену?'
 }
-function newDeckImage(x,c){
- return chosen(x,'video')||x.image?visual(x):'<div class="cue"><span>Эскиз сцены · '+esc(c.name)+'</span><strong>'+esc(synopsis(x,c).slice(0,540))+'</strong></div>'
+function newDeckImage(x,c,big){
+ if(chosen(x,'video')||x.image)return visual(x)
+ const steps=big?'':'<div class="firstSteps">'+(!x.action&&!x.dialogue?b('tab:script','Сценарий','script','white'):'')+b('frame','Выбрать кадр','image',x.action?'white':'hard')+b('attach:video','Видео','video','hard')+'</div>'
+ return '<div class="cue"><span>Эскиз сцены · '+esc(c.name)+'</span><strong>'+esc(synopsis(x,c).slice(0,540))+'</strong>'+steps+'</div>'
 }
 function brass(){return '<i class="bolt" aria-hidden="true"></i>'}
 function keyButton(cmd,icon,label,cl=''){
@@ -94,7 +101,7 @@ function transport(){
 }
 function director(){
  return '<div class="controlRoom"><div class="console"><div class="monitor metal"><div class="monitorHead">'+
- '<i class="pilot"></i>'+b('episodes','Сцена '+pad(ep.scenes.indexOf(sc)+1)+' · '+sc.name,'down','scene direct')+'<div class="push"></div><small>'+f.ratio+'　 '+f.fps+' FPS</small>'+
+ '<i class="pilot"></i>'+b('episodes',sceneTitle(),'down','scene direct')+'<div class="push"></div><small>'+f.ratio+'　 '+f.fps+' FPS</small>'+
  ib('compareRaw','before','Показать исходный цвет')+ib('guides','guide','Границы безопасной зоны')+ib('cinema','expand','На весь экран')+'</div><div class="glass"><div class="program" style="aspect-ratio:'+f.ratio.replace(':','/')+'"></div></div>'+
  '<div class="scrub"><input class="seek" type="range" min="0" max="'+(duration()-1)+'" step="1" aria-label="Позиция в сцене"></div>'+transport()+'</div></div>'+mixer()+sceneRail()+'</div>'
 }
@@ -185,7 +192,7 @@ function openShot(d,item){
  releaseMedia(d)
  d.item=item;d.x=item.x
  const x=item.x
- d.glass.innerHTML=newDeckImage(x,item.c)
+ d.glass.innerHTML=newDeckImage(x,item.c,d.big)
  d.glass.classList.toggle('framed',!d.big&&guideOn)
  const video=d.glass.querySelector('video')
  if(video){video.playsInline=true;connectClip(video,'video',-x.start,1,d.active)}
@@ -248,9 +255,10 @@ function buildDeck(player,list,start=0,big=false){
  d.glass.style.setProperty('--ar',w/h)
  d.seek.max=Math.max(0,cursor-1)
  d.seek.oninput=()=>seekDeck(d,Number(d.seek.value))
- d.glass.onclick=()=>runDeck(d)
+ d.glass.onclick=e=>{if(!e.target.closest('button'))runDeck(d)}
  seekDeck(d,start);paintPlay(d)
  if(!big){
+ player.querySelector('[data-op=quiet]').innerHTML=ico(quiet?'mute':'speaker')
  for(const [op,state] of [['guides',guideOn],['compareRaw',showRaw],['quiet',quiet],['repeat',repeatScene]])$('[data-op="'+op+'"]').classList.toggle('latched',state)
  }
  return d
@@ -312,7 +320,7 @@ function deskKey(e){
  e.preventDefault();pauseDeck();seekDeck(deck,deck.frame+(e.key==='ArrowRight'?1:-1));return true
  }
 }
-function deskCommand(op,k){
+async function deskCommand(op,k){
  const d=deck
  switch(op){
  case 'togglePlay':return runDeck()
@@ -325,6 +333,16 @@ function deskCommand(op,k){
  case 'compareRaw':showRaw=!showRaw;colorScreen();$('[data-op=compareRaw]').classList.toggle('latched',showRaw);return
  case 'cinema':return theater(false,d.frame)
  case 'watch':return theater(true)
+ case 'sample':{
+ const existing=state.studios.find(a=>a.films.some(item=>item.sample===5))
+ if(existing)return switchFilm(existing,existing.films.find(item=>item.sample===5))
+ const example=demo().studios[0].films[0]
+ await seed(example)
+ if(st.films.some(item=>item.name===example.name))example.name+=' · Пример'
+ st.films.push(example)
+ await switchFilm(st,example)
+ return
+ }
  case 'currentShot':tab='board';selectShot(idx());$('.inspector').classList.add('show');return
  case 'review':{
  remember();s.state=s.state===2?1:2;persist()
@@ -336,7 +354,7 @@ function deskCommand(op,k){
  s.off[k]=!value;if(k==='video')s.mute=false
  levelChange(d);persist();$('.mix').outerHTML=mixer();return
  }
- case 'resetLight':remember();s.adjust={};colorScreen(d);persist();$('.mix').outerHTML=mixer();return
+ case 'resetLight':remember();s.adjust={};showRaw=false;$('[data-op=compareRaw]').classList.remove('latched');colorScreen(d);persist();$('.mix').outerHTML=mixer();return
  case 'attach':pauseDeck();return attachBox(k)
  case 'diskTrack':return uploads('take',k)
  case 'brief':pauseDeck();return briefScene()
@@ -368,7 +386,7 @@ async function covers(){
 }
 function filmLobby(){
  releasePosters()
- pop('Мои студии','<div class="actions">'+b('studio','Создать студию','plus','lime')+b('newfilm','Новый фильм','video','white')+b('import','Открыть файл','upload')+'</div>'+
+ pop('Мои студии','<div class="actions">'+b('studio','Создать студию','plus','lime')+b('newfilm','Новый фильм','video','white')+b('import','Открыть файл','upload')+b('sample','Пример','play')+'</div>'+
  state.studios.map((a,i)=>'<div class="shelfName">'+ico('films')+'<h3>'+esc(a.name)+'</h3>'+b('newfilm:'+i,'Фильм','plus','right')+'</div><div class="shelf">'+a.films.map((p,j)=>{
  const cover=asset(p,p.cover)||p.assets.find(x=>!x.episode&&kind(x)==='image')
  return '<button class="poster '+(p===f?'inUse':'')+'" data-op="film:'+i+':'+j+'">'+(cover?'<img alt="" data-film="'+i+'/'+j+'" data-key="'+cover.id+'">':ico('takes',48))+'<div><small>'+(p.demo?'ПРИМЕР　':'')+'СЕРИЙ　'+p.episodes.length+'</small><strong>'+esc(p.name)+'</strong><span>Продолжить '+ico('right',13)+'</span></div></button>'
@@ -412,13 +430,13 @@ function studioMenu(){
  const jump=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
  return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=500#face"></use><use class="clapper" href="logo.svg?v=500#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
  '<button data-op="films" class="film">'+img(asset(f,f.cover)||sharedAssets().find(a=>kind(a)==='image'))+'<span><small>'+esc(st.name)+'</small><strong>Мои фильмы</strong></span>'+ico('down',15)+'</button>'+
- '<div class="legend">Серия '+episodeNumber(ep)+'</div>'+['director','script','board','takes','edit','team'].map(jump).join('')+
+ '<div class="legend seriesLabel">Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep)+'</div>'+['director','script','board','takes','edit','team'].map(jump).join('')+
  '<div class="legend">Мир фильма</div>'+['people','archive','memory'].map(jump).join('')+
  '<div class="push"></div>'+(f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+
  '<div class="utilities">'+b('settings','Настройки','settings','nav')+ib('help','help','Как работать')+'</div></aside>'
 }
 function studioTop(){
- return '<header class="topbar">'+ib('menu','menu','Разделы')+b('films',f.name,'','crumb')+ico('right',14)+b('episodes',episodeTitle(ep),'down','crumb direct', 'Сезон '+ep.season+' · '+episodeTitle(ep))+
+ return '<header class="topbar">'+ib('menu','menu','Разделы')+b('films',f.name,'','crumb')+ico('right',14)+b('episodes',(ep.season===1?'':'Сезон '+ep.season+' · ')+episodeTitle(ep),'down','crumb direct', 'Сезон '+ep.season+' · '+episodeTitle(ep))+
  '<div class="push"></div><small id="saved"></small>'+b('undo','Отменить','undo','undoButton','Отменить действие · Ctrl+Z',!undo.length)+ib('redo','redo','Повторить · Ctrl+Y',!redo.length)+'<div class="line"></div>'+b('watch','Смотреть серию','play','hard premiere','Смотреть серию сначала')+b('export','Экспорт','export','white hard','Экспорт проекта')+'</header>'
 }
 // Procedural surf for the example only. No microphone, network or samples.
@@ -437,8 +455,9 @@ function surf(){
  }
  return new Blob([buf],{type:'audio/wav'})
 }
-async function seedStudio(){
- const film=state.studios[0].films[0],x=film.assets[0]
+async function seedStudio(film){
+ film.sample=5
+ const x=film.assets[0]
  const cover=await request('opening.webp',undefined,true)
  Object.assign(x,{filename:'opening.webp',mime:'image/webp'})
  await putBlob(film,x,cover)
