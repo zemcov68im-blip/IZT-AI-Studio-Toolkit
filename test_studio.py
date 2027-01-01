@@ -68,6 +68,15 @@ with sync_playwright() as pw:
     expect(page.locator('#roomText')).to_be_visible()
     assert page.evaluate('stageOf()===3 && s.route.step===2 && idx()===0')
 
+    click('overview')
+    click('inspect:0-0')
+    assert page.evaluate('byShot() && idx()===0 && stageOf()===2')
+    click('writing:script')
+    click('tab:board')
+    click('options')
+    click('duplicate')
+    assert page.evaluate('!s.route && sc.shots[0].route.step===2')
+    click('undo')
     click('tab:desk')
     expect(page.locator('.reelClip')).to_have_count(6)
     page.wait_for_timeout(500)
@@ -158,7 +167,7 @@ with sync_playwright() as pw:
     page.fill('#idea','1.5 | Frost\n2 | Hello\n1.5 | End')
     click('submit')
     click('overview')
-    expect(page.locator('.overview h3')).to_contain_text('У маяка')
+    expect(page.locator('.overview h3')).to_contain_text('Сцена 1')
     click('inspect:0')
     click('sendRoom')
     expect(page.locator('.dispatch')).to_contain_text('Режиссёр')
@@ -280,6 +289,9 @@ with sync_playwright() as pw:
         let copy=jsonCopy(f);
         copy.episodes[0].scenes[0].shots[0].adjust={light:999};
         try{checkFilm(copy);return false}catch{}
+        copy=jsonCopy(f);copy.episodes[1].scenes[0].route=jsonCopy(copy.episodes[0].scenes[0].route)
+        copy.episodes[1].scenes[0].route.inputs=[copy.assets.at(-1).id]
+        try{checkFilm(copy);return false}catch{}
         copy=jsonCopy(f);copy.assets.at(-1).episode=copy.episodes[1].id;
         try{checkFilm(copy);return false}catch{}
         return true
@@ -294,6 +306,18 @@ with sync_playwright() as pw:
     expect(page.locator('#roomText')).to_be_visible()
     click('tab:desk')
     expect(page.locator('.reelClip')).to_have_count(6)
+    click('tab:director')
+    page.set_viewport_size(dict(width=390,height=844))
+    click('scene')
+    page.fill('#sceneName','Phone')
+    click('submit')
+    expect(page.locator('#roomText')).to_have_value('')
+    page.fill('#roomText','2 | Свет маяка\n3 | Лис')
+    click('sendRoom')
+    expect(page.locator('.dispatch')).to_be_in_viewport()
+    expect(page.locator('.orderRow')).to_have_count(2)
+    click('nextRoom')
+    assert page.evaluate('duration()===120 && sc.name==="Phone"')
     assert not errors,errors
     browser.close()
 server.shutdown()

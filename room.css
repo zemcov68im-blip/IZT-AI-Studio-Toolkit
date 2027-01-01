@@ -148,3 +148,5 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 @media(max-width:730px){.rackTitle .hard[data-op=overview]{display:none}.rackTitle:has(+.roomScenes){flex-wrap:wrap}}
 @media(max-width:480px){.dispatch{font-size:11px;gap:5px}.roomPicture.noPic .roomOverlay{gap:4px}.roomPicture.noPic b{font-size:12px}.roomPicture.noPic b svg{display:none}.trimDial .hard{height:23px}}
 
+
+@media (max-width:1399px){.channel.loaded .hear svg{display:none}.channel .hear{font-size:11px}}

@@ -494,6 +494,7 @@ async function cmd(op,k,z){
  case 'add':case 'duplicate':{
  modal.close()
  const x=op==='add'?makeShot({frames:f.fps*3}):{...jsonCopy(s),id:uid(),state:0,takes:[],start:0}
+ delete x.route
  change(()=>{const n=idx()+1;list.splice(n,0,x);selectShot(n,false);tab='board'})
  $('.selected')?.scrollIntoView({block:'nearest'});$('.inspector').classList.add('show');$('#action')?.focus();return}
  case 'delete':if(list.length>1&&confirm('Убрать план и его дубли из сцены? Файлы останутся в архиве.')){modal.close();change(()=>{const n=idx();list.splice(n,1);selectShot(Math.min(n,list.length-1),false)})}return
