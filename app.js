@@ -278,7 +278,7 @@ function draw(){
  if(tab==='desk')return drawDesk()
  if(tab==='assistant')return drawAssistant()
  const main=$('.main'),pos=main?.dataset.tab===tab?main.scrollTop:0,scroll=$('.scroll')?.scrollLeft||0
- const content=({board,video:videoPage,assistant:assistantPage,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
+ const content=({board,video:videoPage,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<div class="layout"><div class="desk"><main class="main" data-tab="'+tab+'">'+heading()+sceneLine()+content+'</main>'+strip()+'</div>'+inspector()+'</div></div>'
  $('.main').scrollTop=pos;$('.scroll').scrollLeft=scroll;document.title=f.name+' · IZT AI Studio'
  saved(dirty?'Сохраняю…':token?'На диске':'В браузере')
