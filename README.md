@@ -4,7 +4,7 @@
 
 Личное рабочее пространство для анимации. Сценарий, раскадровка, исходники, дубли и монтаж организованы по фильмам. Интерфейс версии 4.0 на русском языке.
 
-**[Открыть студию](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Скачать для Windows x64](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v4.0.0/IZT-Studio-Windows.zip) · [Выпуск 4.0.0](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v4.0.0) · [Версия 3.0 / English](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/classic.html)
+**[Открыть студию](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/)** · [Скачать для Windows x64](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v4.0.1/IZT-Studio-Windows.zip) · [Выпуск 4.0.1](https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v4.0.1) · [Версия 3.0 / English](https://zemcov68im-blip.github.io/IZT-AI-Studio-Toolkit/classic.html)
 
 ![Шесть иллюстраций демонстрационной сцены «Северный свет»](demo.webp)
 
