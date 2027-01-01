@@ -2,7 +2,7 @@
 <html lang="ru"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'">
-<title>IZT AI Studio Toolkit • 2.1</title>
+<title>IZT AI Studio Toolkit • 3.0</title>
 <style>
 *{box-sizing:border-box}body{margin:0;color:#e9ecf3;background:#101319;font:14px/1.45 system-ui,sans-serif;--accent:#ffbc74;--line:#313641;--muted:#a9b1c2;color-scheme:dark}
 button,input,textarea,select{font:inherit;color:inherit;background:#20252e;border:1px solid #393f4c;border-radius:8px;padding:8px 11px;min-width:0}button,select{cursor:pointer}button:hover,button.active{border-color:var(--accent);color:var(--accent)}button.primary{background:var(--accent);color:#25190f;font-weight:650;border-color:transparent}button.primary:hover{background:#ffcf99}button:disabled{opacity:.4;cursor:default}
@@ -83,8 +83,10 @@ section{min-width:0}video,audio{width:100%;display:block;max-height:42vh;margin:
 .chooseFrame{display:grid;gap:6px;overflow-wrap:anywhere;text-align:left;align-content:start}
 .chooseFrame img{width:100%;height:145px;object-fit:contain;background:#101319;border-radius:6px}
 .chooseFrame span{color:var(--accent)}#frameChoices{margin-top:15px}#frameQuery{min-width:145px}
+#taskState:not(:empty){position:fixed;top:10%;left:10%;right:10%;background:#ffbc74;color:#181d25;text-align:center;padding:20px;z-index:90;border-radius:12px}
+#view article video,#player video{display:block;width:100%;max-height:58vh;background:black}#view article audio{max-width:100%}#view article .row{margin:10px 0}#view article p{overflow-wrap:anywhere}#view article label{font-size:14px}nav button{font-weight:600}
 </style></head>
-<body><dialog id="player"></dialog><header id="head"></header><main><div id="workspaceNav"></div><div class="toolbar" id="tools"></div><nav></nav><div id="guide" class="row"></div>
+<body><dialog id="player"></dialog><header id="head"></header><div id="taskState" role="status"></div><input hidden type="file" id="takeUpload" accept="audio/*,video/*"><main><div id="workspaceNav"></div><div class="toolbar" id="tools"></div><nav></nav><div id="guide" class="row"></div>
 <div class="layout"><section><div id="timeline" class="panel"></div><div id="view"></div></section><aside class="panel"></aside></div>
 <div class="row" id="exports"></div><input hidden type="file" id="media"><input hidden type="file" id="frameFiles" multiple accept=".jpg,.jpeg,.png,.webp"><input hidden type="file" id="libFile" accept=".json"><div id="note" role="status" class="sub"></div><footer></footer></main>
 <input type="file" id="open" accept=".json" hidden><input type="file" id="photo" accept="image/jpeg,image/png,image/webp" hidden><div id="toast" hidden role="alert"></div>
@@ -128,7 +130,7 @@ function mediaBytes(skip,k){
 const past=[],future=[]
 let lastInput=null
 function copyShot(s){
- return {...s,cast:s.cast.slice(),...(s.frameNotes?{frameNotes:{...s.frameNotes}}:{}),...(s.refs?{refs:s.refs.slice()}:{}),...(s.video?{video:{...s.video}}:{}),...(s.audio?{audio:{...s.audio}}:{})}
+ return {...s,...(s.takes?{takes:s.takes.map(x=>({...x}))}:{}),cast:s.cast.slice(),...(s.frameNotes?{frameNotes:{...s.frameNotes}}:{}),...(s.refs?{refs:s.refs.slice()}:{}),...(s.video?{video:{...s.video}}:{}),...(s.audio?{audio:{...s.audio}}:{})}
 }
 function copyArchived(p){return {...p,characters:p.characters.map(c=>({...c})),shots:p.shots.map(copyShot),...(p.refs?{refs:p.refs.slice()}:{})}}
 function copyProject(){
@@ -148,7 +150,7 @@ function remember(el){
  // Avoid retaining many large clips after repeated replacements.
  const seen=new Set();let cost=0
  for(let i=past.length-1;i>=0;i--){
- for(const str of [...past[i].p.shots.flatMap(s=>[s.video?.data,s.audio?.data,s.image]),...(past[i].p.refs??[]).map(r=>r.data)])if(str&&!seen.has(str)){seen.add(str);cost+=str.length}
+ for(const str of [...past[i].p.shots.flatMap(s=>[s.video?.data,s.audio?.data,s.image,...(s.takes||[]).map(x=>x.data)]),...(past[i].p.refs??[]).map(r=>r.data)])if(str&&!seen.has(str)){seen.add(str);cost+=str.length}
  if(cost>160000000&&i<past.length-1){past.splice(0,i+1);break}
  }
  buttons()
@@ -156,18 +158,19 @@ function remember(el){
 function restore(from,to){
  if(!from.length)return
  to.push(snapshot())
- const x=from.pop();project=x.p;pos=x.pos;tab=x.tab;lastInput=null
+ const x=from.pop();draft=null;project=x.p;pos=x.pos;tab=x.tab;lastInput=null
  shell();persist()
 }
 document.addEventListener('focusout',()=>{lastInput=null})
 document.addEventListener('keydown',e=>{
+ if(busy)return
  if(!(e.ctrlKey||e.metaKey)||e.altKey||$('#player').open)return
  if(['KeyZ','KeyY'].includes(e.code)){
  e.preventDefault()
  if(e.code==='KeyY'||e.shiftKey)restore(future,past);else restore(past,future)
  }
 })
-const navLabels=()=>t(['Раскадровка','Персонажи','Камера','Реплики и звук','Промпты','Производство','Видеореференсы','Аудиореференсы','Библиотека','Мои проекты','Кадры-референсы'],['Storyboard','Characters','Camera','Dialogue & sound','Prompts','Production','Video references','Audio references','Library','My projects','Image references'])
+const navLabels=()=>t(['Раскадровка','Персонажи','Камера','Реплики и звук','Промпты','Производство','Видеореференсы','Аудиореференсы','Библиотека','Мои проекты','Кадры-референсы','Сценарий','Дубли и озвучка','Монтаж'],['Storyboard','Characters','Camera','Dialogue & sound','Prompts','Production','Video references','Audio references','Library','My projects','Image references','Script','Takes & voice','Edit'])
 function guide(){
  const hints=t([
  'Выбери карточку плана. В редакторе укажи действие, длительность и добавь изображение.',
@@ -188,6 +191,9 @@ function guide(){
  'Select a shot on the timeline. Optionally attach an example of action or camera motion.',
  'Select a shot on the timeline. Optionally attach a sample of voice, ambience or sound effects.'
  ])
+ hints[11]=t('Вставь текст, проверь предложенные планы и добавь их в раскадровку.','Paste text, review shots and add to the storyboard.')
+ hints[12]=t('Выбери план на шкале. Добавь видео и голос. Первый дубль каждого типа сразу попадёт в монтаж.','Pick a shot. The first video and audio takes are selected automatically.')
+ hints[13]=t('Проверь порядок и длительность. Если нет видео, используется основная картинка плана.','Check order and timing. The main shot image replaces missing video.')
  hints[10]=t('Выбери план на шкале. Добавь один или несколько кадров и укажи, что сохранить в каждом. Нажми на картинку для увеличения.','Select a shot, add images and describe what to follow. Click an attached image to enlarge it.')
  $('#guide').innerHTML='<div class="grow"><b>'+navLabels()[tab]+'</b><div>'+(hints[tab]??(tab===8?t('Найди референс и добавь в выбранный план.','Find a reference and attach it to the selected shot.'):t('Сохраняй и открывай проекты.','Save and reopen projects.')))+'</div></div>'+btn('help',t('Как создать видео?','How to make a video?'))
 }
@@ -199,7 +205,7 @@ function help(){
  [7,t('Если нужен образец звучания, прикрепи запись. Для текста открой «Реплики и звук».','Attach an audio sample if needed. Use Dialogue & sound for text.')],
  ['preview',t('Проверь монтаж. Просмотр показывает картинки и текст без звука.','Check timing with silent storyboard playback.')],
  [4,t('Выбери модель. Скачай ZIP с файлами и текстом для внешнего генератора.','Pick a model. Download the ZIP with references and prompt for your generator.')]
- ].map(([n,line],i)=>btn('jump'+i,'<b>'+(i+1)+'. '+(i===3?t('Просмотр','Preview'):navLabels()[n])+'</b><div>'+line+'</div>','wide step')).join('')+'<p>'+t('«Сохранить JSON» сохраняет редактируемый проект со всеми файлами. Студия не отправляет материалы в видеосервисы.','Save JSON keeps an editable project with all files. Studio sends nothing to video services.')+'</p>'
+ ].map(([n,line],i)=>btn('jump'+i,'<b>'+(i+1)+'. '+(i===3?t('Просмотр','Preview'):navLabels()[n])+'</b><div>'+line+'</div>','wide step')).join('')+'<p>'+t('«Сохранить JSON» сохраняет редактируемый проект со всеми файлами. Запросы к ИИ требуют подтверждения.','Save JSON keeps an editable project with all files. AI calls require confirmation.')+'</p>'
  d.showModal()
 }
 let mediaURL
@@ -289,7 +295,7 @@ async function loadWorkbench(){
  const [l,p]=await Promise.all([records(s=>s.get('library-v1')),records(s=>s.get('projects-v1'))])
  if(l&&!validRefs(l,maxLibrary))throw Error()
  if(p&&(!Array.isArray(p)||p.length>100||p.some(x=>!x||typeof x.id!=='string'||!Number.isFinite(x.updated)||!validate(x.project))))throw Error()
- library=l??[];shelf=p??[];libraryReady=true
+ heroes=(await records(st=>st.get('heroes-v1')))??[];library=l??[];shelf=p??[];libraryReady=true
  }catch{libraryReady=false}
  if(tab>=8)view()
 }
@@ -443,11 +449,154 @@ async function saveShelf(){
  }catch{notify(t('Архив не сохранён. Скачай JSON.','Shelf save failed. Download JSON.'))}finally{workBusy=false}
 }
 
+const localToken=()=>document.querySelector('meta[name=studio-token]')?.content
+let busy=false, draft=null, urls=[]
+const releaseMedia=()=>{urls.forEach(x=>URL.revokeObjectURL(x));urls=[]}
+function srcURL(data){
+ const url=URL.createObjectURL(new Blob([decode(data)],{type:data.slice(5,data.indexOf(';'))}));urls.push(url);return url
+}
+const chosen=(s,k)=>(s.takes||[]).find(x=>x.kind===k&&x.selected)
+function validWork(p){
+ if(p.script!==undefined&&(typeof p.script!=='string'||p.script.length>32000))return false
+ let amount=0
+ for(const s of p.shots){
+ if(!s||!Array.isArray(s.takes??[])||!Number.isFinite(s.start??0)||(s.start??0)<0)return false
+ for(const x of s.takes??[]){
+ if(!x||!['video','audio'].includes(x.kind)||typeof x.data!=='string'||!x.data.startsWith('data:'+x.kind+'/')||!/^data:(video\/(mp4|webm|quicktime)|audio\/(wav|mpeg|ogg|mp4|aac|flac));base64,[A-Za-z0-9+/]+={0,2}$/.test(x.data)||typeof x.name!=='string'||!Number.isFinite(x.cost)||x.cost<0||typeof x.note!=='string')return false
+ amount+=x.data.length
+ }
+ }
+ return amount<=160*1048576
+}
+function analyze(text){
+ return text.split(/\n+/).map(x=>x.trim()).filter(Boolean).map(line=>{
+ const time=line.match(/^([0-9]+(?:[.,][0-9]+)?)\s*(?:с|сек|s)?\s*\|/i)
+ const content=line.slice(time?.[0].length||0).trim()
+ const dialogue=content.match(/^([^:]{1,35}):\s*(.+)$/u)
+ return {action:dialogue?dialogue[1]:content,dialogue:dialogue?.[2]||'',seconds:time?Number(time[1].replace(',','.')):Math.max(2,Math.ceil(content.split(/\s+/).length/2.5)),camera:'',sound:''}
+ })
+}
+function suggestions(s){
+ const words=str=>str.toLowerCase().replaceAll('ё','е').match(/[а-яa-z0-9]{3,}/g)||[]
+ const wordsInShot=new Set(words([s.action,s.dialogue,s.camera,s.sound,...s.cast.map(i=>project.characters[i].name)].join(' ')))
+ return library.map((r,i)=>({r,i,score:words(r.name).filter(w=>wordsInShot.has(w)).length})).filter(x=>x.score&&!(s.refs||[]).includes(x.r.id)).sort((a,b)=>b.score-a.score).slice(0,6)
+}
+function access(){
+ return localToken()?'<p class="status">'+t('Локальная студия · запросы к ИИ платные, с подтверждением.','Local studio · paid AI requests require confirmation.')+'</p>':'<p class="sub">'+t('Для ИИ и MP4 скачай ZIP версии 3.0 и запусти start.bat. Перенеси проект через JSON.','For AI and MP4, download the 3.0 ZIP and launch start.bat. Transfer your project via JSON.')+' <a style="color:#ffcb91" href="https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v3.0.0/IZT-AI-Studio-Toolkit-3.0.0.zip">'+t('Скачать студию','Download Studio')+'</a></p>'
+}
+function online(id,label){return btn(id,label,'',localToken()&&!busy?'':'disabled')}
+function director(){
+ const total=draft?.shots.reduce((a,x)=>a+Number(x.seconds),0)||0
+ const heroList=library.filter(r=>r.category==='character')
+ const matches=suggestions(project.shots[pos])
+ return '<article><h2>'+t('Сценарий','Script')+'</h2><p class="sub">'+t('Один план на строку. Пример — 3 | Пилот машет рукой. Для реплики напиши имя и двоеточие.','One shot per line. Example — 3 | Pilot waves. Use Name: dialogue for speech.')+'</p><textarea id="scriptText" maxlength="32000" style="width:100%;min-height:145px">'+esc(project.script||'')+'</textarea><div class="row">'+btn('parse',t('Разобрать по строкам','Split lines'),'primary')+online('aiscript',t('Разобрать с ИИ','AI breakdown'))+'</div>'+access()+'<div id="breakdown">'+(draft?'<p>'+esc(draft.report)+'</p><h3>'+draft.shots.length+' · '+total.toFixed(2)+' s</h3>'+draft.shots.map((x,i)=>'<p>'+num(i)+' · '+esc(x.seconds)+' s · '+esc([x.action,x.dialogue,x.camera,x.sound].filter(Boolean).join(' / '))+'</p>').join('')+btn('applyscript',t('Добавить планы в конец','Append shots'),'primary')+btn('replacescript',t('Заменить раскадровку','Replace storyboard')):'')+'</div></article><article><h2>'+t('Предложенные референсы · план ','Suggested assets · shot ')+num(pos)+'</h2><p class="sub">'+t('Совпадения слов в названии файла или карточки с текстом плана и именами героев. Подтверди подходящие.','Matches between asset titles and shot text or cast. Select to attach.')+'</p>'+matches.map(({r,i})=>btn('refadd'+i,'＋ '+esc(r.name))).join(' ') +(!matches.length?t('Совпадений нет.','No matches.'):'')+'</article><article><h2>'+t('База героев','Character library')+'</h2><p>'+t('Сохрани паспорт героя в разделе «Персонажи». Выбери здесь, чтобы добавить в проект и текущий план.','Save profiles in Characters. Pick one to add to this project and shot.')+'</p>'+heroes.map((c,i)=>btn('herouse'+i,'＋ '+esc(c.name),'wide')).join('')+heroList.map(r=>btn('refadd'+library.indexOf(r),'＋ '+esc(r.name))).join(' ')+btn('tab1',t('Персонажи →','Characters →'))+'</article>'
+}
+let heroes=[]
+async function saveHero(i){
+ const c=project.characters[i]
+ if(!c.name.trim()||!canWork())return
+ if(heroes.some(h=>h.name===c.name)&&!confirm(t('Обновить паспорт с таким именем?','Update this profile?')))return
+ const next=[{name:c.name,look:c.look},...heroes.filter(h=>h.name!==c.name)]
+ await records(s=>s.put(next,'heroes-v1'));heroes=next;notify(t('Паспорт сохранён','Profile saved'))
+}
+function applyScript(replace){
+ if(!draft||!draft.shots.length||draft.shots.length+(replace?0:project.shots.length)>1000)return
+ if(replace&&!confirm(t('Заменить планы и их дубли? Сначала сохрани JSON.','Replace shots and takes? Save JSON first.')))return
+ const a=draft.shots.map(x=>({...shot(),action:x.action,dialogue:x.dialogue,sound:x.sound,camera:x.camera,frames:Math.max(1,Math.round(Number(x.seconds)*project.fps)),cast:project.characters.flatMap((c,i)=>c.name&&x.action.toLowerCase().includes(c.name.toLowerCase())?[i]:[])}))
+ remember();pos=replace?0:project.shots.length;project.shots=replace?a:[...project.shots,...a];pruneRefs();draft=null;persist();shell()
+}
+function takePanel(s){
+ const takes=s.takes||[],sum=project.shots.flatMap(x=>x.takes||[]).reduce((a,x)=>a+x.cost,0)
+ const images=shotRefs(s).filter(x=>x.kind==='image')
+ return '<article><div class="row"><h2>'+t('Дубли плана ','Takes for shot ')+num(pos)+'</h2><b class="right accent">'+t('Расходы проекта · $','Project spend · $')+'<span id="costTotal">'+sum.toFixed(2)+'</span></b></div><p class="sub">'+t('Укажи реальную стоимость каждого дубля вручную в USD, включая отклонённые.','Enter actual USD cost per take manually, including rejected takes.')+'</p>'+btn('takefile',t('＋ Импорт видео или озвучки','＋ Import video or voice'),'primary')+'<hr><div class="row"><select id="genModel">'+models.slice(3).map(m=>'<option '+(m===mode()?'selected':'')+'>'+m+'</option>').join('')+'</select><label>'+t('Длина генерации, с','Generation length, s')+'<input id="genTime" type="number" min="2" max="45" value="'+Math.max(4,Math.ceil(sec(s)))+'"></label>'+online('makevideo',t('Создать видео','Generate video'))+'</div><label>'+t('Текст озвучки','Voice text')+'<textarea id="voiceLine">'+esc(s.dialogue)+'</textarea></label><div class="row"><select id="voiceName"><option>George</option><option>Sarah</option><option>Eric</option><option>Laura</option></select>'+btn('listen',t('Прослушать системным голосом','System speech preview'))+online('makevoice',t('Создать озвучку','Generate speech'))+'</div>'+access()+'</article><article><h2>'+t('Сверка с образцом','Visual review')+'</h2><p class="sub">'+t('Останови выбранный видеодубль на нужном кадре. ИИ сравнит его с первыми четырьмя изображениями ниже.','Pause the selected take. AI compares this frame to the first four images below.')+'</p>'+images.map(r=>'<img alt="'+esc(r.name)+'" style="width:46%;max-height:180px;object-fit:contain" src="'+r.data+'">').join('')+(!images.length?btn('tab10',t('Подключить кадры','Attach references')):online('compare',t('Сравнить кадр с ИИ','Compare frame with AI')))+'</article>'+takes.map((x,i)=>'<article><div class="row"><b class="filename">'+esc(x.name)+'</b><span class="status">'+(x.selected?t('В монтаже','Selected'):x.reject?t('Отклонён','Rejected'):'')+'</span></div><'+x.kind+' id="take'+i+'" controls preload="metadata" src="'+srcURL(x.data)+'"></'+x.kind+'><div class="row">'+btn('use'+i,t('В монтаж','Use take'),x.selected?'active':'')+btn('reject'+i,t('Отклонить','Reject'))+btn('saveclip'+i,t('↓ Скачать','↓ Save'))+'</div><label>USD<input type="number" step="0.01" min="0" data-cost="'+i+'" value="'+x.cost+'"></label><label>'+t('Заметки и проверка','Notes & review')+'<textarea data-review="'+i+'">'+esc(x.note)+'</textarea></label></article>').join('')
+}
+function cutPanel(){
+ const s=project.shots[pos]
+ return '<article><h2>'+t('Монтаж по порядку планов','Shot-order edit')+'</h2><p>'+t('Сдвигай планы стрелками справа. «Секунды» задают длину фрагмента. Озвучка заменяет звук видео. Короткий клип в MP4 заканчивается стоп-кадром.','Reorder with the arrows. Seconds sets clip length. Voice replaces video sound. Short clips freeze at the end in MP4.')+'</p><div class="row"><label>'+t('Вход видео, с','Video in, s')+'<input id="trim" type="number" min="0" step=".01" value="'+(s.start||0)+'"></label><label><input id="silent" type="checkbox" '+(s.mute?'checked':'')+'>'+t('Убрать звук видео','Mute original')+'</label>'+btn('playcut',t('▶ Смотреть монтаж','▶ Play edit'),'primary')+online('render',t('↓ Собрать MP4','↓ Render MP4'))+'</div>'+access()+project.shots.map((x,i)=>btn('pick'+i,num(i)+' · '+sec(x)+' s　'+esc(chosen(x,'video')?.name||(x.image?t('Картинка','Image'):t('Нет дубля','Missing clip')))+'　'+esc(chosen(x,'audio')?.name||''),'wide '+(i===pos?'active':''))).join('')+'</article>'
+}
+function clips(){
+ return project.shots.map((s,i)=>{
+ const src=chosen(s,'video')?.data||s.image
+ if(!src)throw Error(t('Нет видео или картинки в плане ','Missing shot media ')+num(i))
+ return {src,voice:chosen(s,'audio')?.data,start:s.start||0,mute:!!s.mute,frames:s.frames}
+ })
+}
+function playEdit(){
+ const list=clips(),d=$('#player');let i=0,timer,urls=[]
+ function clear(){clearTimeout(timer);d.querySelectorAll('video,audio').forEach(x=>x.pause());urls.forEach(u=>URL.revokeObjectURL(u));urls=[]}
+ function url(data){const u=URL.createObjectURL(new Blob([decode(data)],{type:data.slice(5,data.indexOf(';'))}));urls.push(u);return u}
+ async function next(){
+ clear();if(!d.open)return
+ const c=list[i++];if(!c)return d.close()
+ d.innerHTML=btn('close',t('Закрыть','Close'))+' '+num(i-1)+(c.src.startsWith('data:image')?'<img class="refdetail" src="'+c.src+'">':'<video playsinline src="'+url(c.src)+'"></video>')+(c.voice?'<audio hidden src="'+url(c.voice)+'"></audio>':'')
+ const v=d.querySelector('video'),a=d.querySelector('audio')
+ try{if(v){v.muted=!!c.voice||c.mute;v.currentTime=c.start;await v.play()}if(a)await a.play()
+ if(d.open)timer=setTimeout(next,1000*c.frames/project.fps)
+ }catch{if(d.open)d.append(t('Не удалось воспроизвести файл','Playback failed'))}
+ }
+ d.onclose=clear;d.showModal();next()
+}
+function addTake(s,kind,name,data){
+ if(!project.shots.includes(s))throw Error(t('План изменён','Shot changed'))
+ const x={kind,name,data,cost:0,note:'',selected:!chosen(s,kind)}
+ const next=[...(s.takes||[]),x]
+ if(!validWork({...project,shots:project.shots.map(a=>a===s?{...s,takes:next}:a)})){
+ download('bin',new Blob([decode(data)]),name);throw Error(t('Лимит дублей 120 МБ. Файл скачан отдельно.','120 MB limit. Saved separately.'))
+ }
+ remember();s.takes=next;persist();refresh()
+}
+async function runStudio(op,s){
+ if(!localToken()||busy)return
+ const j={op},p=project,at=pos
+ let subject=''
+ if(op==='render'){j.clips=clips();j.fps=p.fps;j.ratio=p.ratio}
+ if(op==='script'){j.text=p.script||'';subject='OpenAI · '+t('текст сценария','script text')}
+ if(op==='voice'){j.text=$('#voiceLine').value;j.voice=$('#voiceName').value;subject='fal / ElevenLabs · '+j.voice+' · '+j.text.slice(0,100)}
+ if(op==='video'){
+ Object.assign(j,{model:$('#genModel').value,seconds:+$('#genTime').value,ratio:p.ratio,image:[],video:[],audio:[]})
+ if(s.image)j.image.push(s.image)
+ for(const k of kinds)if(s[k])j[k].push(s[k].data)
+ const links=[]
+ for(const f of shotRefs(s)){const n=j[f.kind].push(f.data);links.push('@'+f.kind[0].toUpperCase()+f.kind.slice(1)+n+' '+f.name+' '+(s.frameNotes?.[f.id]??f.note))}
+ j.prompt=[promptFor(s).replace(' · '+sec(s)+' s',' · '+j.seconds+' s'),...links,s.video?.note,s.audio?.note].filter(Boolean).join('\n')
+ subject='fal / '+j.model+' · '+j.seconds+' s · '+t('текст плана и файлы','shot text and files')+' ('+[j.image.length,j.video.length,j.audio.length].join('/')+')'
+ }
+ const x=chosen(s,'video')
+ if(op==='compare'){
+ const v=$('#take'+(s.takes||[]).indexOf(x))
+ if(!x||!v?.videoWidth)throw Error(t('Выбери дубль и открой кадр','Select a take and load a frame'))
+ v.pause();const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0)
+ j.images=[...shotRefs(s).filter(r=>r.kind==='image').slice(0,4).map(r=>r.data),c.toDataURL('image/jpeg',.9)]
+ j.text=promptFor(s);subject='OpenAI · '+t('описание, референсы и один кадр','description, references and one frame')
+ }
+ if(op!=='render'&&!confirm(t('Платный запрос. Отправить материалы? ','Paid request. Send materials? ')+subject))return
+ j.confirmed=true;busy=true;$('main').inert=$('#head').inert=true
+ $('#taskState').textContent=t('Идёт обработка. Оставь вкладку открытой.','Processing. Keep this tab open.')
+ try{
+ const response=await fetch('/run',{method:'POST',headers:{'Content-Type':'application/json','X-IZT':localToken()},body:JSON.stringify(j)})
+ if(response.ok&&op==='render')return download('mp4',await response.blob())
+ const result=await response.json()
+ if(!response.ok)throw Error(result.error)
+ if(op==='script'){
+ if(p!==project||p.script!==j.text)throw Error(t('Сценарий изменён','Script changed'))
+ setDraft(result);view()
+ }else if(op==='compare'){
+ if(!s.takes.includes(x))throw Error('Take changed')
+ remember();x.note+='\n'+String(result.report);persist();view()
+ }else addTake(s,op==='voice'?'audio':'video',result.request+(op==='voice'?'.mp3':'.mp4'),result.data)
+ }finally{busy=false;$('main').inert=$('#head').inert=false;$('#taskState').textContent='';if(tab>=11)view()}
+}
+function setDraft(d){
+ if(!Array.isArray(d.shots)||!d.shots.length||d.shots.length>1000||!d.shots.every(x=>Number(x.seconds)>0&&Number(x.seconds)<=86400&&['action','camera','dialogue','sound'].every(k=>typeof x[k]==='string'&&x[k].length<=100000)))throw Error(t('Проверь строки и длительность сценария','Check script and durations'))
+ draft=d
+}
+function showFailure(e){notify(String(e.message||e).slice(0,230))}
+
 function validate(p){
  const int=(x,max,min=0)=>Number.isInteger(x)&&x>=min&&x<=max
  const str=x=>typeof x==='string'&&x.length<=100000
  if(!p||p.version!==1||!int(p.fps,120,1)||!int(p.target,86400,1)||!['16:9','9:16','1:1','4:3'].includes(p.ratio)||!str(p.title)||!str(p.style)||!Array.isArray(p.characters)||p.characters.length>200||!p.characters.every(c=>c&&str(c.name)&&str(c.look))||!Array.isArray(p.shots)||!int(p.shots.length,1000,1))return false
- return validMedia(p)&&validProjectRefs(p)&&p.shots.every(s=>s&&int(s.frames,86400*p.fps,1)&&int(s.size,3)&&int(s.move,5)&&int(s.art,4)&&int(s.status,3)&&['scene','action','camera','sound','dialogue','owner'].every(k=>str(s[k]))&&Array.isArray(s.cast)&&s.cast.length<=200&&s.cast.every(i=>int(i,p.characters.length-1))&&typeof s.image==='string'&&(!s.image||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(s.image)))
+ return validWork(p)&&validMedia(p)&&validProjectRefs(p)&&p.shots.every(s=>s&&int(s.frames,86400*p.fps,1)&&int(s.size,3)&&int(s.move,5)&&int(s.art,4)&&int(s.status,3)&&['scene','action','camera','sound','dialogue','owner'].every(k=>str(s[k]))&&Array.isArray(s.cast)&&s.cast.length<=200&&s.cast.every(i=>int(i,p.characters.length-1))&&typeof s.image==='string'&&(!s.image||/^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(s.image)))
 }
 function tc(n,f=project.fps){return [Math.floor(n/(3600*f)),Math.floor(n/(60*f))%60,Math.floor(n/f)%60,n%f].map(v=>String(v).padStart(2,'0')).join(':')}
 const num=i=>String(i+1).padStart(2,'0'),sec=s=>+(s.frames/project.fps).toFixed(3)
@@ -596,10 +745,10 @@ function preview(){
 
 function shell(){
  document.documentElement.lang=en?'en':'ru'
- $('#head').innerHTML='<div class="brand">'+logo+' IZT AI Studio <small>Toolkit 2.1</small></div>'+btn('undo',t('↶ Отменить','↶ Undo'),'','title="Ctrl + Z"')+btn('redo',t('↷ Повторить','↷ Redo'),'','title="Ctrl + Y"')+btn('new',t('Новый проект','New project'))+btn('demo',t('Пример','Demo'))+btn('open',t('Открыть JSON','Open JSON'))+btn('save',t('Сохранить JSON','Save JSON'),'primary')+btn('lang',t('English','Русский'))
+ $('#head').innerHTML='<div class="brand">'+logo+' IZT AI Studio <small>Toolkit 3.0</small></div>'+btn('undo',t('↶ Отменить','↶ Undo'),'','title="Ctrl + Z"')+btn('redo',t('↷ Повторить','↷ Redo'),'','title="Ctrl + Y"')+btn('new',t('Новый проект','New project'))+btn('demo',t('Пример','Demo'))+btn('open',t('Открыть JSON','Open JSON'))+btn('save',t('Сохранить JSON','Save JSON'),'primary')+btn('lang',t('English','Русский'))
  $('#head').innerHTML+='<span id="state" role="status">'+esc($('#note').textContent||'')+'</span>'
  buttons()
- $('#workspaceNav').innerHTML=btn('tab9',t('▤ Мои проекты','▤ My projects'),tab===9?'active':'')+btn('tab8',t('▧ Библиотека референсов','▧ Reference library'),tab===8?'active':'')+btn('tab0',t('▶ Режиссёрская работа','▶ Director workspace'),(tab<8||tab===10)?'active':'')+'<span class="sub">'+t('Материалы хранятся локально','Materials stored locally')+'</span>'
+ $('#workspaceNav').innerHTML=btn('tab9',t('▤ Мои проекты','▤ My projects'),tab===9?'active':'')+btn('tab8',t('▧ Библиотека референсов','▧ Reference library'),tab===8?'active':'')+btn('tab0',t('▶ Режиссёрская работа','▶ Director workspace'),(tab!==8&&tab!==9)?'active':'')+'<span class="sub">'+t('Материалы хранятся локально','Materials stored locally')+'</span>'
  $('#tools').hidden=(tab===8||tab===9)
  $('nav').hidden=(tab===8||tab===9)
  $('#exports').hidden=(tab===8||tab===9)
@@ -608,7 +757,7 @@ function shell(){
  <label>${t('Цель, сек.','Target, s')} <input type="number" min="1" max="86400" id="target" value="${project.target}"></label>
  <select aria-label="${t('Формат','Ratio')}" id="ratio">${['16:9','9:16','1:1','4:3'].map(v=>'<option '+(project.ratio===v?'selected':'')+'>'+v+'</option>').join('')}</select>`
  const labels=navLabels()
- $('nav').innerHTML=[0,1,2,3,10,6,7,4,5].map(i=>btn('tab'+i,labels[i],i===tab?'active':'','aria-pressed="'+(i===tab)+'"')).join('')
+ $('nav').innerHTML=[11,0,1,2,3,10,6,7,4,12,13,5].map(i=>btn('tab'+i,labels[i],i===tab?'active':'','aria-pressed="'+(i===tab)+'"')).join('')
  $('#exports').innerHTML=btn('csv',t('↓ Монтажный лист CSV','↓ Shot list CSV'))+btn('txt',t('↓ Промпты по планам TXT','↓ Shot prompts TXT'))+btn('print',t('Печать','Print'))
  guide()
  $('footer').textContent=t('Проект хранится в этом браузере. Экспортируй JSON для резервной копии. Промпты составляются локально, без генерации видео.','Projects stay in this browser. Export JSON for backups. Prompts are composed locally. No video is generated.')
@@ -619,12 +768,13 @@ function timeline(){
  $('#timeline').innerHTML=`<div class="row"><b class="time">${tc(total)}</b><span class="sub">${total} ${t('кадр.','frames')} · ${project.shots.length} ${t('пл.','shots')}</span><output class="right">${d?(d>0?'+':'')+d+t(' кадр. от цели',' frames vs target'):t('Точно по цели','On target')}</output></div><div class="bar">${project.shots.map((s,i)=>btn('pick'+i,num(i),pos===i?'active':'','style="flex:'+s.frames+'"')).join('')}</div><div class="row"><span class="sub">${ranges()[pos].join(' → ')}</span>${btn('preview',t('▶ Просмотр планов','▶ Play storyboard'),'right compact')+btn('tab4',t('Собрать промпт','Build prompt'),'compact')+btn('add',t('＋ Добавить план','＋ Add shot'),'primary')}</div>`
 }
 function view(){
+ releaseMedia()
  if(mediaURL){URL.revokeObjectURL(mediaURL);mediaURL=null}
  const list=project.shots,cur=list[pos],times=ranges()
  const edit=i=>btn('pick'+i,'#'+num(i)+' · '+esc(list[i].scene),i===pos?'active compact':'compact')
  let html=''
  if(tab===0)html='<div class="cards">'+list.map((s,i)=>btn('pick'+i,frame(s,i)+`<span class="info"><span class="row"><b>${esc(s.scene)} / ${sizes()[s.size]}</b><span class="status">${stages()[s.status]}</span></span><span>${esc(s.action)||'…'}</span><small>${moves()[s.move]} · ${times[i][0]}</small>${kinds.some(k=>s[k])?'<span class="status">'+kinds.filter(k=>s[k]).map(kindName).join(' · ')+'</span>':''}</span>`,'card '+(pos===i?'active':''))).join('')+'</div>'
- if(tab===1)html='<h2>'+t('Паспорта персонажей','Character profiles')+'</h2>'+project.characters.map((c,i)=>'<article>'+field('name',t('Имя','Name'),'',c,i)+field('look',t('Постоянные признаки внешности и костюма','Appearance and costume continuity'),'area',c,i)+btn('drop'+i,t('Удалить персонажа','Delete character'),'danger compact')+'</article>').join('')+btn('cast',t('＋ Персонаж','＋ Character'),'primary')
+ if(tab===1)html='<h2>'+t('Паспорта персонажей','Character profiles')+'</h2>'+project.characters.map((c,i)=>'<article>'+field('name',t('Имя','Name'),'',c,i)+field('look',t('Постоянные признаки внешности и костюма','Appearance and costume continuity'),'area',c,i)+btn('herosave'+i,t('Сохранить в базу героев','Save to character library'),'primary')+btn('drop'+i,t('Удалить персонажа','Delete character'),'danger compact')+'</article>').join('')+btn('cast',t('＋ Персонаж','＋ Character'),'primary')
  if(tab===2)html='<div class="panel"><div class="preview">'+frame(cur,pos)+'</div><h2>'+sizes()[cur.size]+' · '+moves()[cur.move]+'</h2><p>'+esc(cur.camera)+'</p><hr>'+list.map((s,i)=>'<div class="row">'+edit(i)+'<p class="grow">'+sizes()[s.size]+' / '+moves()[s.move]+' '+esc(s.camera)+'</p></div>').join('')+'</div>'
  if(tab===3)html=list.map((s,i)=>'<article><div class="row">'+edit(i)+'<small>'+times[i].join(' → ')+'</small></div><p>'+esc(s.action)+'</p><b>'+t('Реплика','Dialogue')+'</b><p>'+esc(s.dialogue||'—')+'</p><b>'+t('Звук','Sound')+'</b><p>'+esc(s.sound||'—')+'</p></article>').join('')
  if(tab===4)html=promptBox()+list.map((s,i)=>'<article><div class="row">'+edit(i)+btn('copy'+i,t('Копировать','Copy'),'right compact noprint')+'</div><pre>'+esc(promptFor(s))+'</pre></article>').join('')
@@ -633,6 +783,9 @@ function view(){
  if(tab===8)html=libraryPanel()
  if(tab===9)html=shelfPanel()
  if(tab===10)html=framePanel()
+ if(tab===11)html=director()
+ if(tab===12)html=takePanel(cur)
+ if(tab===13)html=cutPanel()
  $('#view').innerHTML=html
  if(mediaURL)$('#view '+kinds[tab-6]).onerror=()=>{if($('#unsupported'))$('#unsupported').hidden=false}
 }
@@ -676,7 +829,7 @@ function persist(){
  function saved(){dirty=false;saveStatus(t('Сохранено в браузере','Saved locally'))}
  if(blocked)return failed()
  try{
- if(!mediaBytes()&&!(project.refs??[]).length){
+ if(!mediaBytes()&&!project.shots.some(s=>s.takes?.length)&&!(project.refs??[]).length){
  const old=localStorage.getItem(key)
  localStorage.setItem(key,JSON.stringify(project))
  if(old==='db')records(store=>store.delete(key)).catch(()=>{})
@@ -723,10 +876,18 @@ async function replaceProject(p){
  project.studioId=id
  }catch{notify(t('Не удалось сохранить текущий проект. Скачай JSON и освободи место в архиве.','Current project could not be archived. Download JSON and free shelf space.'));return}finally{workBusy=false}
  }
- remember();project=p;pos=tab=0;shell();persist()
+ remember();draft=null;project=p;pos=tab=0;shell();persist()
 }
 document.addEventListener('input',e=>{
  const el=e.target,{scope,key:k,cast}=el.dataset
+ if(el.id==='scriptText'){remember(el);project.script=el.value;draft=null;$('#breakdown').innerHTML='';persist();return}
+ if(el.id==='trim'||el.id==='silent'){remember(el);const x=project.shots[pos];if(el.id==='trim')x.start=Math.max(0,+el.value||0);else x.mute=el.checked;persist();return}
+ if(el.dataset.cost!==undefined||el.dataset.review!==undefined){
+ const x=project.shots[pos].takes[+(el.dataset.cost??el.dataset.review)]
+ remember(el)
+ if(el.dataset.cost!==undefined){x.cost=Math.max(0,+el.value||0);$('#costTotal').textContent=project.shots.flatMap(y=>y.takes||[]).reduce((a,y)=>a+y.cost,0).toFixed(2)}
+ else x.note=el.value
+ persist();return}
  if(el.id==='frameQuery'){$('#frameChoices').innerHTML=framePicker(el.value);return}
  if(el.dataset.frameNote!==undefined){const s=project.shots[pos],r=shotRefs(s)[+el.dataset.frameNote];remember(el);s.frameNotes={...s.frameNotes,[r.id]:el.value};persist();return}
  if(el.id==='libSearch'){libraryFilter=el.value;$('#libResults').innerHTML=libraryList();return}
@@ -735,15 +896,22 @@ document.addEventListener('input',e=>{
  remember(el.tagName==='SELECT'?null:el)
  const obj=scope==='project'?project:scope==='shot'?project.shots[pos]:project.characters[+scope]
  obj[k]=el.tagName==='SELECT'?Number(el.value):el.value
- if(tab!==1&&tab<6)view()
+ if(tab!==1&&(tab<6||tab===11||tab===13))view()
  else if(tab===1&&scope!=='shot'&&scope!=='project')inspector()
  }else if(cast!==undefined){remember()
- const s=project.shots[pos];s.cast=el.checked?[...s.cast,+cast]:s.cast.filter(i=>i!==+cast);if(tab!==1&&tab<6)view()
+ const s=project.shots[pos];s.cast=el.checked?[...s.cast,+cast]:s.cast.filter(i=>i!==+cast);if(tab!==1&&(tab<6||tab===11||tab===13))view()
  }else return
  persist()
 })
 document.addEventListener('change',async e=>{
  const el=e.target,id=el.id,v=Number(el.value),s=project.shots[pos]
+ if(id==='takeUpload'){
+ const f=el.files[0];el.value='';if(!f)return
+ const ext=extOf(f.name),kind=kinds.find(k=>Object.hasOwn(types[k],ext))
+ if(!kind||!f.size||f.size>50*1048576)return notify(t('Проверь формат и размер до 50 МБ','Check format and 50 MB limit'))
+ try{const reader=new FileReader()
+ const data=await new Promise((ok,fail)=>{reader.onload=()=>ok(reader.result);reader.onerror=fail;reader.readAsDataURL(f.slice(0,f.size,types[kind][ext]))})
+ addTake(s,kind,f.name,data)}catch(err){showFailure(err)}return}
  if(id==='frameFiles'){const files=[...el.files];el.value='';return uploadFrames(files,s)}
  if(id==='libFile'){const f=el.files[0];el.value='';return importLib(f)}
  if(id==='libCategory'||id==='libWorld'||id==='libShot'){
@@ -773,13 +941,35 @@ document.addEventListener('change',async e=>{
  if(id==='duration'||id==='fps'){
  $('#duration').value=sec(s)
  $('aside small').textContent=s.frames+t(' кадр.',' frames')
- timeline();if(tab!==1&&tab<6)view()
+ timeline();if(tab!==1&&(tab<6||tab===11||tab===13))view()
  }else refresh()
 })
 document.addEventListener('click',async e=>{
  const b=e.target.closest('button[data-do]');if(!b)return
  const [,cmd,idx]=b.dataset.do.match(/^([a-z]+)(\d*)$/),i=+idx,a=project.shots,s=a[pos]
  switch(cmd){
+ case 'parse':try{setDraft({shots:analyze(project.script||''),report:t('Разбор по строкам. Проверь длительности.','Line breakdown. Check durations.')});view()}catch(err){showFailure(err)}return
+ case 'applyscript':case 'replacescript':return applyScript(cmd==='replacescript')
+ case 'herosave':return saveHero(i).catch(showFailure)
+ case 'herouse':{
+ const c=heroes[i];let n=project.characters.findIndex(x=>x.name===c.name&&x.look===c.look)
+ if(n<0&&project.characters.length>=200)return notify('Max 200')
+ remember();if(n<0)n=project.characters.push({...c})-1
+ if(!s.cast.includes(n))s.cast.push(n)
+ notify(t('Герой добавлен в план ','Added to shot ')+num(pos));break}
+ case 'aiscript':case 'makevideo':case 'makevoice':case 'compare':case 'render':
+ return runStudio(({aiscript:'script',makevideo:'video',makevoice:'voice'})[cmd]||cmd,s).catch(showFailure)
+ case 'listen':{
+ const line=$('#voiceLine').value.trim(),v=window.speechSynthesis?.getVoices().find(x=>x.localService&&x.lang.startsWith(en?'en':'ru'))
+ if(!v||!line)return notify(t('Нужны текст и системный голос для языка интерфейса','Text and a local voice for the interface language required'))
+ const speech=new SpeechSynthesisUtterance(line);speech.voice=v;speechSynthesis.cancel();speechSynthesis.speak(speech);return}
+ case 'playcut':try{playEdit()}catch(err){showFailure(err)}return
+ case 'takefile':return $('#takeUpload').click()
+ case 'saveclip':{const x=s.takes[i];return download('bin',new Blob([decode(x.data)],{type:x.data.slice(5,x.data.indexOf(';'))}),x.name)}
+ case 'use':case 'reject':{
+ remember();const x=s.takes[i]
+ if(cmd==='use')s.takes.forEach(y=>{if(y.kind===x.kind)y.selected=false})
+ x.selected=cmd==='use';x.reject=!x.selected;break}
  case 'uploadframes':return $('#frameFiles').click()
  case 'zoommain':case 'zoomref':{
  const d=$('#player');d.onclose=null
@@ -827,14 +1017,14 @@ document.addEventListener('click',async e=>{
  case 'copy':try{await navigator.clipboard.writeText(promptFor(a[i]));notify(t('Скопировано','Copied'))}catch{notify(t('Выдели текст или скачай TXT','Select the text or download TXT'))}return
  case 'pick':if(tab===0&&e.target.closest('.frame')&&!a[i].image&&!a[i].art){pos=i;refresh();return $('#photo').click()}pos=i;refresh();if(innerWidth<=1050)(tab<6?$('aside'):$('#view')).scrollIntoView();return
  case 'prev':case 'next':{const j=pos+(cmd==='prev'?-1:1);if(!a[j])return;remember();[a[pos],a[j]]=[a[j],a[pos]];pos=j;break}
- case 'add':case 'dup':if(a.length>=1000)return notify('Max 1000');if(cmd==='dup'&&mediaBytes()+kinds.reduce((b,k)=>b+(s[k]?.data.length||0)*.75,0)>limit)return notify(t('Недостаточно места для копии с файлами','Media limit exceeded'));remember();a.splice(++pos,0,cmd==='dup'?{...copyShot(s),status:0}:{...shot(),scene:s.scene,frames:project.fps*3});break
+ case 'add':case 'dup':if(a.length>=1000)return notify('Max 1000');if(cmd==='dup'&&mediaBytes()+kinds.reduce((b,k)=>b+(s[k]?.data.length||0)*.75,0)>limit)return notify(t('Недостаточно места для копии с файлами','Media limit exceeded'));remember();a.splice(++pos,0,cmd==='dup'?{...copyShot(s),takes:[],start:0,status:0}:{...shot(),scene:s.scene,frames:project.fps*3});break
  case 'del':if(a.length<=1||!confirm(t('Удалить план?','Delete shot?')))return;remember();a.splice(pos,1);pruneRefs();pos=Math.min(pos,a.length-1);break
  case 'cast':if(project.characters.length>=200)return notify('Max 200');remember();project.characters.push({name:t('Новый герой','New character'),look:''});break
  case 'drop':if(!confirm(t('Удалить из всех планов?','Remove from every shot?')))return;remember();project.characters.splice(i,1);a.forEach(x=>x.cast=x.cast.filter(j=>j!==i).map(j=>j>i?j-1:j));break
  }
  persist();refresh()
 })
-window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}})
+window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}})
 if(typeof ResizeObserver==='function')new ResizeObserver(([entry])=>{
  document.documentElement.style.setProperty('--offset',(entry.target.offsetHeight+12)+'px')
 }).observe($('#head'))
