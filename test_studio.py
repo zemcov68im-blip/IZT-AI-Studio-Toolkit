@@ -19,6 +19,10 @@ with sync_playwright() as pw:
     page.screenshot(type='jpeg',path='room.jpg',quality=90)
     for width,height in [(390,844),(1280,720),(1920,1080)]:
         page.set_viewport_size(dict(width=width,height=height))
+        if width==390:
+            expect(page.locator('.topbar .white svg')).to_be_visible()
+        else:
+            assert page.locator('aside .nav[data-op="tab:video"] span').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         page.screenshot(type='jpeg',path='room'+str(width)+'.jpg',quality=85)
         assert page.evaluate('document.body.scrollWidth <= innerWidth && document.querySelector(".roomSpace").scrollWidth<=document.querySelector(".roomSpace").clientWidth+1')
     page.set_viewport_size(dict(width=1440,height=900))
@@ -158,6 +162,7 @@ with sync_playwright() as pw:
         assert page.evaluate('document.body.scrollWidth <= innerWidth')
     page.set_viewport_size(dict(width=1440,height=900))
     click('select:1')
+    assert page.locator('.statusKeys').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
     click('setState:1')
     assert page.evaluate('s.state===1')
     click('stepField:size:1')

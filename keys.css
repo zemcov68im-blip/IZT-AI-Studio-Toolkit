@@ -5,7 +5,7 @@
  --cast:var(--grain),linear-gradient(160deg,#565653,#3b3d3b 60%,#323433);
  --rim:inset 1px 1.5px 1px #fff9,inset -1px -2px 2px #625e5670,0 2px 0 #706e68,0 3px 3px #070706b8,2px 4px 6px #0005;
  --down:inset 1px 3px 6px #040704cc,inset -1px -1px 1px #e6ffe523,0 1px 1px #ffffff43;
- --ink:#181a17;--lit:#a1ff60;--rail:clamp(222px,16vw,256px);--right:clamp(322px,23vw,398px);
+ --ink:#181a17;--lit:#a1ff60;--rail:clamp(230px,16.75vw,264px);--right:clamp(322px,23vw,398px);
 }
 #app aside{background:var(--cast);padding-inline:13px;border-right:1px solid #090b09;box-shadow:inset -1px 0 0 #fff2;gap:7px;scrollbar-width:thin}
 #app .topbar{background:var(--grain),linear-gradient(#3d403f,#2c2e2e);box-shadow:inset 0 1px 0 #fff2,0 2px 8px #0004}
@@ -23,6 +23,7 @@
 #app aside button.film{margin-top:0;border-radius:15px;flex-shrink:0}
 #app aside button.film strong{color:inherit}
 #app aside .nav{padding-inline:10px;font-size:clamp(13px,.96vw,15px);gap:8px;min-height:clamp(36px,4.35vh,52px);border-radius:26px}
+#app aside .nav[data-op="tab:video"]{font-size:clamp(12.5px,.91vw,14px);gap:6px;padding-inline:9px}
 #app .nav:after,#app .station>i,#app .statusKeys i,#app .profile i{
  content:'';border-radius:50%;width:7px;height:7px;flex:none;margin-left:auto;display:inline-block;background:radial-gradient(circle at 35% 25%,#575b52,#131512 75%);box-shadow:inset 0 1px 2px #0009,0 1px 1px #fff9
 }
@@ -72,7 +73,8 @@
 #app .posHead,.bayHead{justify-content:space-between}
 #app .posHead,#app .posHead label{font-size:12.5px;color:#eaede6;margin:0;font-weight:600;line-height:1.4}
 #app .posHead{margin-bottom:6px}
-#app .statusKeys button{padding:4px 3px;min-height:31px;flex:1;gap:4px;font-size:clamp(11px,.82vw,13px)}
+#app .statusKeys button{padding:4px 2px;min-height:31px;flex:1 0 auto;gap:3px;font-size:clamp(11px,.76vw,12.5px)}
+#app .inspector .statusKeys{gap:4px}
 #app .statusKeys i{margin:0;width:5px;height:5px}
 #app .ruler button{width:26px;height:26px;min-height:26px;padding:3px;flex:none}
 #app .ruler button svg{width:14px}
@@ -90,7 +92,7 @@
 
 
 .videoModels,.meterGrid,.videoWork,.assistantPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
-.videoModels{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 17px}
+.videoModels{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 7px;position:sticky;top:0;z-index:2;background:#101112;padding:9px 0 12px}
 #app .profile{padding:12px clamp(8px,1vw,18px);font-size:clamp(13px,1vw,17px);text-align:left;justify-content:flex-start;gap:10px;white-space:normal}
 .profile small{display:block;font:12px var(--mono);margin-top:5px}
 .bayHead label{flex:1;min-width:0;margin:0}
@@ -162,6 +164,7 @@
  #app .topbar .meterKey,#app .topbar .premiere,#app .topbar .icon,#app .topbar .undoButton,#app .topbar .visit button{padding:4px;min-width:29px;width:29px;height:31px;min-height:31px}
  #app .topbar{gap:5px;padding-inline:7px}#app .topbar .crumb.direct{max-width:none;flex:1}
  #app .topbar .white span,#app .topbar .undoButton span,#app .topbar>svg{display:none}
+ #app .topbar .white svg{display:inline-block;width:16px;height:16px}
  #app .topbar .white{padding:4px;min-width:31px;height:31px}
  #app .receiver .bezel{gap:5px}#app .receiver .bezel .bolt{display:none}#app .bezel b{font-size:10px;letter-spacing:.7px}
  #app .bezel .hard{padding-inline:7px;font-size:11.5px;gap:3px}
