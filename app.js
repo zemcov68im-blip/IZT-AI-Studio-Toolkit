@@ -319,7 +319,9 @@ function addScene(op,i){
  change(()=>{
  if(edit){ep.name=val('episodeName');sc.name=val('sceneName');ep.season=season;return}
  const c=mkScene(val('sceneName'))
- ep.scenes.push(c);scenePick(ep,c)
+ ep.scenes.push(c)
+ if(tab==='director'){state.cursor.splice(3,2,c.id,c.shots[0].id);current();markPlace()}
+ else scenePick(ep,c)
  })
  })
 }

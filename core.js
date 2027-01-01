@@ -33,7 +33,7 @@ function demo(){
  const id=i=>f.assets[i].id
  f.people=[{id:uid(),name:'Мира',look:'Короткие тёмные волосы, веснушки, жёлтый плащ',also:'Миры, Мире',voice:'',refs:[id(1)]},{id:uid(),name:'Искра',look:'Маленький белый лис с янтарными глазами',also:'Лис, Искру',voice:'',refs:[id(2)]}]
  sc.shots=names.map((n,i)=>makeShot({title:['Маяк на скалах','Взгляд Миры','Белый лис','Огонь в руке','Через мост','Северное сияние'][i],image:id(i),frames:[96,72,48,48,96,120][i],state:[2,2,1,1,0,0][i],size:[0,2,1,3,4,0][i],move:[3,1,5,0,5,2][i],action:['Мира стоит на краю утёса. Вдалеке загорается маяк, ветер треплет жёлтый плащ.','Мира замечает вспышку за горизонтом и поворачивается к морю.','Искра бежит сквозь траву по краю скалы.','Мира поднимает фонарь. Пламя дрожит на ветру.','Мира и Искра бегут по подвесному мосту над волнами.','Мира и Искра с балкона маяка смотрят, как небо вспыхивает зелёным.'][i],dialogue:i===1?'Видишь? Он снова зовёт нас.':'',sound:['Прибой, чайки, ветер','Волны затихают','Шорох травы','Звон латунного кольца','Скрип досок, пена','Тишина, далёкий гул моря'][i]}))
- sc.script=sc.shots.map(s=>s.frames/24+' | '+s.action+' | '+s.dialogue).join('\n')
+ sc.script=sc.shots.map(s=>s.frames/24+' | '+s.action+(s.dialogue?' | '+s.dialogue:'')).join('\n')
  return {v:4,studios:[st],cursor:[st.id,f.id,e.id,sc.id,sc.shots[0].id]}
 }
 const shotPeople=(f,s)=>f.people.filter(p=>s.cast.includes(p.id)||[p.name,...split(p.also)].some(n=>mentions(s.action+' '+s.dialogue,n)))
@@ -88,12 +88,16 @@ function checkFilm(f){
  const fail=()=>{throw Error('Повреждён проект или есть ссылка за пределы архива')},seen=new Set()
  const key=x=>{if(!validId(x)||seen.has(x))fail();seen.add(x)}
  const checkName=o=>{key(o.id);if(typeof o.name!=='string')fail()}
- function checkRoute(owner,isShot){
+ function checkRoute(owner,isShot,episode){
  const r=owner.route
  if(r===undefined)return
  const safeStage=n=>Number.isInteger(n)&&n>=0&&n<=5
  const stamp=t=>Number.isSafeInteger(t)&&t>=0&&t<8640000000000000
  if(!r||!safeStage(r.step)||r.step<(isShot?2:1)||!stamp(r.stamp)||typeof r.source!=='string'||typeof r.incoming!=='string'||!Array.isArray(r.log)||r.log.length>30||r.log.some(l=>!l||!safeStage(l.from)||!safeStage(l.to)||!stamp(l.stamp)))fail()
+ if(r.inputs!==undefined){
+ validateIds(r.inputs,files)
+ if(r.inputs.some(id=>{const a=asset(f,id);return a.episode&&a.episode!==episode}))fail()
+ }
  if(!isShot&&r.step===1)parseScript(r.source,f.fps)
  }
  checkName(f)
@@ -108,7 +112,7 @@ function checkFilm(f){
  if(e.place!==undefined&&(!Array.isArray(e.place)||e.place.length!==2||!e.place.every(validId)))fail()
  if(!e.scenes.length||!Number.isInteger(e.season)||e.season<1)fail()
  for(const sc of e.scenes){
- checkName(sc);checkRoute(sc,false)
+ checkName(sc);checkRoute(sc,false,e.id)
  if(sc.writing!==undefined&&!['prompt','script'].includes(sc.writing))fail()
  if(sc.brief!==undefined&&typeof sc.brief!=='string')fail()
  if(sc.tasks&&(!Array.isArray(sc.tasks)||sc.tasks.some(t=>!Number.isInteger(t.plan))))fail()
@@ -122,7 +126,7 @@ function checkFilm(f){
  const owner=asset(f,id)?.episode
  if(owner&&owner!==e.id)fail()
  }
- checkRoute(s,true)
+ checkRoute(s,true,e.id)
  if(s.cuePrompt!==undefined&&typeof s.cuePrompt!=='string')fail()
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)
  if(!Number.isInteger(s.frames)||s.frames<1||s.frames>f.fps*86400||!Number.isFinite(s.start)||s.start<0||!Number.isInteger(s.size)||!sizes[s.size]||!Number.isInteger(s.move)||!moves[s.move]||![0,1,2].includes(s.state))fail()

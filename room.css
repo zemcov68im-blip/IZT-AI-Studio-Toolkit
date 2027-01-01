@@ -49,7 +49,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 .roomPicture img,.roomPicture video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 42%;border-radius:0}
 .roomPicture.noPic{background:radial-gradient(ellipse at top right,#35453a60,transparent 71%),linear-gradient(90deg,#ffffff06 1px,transparent 1px),linear-gradient(#ffffff06 1px,transparent 1px),#151719;background-size:auto,28px 28px,28px 28px,auto}
 .roomPicture .roomOverlay{position:absolute;inset:0;justify-content:space-between;align-items:flex-end;padding:14px;background:linear-gradient(transparent 46%,#000b)}
-.roomOverlay span{padding:5px 7px;color:#fff;background:#07080ac9;font:600 11px var(--mono);border-radius:4px;letter-spacing:1px}
+.roomOverlay>span{padding:5px 7px;color:#fff;background:#07080ac9;font:600 11px var(--mono);border-radius:4px;letter-spacing:1px}
 .roomOverlay b{font-size:14px;font-weight:550;color:#c8ccce}
 .roomPicture .hard{min-height:31px;font-size:12px;gap:6px;padding:6px 10px}.roomPicture button svg{width:14px;height:14px;color:#9fff4d}
 .reportHead{margin:15px 16px 0;justify-content:space-between}.reportHead h2{font-size:clamp(16px,1.3vw,23px)}
@@ -99,7 +99,7 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
  .roomTitle .push{display:none}.roomTitle .scene{flex:1;max-width:none;justify-content:flex-end}
  .monitorFoot{gap:3px}.roomSpace .monitorFoot button{font-size:12px;padding:6px 8px}.monitorFoot button svg{display:none}
  .bezel{gap:7px}.bezel b{letter-spacing:.85px}.bezel .bolt{display:none}.rackTitle small,.rackTitle .hard svg{display:none}.rackTitle{gap:5px}.rackTitle b{font-size:10px}.writerSwitch button{font-size:12px}.roomPicture{height:135px}
- .roomOverlay span{font-size:10px}.roomPicture .roomOverlay{padding:10px}.topbar button.crumb.direct{min-width:0}
+ .roomOverlay>span{font-size:10px}.roomPicture .roomOverlay{padding:10px}.topbar button.crumb.direct{min-width:0}
 }
 @media(prefers-reduced-motion:no-preference){.station.lit>i{animation:markIt .55s 1 ease-out}@keyframes markIt{0%{box-shadow:0 0 15px 3px #93ff42}100%{box-shadow:0 0 6px #93ff42}}}
 
@@ -131,3 +131,20 @@ button:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px sol
 @media(max-width:600px){.calibration .cue{gap:3px}.calibration .cue>span{letter-spacing:.25px}.program .calibration .firstSteps button{padding:4px;min-height:26px}}
 
 .program .calibration{grid-template-rows:47% 1fr}.testPattern{display:grid;grid-template-rows:75% 25%}
+
+.trimDial{display:grid;grid-template-columns:19px minmax(30px,auto) 19px;align-items:center;justify-content:center;gap:3px}
+.trimDial .hard{display:grid;place-items:center;line-height:1;width:19px;min-height:18px;height:18px;font:600 14px/1 var(--mono);padding:0;border-radius:4px;background:linear-gradient(#424648,#222426);color:#e4e6e9;box-shadow:var(--edge)}
+.trimDial .hard:active{transform:translateY(1px);background:#394e2d;color:#a6f773}
+.trimDial output{font-size:11.5px;letter-spacing:0}
+.receiverScroll.delivered .roomPicture{height:clamp(85px,12.5vh,170px)}
+.dispatch{display:flex;align-items:center;gap:6px;padding:8px 14px;min-height:29px;font-size:12px;font-weight:600;background:#1f2c1a;color:#a8f478;border-bottom:1px solid #374139;flex-wrap:wrap}
+.delivered .reportHead{margin-top:10px}.delivered p{margin:5px 16px 10px}.delivered .orderRow{padding-block:8px}
+.overview section{margin:0 0 11px;background:#1a1c1e;border:1px solid #373b3c;padding:15px;border-radius:8px}
+.overview section div,.transferFiles{display:flex;flex-wrap:wrap;gap:9px}
+.overview .hard{white-space:normal;text-align:left}.overview h3{overflow-wrap:anywhere}
+.transferFiles{margin:0 0 16px}.transferFiles div{display:flex;align-items:center;gap:7px;max-width:100%;margin-right:8px}
+.transferFiles button{flex-shrink:0}.transferFiles small{overflow-wrap:anywhere}
+@media(min-width:941px) and (max-height:785px){.receiverScroll.delivered .roomPicture{height:78px}.delivered .dispatch{padding-block:5px}.delivered .reportHead{margin-top:7px}.delivered .orderRow{padding-block:6px}.delivered p{margin-block:4px 7px}}
+@media(max-width:730px){.rackTitle .hard[data-op=overview]{display:none}.rackTitle:has(+.roomScenes){flex-wrap:wrap}}
+@media(max-width:480px){.dispatch{font-size:11px;gap:5px}.roomPicture.noPic .roomOverlay{gap:4px}.roomPicture.noPic b{font-size:12px}.roomPicture.noPic b svg{display:none}.trimDial .hard{height:23px}}
+

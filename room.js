@@ -46,15 +46,26 @@ function passTo(step,restart=false){
  const owner=recipient(),source=draftText().trim(),prev=owner.route
  const stamp=Date.now(),from=restart?0:prev?.step||0
  const log=[...(prev?.log||[]),{from,to:step,stamp}].slice(-30)
- const incoming=receiptText(step,coveredPlans())
- owner.route={step,stamp,source,incoming,log}
+ const plans=coveredPlans(),incoming=receiptText(step,plans)
+ const inputs=step===1?[]:[...new Set(plans.flatMap(x=>[
+ ...listInputs(f,x).map(a=>a.id),
+ ...(step>=3?[activeSource(x),x.overlay,...x.takes.filter(t=>t.use).map(t=>t.asset)]:[])
+ ]).filter(Boolean))]
+ owner.route={step,stamp,source,incoming,log,inputs}
  if(step>=2)prepareTasks(true)
+}
+function showDelivery(){
+ if(typeof matchMedia==='function'&&matchMedia('(max-width: 940px)').matches){
+ $('.receiver')?.scrollIntoView({block:'start'})
+ $('.station.lit')?.scrollIntoView({block:'nearest',inline:'center'})
+ }
 }
 function startRoute(){
  const text=draftText().trim()
  if(!text){$('#roomText').focus();return toast(byShot()?'Напиши промпт для плана':'Напиши хотя бы одну строку сценария',true)}
  if(!byShot())breakdown(text)
  change(()=>passTo(byShot()?2:1,true))
+ showDelivery()
 }
 function commitBreakdown(plans,same,asNew=false){
  change(()=>{
@@ -67,6 +78,7 @@ function commitBreakdown(plans,same,asNew=false){
  if(!same){sc.shots=plans;selectShot(0,false)}
  passTo(2)
  })
+ showDelivery()
 }
 function approveRoute(){
  const step=stageOf()
@@ -79,7 +91,7 @@ function approveRoute(){
  }
  return commitBreakdown(plans,same)
  }
- if(step<5)change(()=>passTo(step+1))
+ if(step<5){change(()=>passTo(step+1));showDelivery()}
  else return playEdit(byShot()?idx():0)
 }
 function showJournal(){
@@ -93,11 +105,14 @@ function showJournal(){
 function seeReceipt(){
  const r=routeOf()
  if(!r)return
- pop('Получено · '+departments[r.step],'<p>'+esc(sceneTitle())+' · '+esc(new Date(r.stamp).toLocaleString('ru-RU'))+'</p><pre class="packet">'+esc(r.incoming)+'</pre>'+b('packet','Скачать задание','export','white'),null,null,true)
+ const ids=new Set(r.inputs||[])
+ const files=showAssets().filter(a=>ids.has(a.id))
+ const refs=files.length?'<p>Исходники на момент передачи · '+files.length+'</p><div class="transferFiles">'+files.map(a=>'<div>'+cardRef(a)+'<small>'+esc(a.name)+'</small></div>').join('')+'</div>':''
+ pop('Получено · '+departments[r.step],'<p>'+esc(sceneTitle())+' · '+esc(new Date(r.stamp).toLocaleString('ru-RU'))+'</p><pre class="packet">'+esc(r.incoming)+'</pre>'+refs+b('packet','Скачать задание','export','white'),null,null,true)
 }
 function seeStation(n){
  const step=stageOf()
- if(n===0){$('#roomText').focus();return}
+ if(n===0){$('#roomText').focus();$('#roomText').scrollIntoView({block:'nearest'});return}
  if(step===n)return seeReceipt()
  const info=[
  '', 'Проверяет длину сцены, разбирает текст по планам. Нажми «Передать режиссёру», чтобы получить разбор сценария.',
@@ -109,6 +124,25 @@ function seeStation(n){
  const page=['','script','board','desk','edit'][n]
  const back=n<step&&(!byShot()||n>=2)&&!needsSend()
  pop(departments[n],'<p>'+info[n]+'</p>'+b('tab:'+page,button,stationIcon[n],'white')+(back?'<p>Можно вернуть задание на доработку. Монтаж и исходники сохранятся.</p>'+b('returnStage:'+n,'Вернуть в работу','undo','hard'):''))
+}
+function episodeOverview(){
+ const items=ep.scenes.map((c,i)=>{
+ const pics=c.shots.filter(activeSource).length,approved=c.shots.filter(x=>x.state===2).length
+ const todo=c.shots.filter(x=>x.dialogue&&!chosen(x,'voice')).length
+ const script=workLabel(c.route,c.route&&c.script.trim()!==c.route.source)
+ const prompts=c.shots.map((x,j)=>x.route?b('inspect:'+i+'-'+j,'План '+pad(j+1)+' · '+workLabel(x.route,promptFor(f,x).trim()!==x.route.source),'pen','hard'):'').join('')
+ return '<section><h3>'+pad(i+1)+'　'+esc(c.name)+' · '+lengthOf(c.shots)+' с</h3>'+
+ '<p>Есть кадр или видео у '+pics+' из '+c.shots.length+'　·　Утверждено '+approved+'　·　Реплик без озвучки '+todo+'</p>'+
+ '<div>'+b('inspect:'+i,'Сценарий · '+script,'page','hard white')+prompts+'</div></section>'
+ }).join('')
+ pop('Обзор серии · '+episodeTitle(ep),'<p>Открой сценарий сцены или отдельное задание по плану. Подсчёт относится только к этой серии.</p><div class="overview">'+items+'</div>',null,null,true)
+}
+function inspectRoute(k){
+ const [i,j]=k.split('-').map(Number),scene=ep.scenes[i],shot=scene.shots[j]
+ modal.close()
+ scene.writing=shot?'prompt':'script'
+ state.cursor.splice(3,2,scene.id,shot?.id||scene.shots[0].id)
+ current();markPlace();persist();draw()
 }
 function roomSteps(){
  const pos=stageOf(),stale=needsSend()
@@ -126,7 +160,7 @@ function summaryFor(c){
  return workLabel(r,(x?promptFor(f,x):c.script).trim()!==r.source)
 }
 function roomScenes(){
- return '<section class="sceneRack metal"><div class="rackTitle"><b>'+ico('films')+'Сцены серии</b><small>'+ep.scenes.length+'　·　'+clockText(totalFrames(ep))+'</small><div class="push"></div>'+b('episodes','Все серии','down','hard')+b('scene','Сцена','plus','hard white')+'</div><div class="roomScenes">'+ep.scenes.map((c,i)=>{
+ return '<section class="sceneRack metal"><div class="rackTitle"><b>'+ico('films')+'Сцены серии</b><small>'+ep.scenes.length+'　·　'+clockText(totalFrames(ep))+'</small><div class="push"></div>'+b('overview','Обзор серии','films','hard')+b('episodes','Все серии','down','hard')+b('scene','Сцена','plus','hard white')+'</div><div class="roomScenes">'+ep.scenes.map((c,i)=>{
  const pic=c.shots.find(x=>x.image)||c.shots.find(activeSource)
  return '<button class="sceneKey '+(c===sc?'chosen':'')+'" data-op="focusScene:'+i+'">'+(pic?art(pic):ico('board',24))+'<div><strong>'+pad(i+1)+'　'+esc(c.name)+'</strong><small>'+lengthOf(c.shots)+' с · '+summaryFor(c)+'</small></div></button>'
  }).join('')+'</div></section>'
@@ -185,6 +219,8 @@ function stageContent(){
  const missing=plans.filter(x=>!activeSource(x)).length
  const status=['Подготовка',plans.length+' пл. · '+lengthOf(plans)+' с','Кадры · '+(plans.length-missing)+' из '+plans.length,'Звуковой лист','Черновой монтаж','Версия для просмотра'][step]
  const head=!step?'Кому передать работу?':departments[step]
+ const from=r?.log.at(-1)?.from??0
+ const sent=step?'<div class="dispatch" role="status">'+ico('check',15)+departments[from]+ico('right',13)+departments[step]+'　·　'+formatTime(r.stamp)+(needsSend()?'　·　Есть правки':'')+'</div>':''
  const line=!step?(byShot()?'Художник получит промпт выбранного плана и его референсы.':'Режиссёр получит сценарий, разобьёт текст на планы и рассчитает хронометраж.'):[
  '','Проверь действие и длительность. Передача художнику применит разбивку к сцене.',
  'К планам подобраны исходники по героям и меткам. Назначь кадры или продолжай с эскизами.',
@@ -194,12 +230,12 @@ function stageContent(){
  ][step]
  const next=!step?b('tab:team','Производство','team','hard white'):needsSend()?b('sendRoom','Передать правки','send','hard lime'):step===5?b('play:all','Смотреть сцену','play','hard lime'):b('nextRoom',step===4?'На просмотр':'Передать '+destinations[step+1],'right','hard lime')
  const tool=!step?b('tab:board','Раскадровка','board','hard'):step===1?b('tab:script','К сценарию','script','hard'):step===2?b('artPlan:'+idx(),'Кадр','image','hard'):step===3?b('tab:desk','Пульт','desk','hard'):b('tab:edit','Монтаж','edit','hard')
- return '<div class="receiverScroll">'+stagePreview(s)+'<div class="reportHead"><h2>'+head+'</h2><strong>'+status+'</strong></div>'+
+ return '<div class="receiverScroll'+(step?' delivered':'')+'">'+stagePreview(s)+sent+'<div class="reportHead"><h2>'+head+'</h2><strong>'+status+'</strong></div>'+
  '<p>'+esc(line)+'</p>'+(step?'<div class="orderList">'+plans.map((x,i)=>orderRow(x,i,step)).join('')+'</div>':'<div class="nextStop">'+ico('send')+'<b>Автор</b>'+ico('right')+'<b>'+departments[byShot()?2:1]+'</b></div>')+'</div>'+
  '<div class="monitorFoot">'+tool+'<div class="push"></div>'+next+'</div>'
 }
 function roomReceiver(){
- return '<section class="metal stationMonitor receiver"><div class="bezel">'+brass()+'<b>02　Производство</b><div class="push"></div>'+(stageOf()?b('inbox','Входящее','receipt','hard'):b('roomHelp','Как устроено','help','hard'))+brass()+'</div><div class="receive" id="received">'+stageContent()+'</div></section>'
+ return '<section class="metal stationMonitor receiver"><div class="bezel">'+brass()+'<b>02　Производство</b><div class="push"></div>'+(stageOf()?b('inbox','Входящее','receipt','hard'):b('overview','Обзор серии','films','hard'))+brass()+'</div><div class="receive" id="received">'+stageContent()+'</div></section>'
 }
 function drawRoom(){
  const markup='<main class="roomSpace"><div class="roomTitle">'+b('episodes',sceneTitle(),'down','hard scene direct')+'<div class="push"></div><small>'+ico('lock',14)+'Внутри студии</small>'+b('journal','Журнал','history','hard')+b('tab:desk','Цвет и звук','desk','white hard')+'</div>'+
@@ -238,6 +274,8 @@ function roomHelp(){
 function roomCommand(op,k){
  const n=Number(k)
  switch(op){
+ case 'overview':return episodeOverview()
+ case 'inspect':return inspectRoute(k)
  case 'roomHelp':return roomHelp()
  case 'focusScene':return loadEpisode(ep,ep.scenes[n])
  case 'expandText':return pop(byShot()?'Промпт плана':'Сценарий сцены',inp('wideText','',draftText(),'','area','rows="18"'),'Применить',()=>{

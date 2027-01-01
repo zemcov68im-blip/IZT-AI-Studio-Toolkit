@@ -80,7 +80,8 @@ function sceneRail(){
 }
 function knob(k){
  const n=gradeValue(s,k)
- return '<label class="dial" style="--spin:'+n*1.35+'deg"><span class="dialScale"><span class="ring"><span class="stem"></span></span><input type="range" id="dial-'+k+'" class="deskRange" data-dial="'+k+'" min="-100" max="100" step="1" value="'+n+'" aria-label="'+adjustKeys[k]+'" title="Потяни вверх или вправо. Двойной щелчок — вернуть 0"></span><strong>'+adjustKeys[k]+'</strong><output>'+(n>0?'+':'')+n+'</output></label>'
+ return '<div class="dial" style="--spin:'+n*1.35+'deg"><span class="dialScale"><span class="ring"><span class="stem"></span></span><input type="range" id="dial-'+k+'" class="deskRange" data-dial="'+k+'" min="-100" max="100" step="1" value="'+n+'" aria-label="'+adjustKeys[k]+'" title="Потяни вверх или вправо. Двойной щелчок — вернуть 0"></span><strong>'+adjustKeys[k]+'</strong>'+
+ '<div class="trimDial">'+b('trimDown:'+k,'−','','hard','Уменьшить · '+adjustKeys[k])+'<output>'+(n>0?'+':'')+n+'</output>'+b('trimUp:'+k,'+','','hard','Увеличить · '+adjustKeys[k])+'</div></div>'
 }
 function channel(k){
  const x=s,on=chosen(x,k),n=getLevel(x,k),off=!!(x.off?.[k]||k==='video'&&x.mute)
@@ -360,6 +361,12 @@ async function deskCommand(op,k){
  levelChange(d);persist();$('.mix').outerHTML=mixer();return
  }
  case 'resetLight':finishProbe();remember();s.adjust={};showRaw=false;$('[data-op=compareRaw]').classList.remove('latched');colorScreen(d);persist();$('.mix').outerHTML=mixer();return
+ case 'trimDown':case 'trimUp':{
+ const el=$('#dial-'+k)
+ const n=clipValue(+el.value+(op==='trimUp'?1:-1),-100,100)
+ if(n!==+el.value){el.value=n;lastInput=null;setDeskInput(el);lastInput=null}
+ return
+ }
  case 'audition':return audition(k)
  case 'levelsHelp':return pop('Проверка звука','<p>Потяни серебристый ползунок или поверни колесо мыши. «Тест» включает тихий пробный шум на пять секунд. Он не попадает в фильм.</p><p>Нажми + для загрузки файла. «Слушать» проиграет выбранный дубль отдельно, динамик отключает канал в плане. Под монитором включается вся сцена.</p>')
  case 'attach':pauseDeck();return attachBox(k)
