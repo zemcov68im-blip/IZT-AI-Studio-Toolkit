@@ -152,7 +152,7 @@ async function openFilm(){
 }
 function selectShot(i,paint=true){
  if(!sc.shots[i])return
- s=sc.shots[i];state.cursor[4]=s.id;ins='shot';if(paint)draw()
+ s=sc.shots[i];state.cursor[4]=s.id;ins='shot';if(paint){draw();persist()}
 }
 function scenePick(e,c){
  state.cursor.splice(2,3,e.id,c.id,c.shots[0].id);current();ins='shot';tab='board';draw()
@@ -174,7 +174,7 @@ function side(){
  const link=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
  return '<aside><button data-op="films" class="brand"><img src="logo.svg" alt=""><b>IZT <em>AI</em> Studio</b></button>'+
  '<button data-op="films" class="film">'+img(f.assets.find(a=>kind(a)==='image'))+'<span><small>'+esc(f.demo?'Пример':st.name)+'</small><strong>'+esc(f.name)+'</strong></span>'+ico('down',15)+'</button>'+
- (f.demo?b('studio','Создать студию','plus','startStudio'):'')+'<div class="legend">Фильм</div>'+['script','board','edit','takes'].map(link).join('')+
+ (f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+'<div class="legend">Фильм</div>'+['script','board','edit','takes'].map(link).join('')+
  '<div class="legend">Материалы</div>'+['people','archive','memory'].map(link).join('')+
  '<div class="push"></div>'+link('team')+b('settings','Настройки','settings','nav')+b('help','Как работать','help','nav')+
  '<div class="account"><div class="avatar">'+esc(st.name.slice(0,1).toUpperCase())+'</div><div><strong>'+esc(st.name)+'</strong><small>'+(token?'На компьютере':'В браузере')+'</small></div>'+ib('films','folder','Мои студии')+'</div></aside>'
@@ -335,6 +335,10 @@ function person(i){
  change(()=>{Object.assign(p,{name:val('pName'),also:val('also'),look:val('look'),voice:val('pVoice'),fish:val('fishVoice'),refs:$$('[name=check]:checked').map(el=>el.value)});if(!f.people.includes(p))f.people.push(p)})
  })
 }
+function readInfo(){
+ if(!val('aname'))throw Error('Введи имя')
+ return {name:val('aname'),role:val('role'),tags:val('tags'),note:val('note'),auto:$('#autoBind').checked}
+}
 function info(a){
  pop('Исходник',player(a)+group(inp('aname','Название',a.name),sel('role','Назначение',a.role,roles))+
  inp('tags','Слова в сценарии через запятую',a.tags,'маяк, башня, маяка')+
@@ -342,8 +346,7 @@ function info(a){
  '<label class="row"><input type="checkbox" id="autoBind" '+(a.auto?'checked':'')+'>Подключать автоматически по названию, меткам и герою</label><div class="actions">'+
  (kind(a)==='image'?b('setframe:'+a.id,'Главный кадр','image'):'')+b('link:'+a.id,references(f,s).includes(a)?'Убрать из плана':'В план','board')+
  b('download:'+a.id,'Скачать','export')+'</div><p>Исходный файл · '+esc(a.filename)+'</p>','Сохранить',()=>{
- if(!val('aname'))throw Error('Введи имя')
- change(()=>Object.assign(a,{name:val('aname'),role:val('role'),tags:val('tags'),note:val('note'),auto:$('#autoBind').checked}))
+ change(()=>Object.assign(a,readInfo()))
  })
 }
 async function rememberFile(file,role,name){
@@ -406,10 +409,23 @@ async function backup(){
 }
 function applyDraft(shots,report=''){
  if(!shots.length||shots.length>500)throw Error('Проверь сценарий')
- const fresh=sc.shots.length===1&&!s.image&&!s.action&&!s.takes.length&&!s.refs.length
- pop('Проверить раскадровку','<p>'+esc(report)+'</p><p>'+shots.length+' пл. · '+secs({frames:shots.reduce((a,x)=>a+x.frames,0)},f)+' с</p>'+shots.map((x,i)=>'<div class="panel"><b>'+pad(i+1)+' · '+secs(x,f)+' с</b><p>'+esc([x.action,x.dialogue,x.camera,x.sound].filter(Boolean).join(' / '))+'</p>'+group(...references(f,x).map(cardRef))+'</div>').join('')+
- (!fresh?'<label class="row"><input id="replace" type="checkbox">Заменить текущие планы и дубли этой сцены</label>':''),fresh?'Создать раскадровку':'Применить',()=>{
- change(()=>{if(fresh||$('#replace')?.checked)sc.shots=[];sc.shots.push(...shots);selectShot(sc.shots.length-shots.length,false);tab='board'})
+ const fresh=sc.shots.length===1&&!s.image&&!s.action&&!s.takes.length&&!s.refs.length&&!s.dialogue&&!s.camera&&!s.sound&&!s.cast.length&&!s.title
+ const defaults=shots.map(x=>{
+ const candidates=references(f,x).filter(a=>kind(a)==='image'&&a.role==='frame')
+ return candidates.length===1?candidates[0].id:''
+ })
+ const matched=defaults.filter(Boolean).length
+ pop('Проверить раскадровку','<p>'+esc(report)+'</p><p>'+shots.length+' пл. · '+secs({frames:shots.reduce((a,x)=>a+x.frames,0)},f)+' с</p>'+shots.map((x,i)=>'<div class="panel"><b>'+pad(i+1)+' · '+secs(x,f)+' с</b><p>'+esc([x.action,x.dialogue,x.camera,x.sound].filter(Boolean).join(' / '))+'</p>'+'<div class="refs">'+references(f,x).map(a=>'<span class="ref" title="'+esc(a.name)+'">'+(kind(a)==='image'?img(a):ico('archive'))+'</span>').join('')+'</div>'+'</div>').join('')+
+ (matched?'<label class="row"><input type="checkbox" checked id="defaultFrames">Назначить кадры при единственном совпадении · '+matched+'</label>':'')+
+ '<label class="row"><input type="checkbox" id="autoTasks" '+(sc.tasks?'':'checked')+'>Подготовить задачи по пяти отделам'+(sc.tasks?' заново со сбросом отметок':'')+'</label>'+
+ (!fresh?'<label class="row"><input id="replace"  type="checkbox">Заменить текущие планы и дубли этой сцены</label>':''),fresh?'Создать раскадровку':'Применить',()=>{
+ change(()=>{
+ if(fresh||$('#replace')?.checked)sc.shots=[]
+ if($('#defaultFrames')?.checked)shots.forEach((x,i)=>x.image=defaults[i])
+ sc.shots.push(...shots);selectShot(sc.shots.length-shots.length,false);tab='board'
+ if($('#autoTasks').checked)prepareTasks()
+ })
+ toast($('#autoTasks').checked?'Задачи готовы в разделе «Производство»':'Планы готовы к работе')
  })
 }
 function promptBox(){
@@ -426,18 +442,19 @@ function reorder(a,z){
  change(()=>{const item=sc.shots.splice(a,1)[0];sc.shots.splice(z,0,item);selectShot(z,false)})
 }
 function toggle(arr,id){if(arr.includes(id))arr.splice(arr.indexOf(id),1);else arr.push(id)}
-function tasks(){
+function prepareTasks(){
  const departments=['Сценарист','Оператор','Художник','Звукорежиссёр','Монтажёр']
  const lines=directorPlan(f,sc).flatMap(({i,inputs,missing})=>{
  const x=sc.shots[i]
  return [x.dialogue||x.action||'Заполни действие',sizes[x.size]+' план · '+moves[x.move]+' '+x.camera,inputs.map(a=>a.name).join(', ')||'Создай кадр',x.sound||'Определи фон',secs(x,f)+' c · '+(missing.join(', ')||'К просмотру')].map((body,n)=>({body,role:departments[n],id:x.id,plan:i+1}))
  })
- change(()=>{sc.tasks=lines;sc.taskSource=taskStamp()})
+ sc.tasks=lines;sc.taskSource=taskStamp()
 }
 function taskStamp(){return JSON.stringify(sc.shots.map(x=>[x.id,promptFor(f,x),x.image,x.takes.map(t=>[t.id,t.use])]))}
+function jobProgress(){return 'Выполнено '+sc.tasks.filter(t=>t.done).length+' из '+sc.tasks.length}
 function jobsPanel(){
  if(!sc.tasks)return ''
- return '<div class="panel"><div class="row"><h3>Задачи по отделам</h3>'+b('tasks','Обновить','redo','right')+'</div><p>Локальный список для команды. Пересборка сбрасывает отметки.</p>'+(sc.taskSource!==taskStamp()?'<p class="problem">Планы изменились. Обнови задания.</p>':'')+sc.tasks.map((t,i)=>'<label class="row job"><input type="checkbox" id="job'+i+'" '+(t.done?'checked':'')+'><span><b>'+esc(pad(t.plan))+' · '+esc(t.role)+'</b> '+esc(t.body)+'</span></label>').join('')+'</div>'
+ return '<div class="panel"><div class="row"><h3>Задачи по отделам</h3>'+b('tasks','Обновить','redo','right')+'</div><div class="progress" id="jobProgress">'+jobProgress()+'</div><p>Локальный список для команды. Пересборка сбрасывает отметки.</p>'+(sc.taskSource!==taskStamp()?'<p class="problem">Планы изменились. Обнови задания.</p>':'')+sc.tasks.map((t,i)=>'<label class="row job"><input type="checkbox" id="job'+i+'" '+(t.done?'checked':'')+'><span><b>'+esc(pad(t.plan))+' · '+esc(t.role)+'</b> '+esc(t.body)+'</span></label>').join('')+'</div>'
 }
 function options(){
  pop('План '+pad(idx()+1),group(b('duplicate','Дублировать','copy'),b('moveL','Сдвинуть','left'),b('moveR','Сдвинуть','right'))+'<p>Перетаскивай планы на доске или шкале. При дублировании сохраняются исходники без платных дублей.</p>'+b('delete','Удалить план','','danger','',sc.shots.length===1))
@@ -484,11 +501,11 @@ async function cmd(op,k,z){
  case 'loadFrame':return uploads('frame')
  case 'frame':case 'filesTake':return chooser(op==='frame')
  case 'clear':return change(()=>s.image='')
- case 'setframe':modal.close();return change(()=>s.image=a.id)
+ case 'setframe':{const edits=modal.open&&$('#aname')?readInfo():{};modal.close();return change(()=>{Object.assign(a,edits);s.image=a.id})}
  case 'info':return info(a)
  case 'link':{
- const has=references(f,s).includes(a)
- modal.close();return change(()=>{s.refs=s.refs.filter(id=>id!==a.id);s.skip=s.skip.filter(id=>id!==a.id);(has?s.skip:s.refs).push(a.id)})}
+ const has=references(f,s).includes(a),edits=modal.open&&$('#aname')?readInfo():{}
+ modal.close();return change(()=>{Object.assign(a,edits);s.refs=s.refs.filter(id=>id!==a.id);s.skip=s.skip.filter(id=>id!==a.id);(has?s.skip:s.refs).push(a.id)})}
  case 'track':return selectTrack(a)
  case 'download':return download(a.filename,await getBlob(f,a))
  case 'use':case 'reject':return change(()=>{if(op==='use')s.takes.forEach(y=>{if(y.track===t.track)y.use=false});t.reject=op==='reject';t.use=!t.reject})
@@ -498,7 +515,7 @@ async function cmd(op,k,z){
  case 'copyPrompt':await navigator.clipboard.writeText(val('request'));$('#msg').textContent='Текст скопирован';return
  case 'text':return download('План-'+pad(idx()+1)+'.txt',new Blob([val('request')],{type:'text/plain'}))
  case 'batch':return download('Задания-'+sc.name+'.txt',new Blob([directorPlan(f,sc).map(x=>pad(x.i+1)+' · '+x.title+'\n'+x.prompt).join('\n\n')],{type:'text/plain'}))
- case 'tasks':modal.close();if(sc.tasks&&!confirm('Пересобрать задания и сбросить отметки?'))return;return tasks()
+ case 'tasks':modal.close();if(sc.tasks&&!confirm('Пересобрать задания и сбросить отметки?'))return;return change(prepareTasks)
  case 'dispatch':return dispatchBox()
  case 'play':return playEdit(k==='all'?0:idx())
  case 'export':return exportBox()
@@ -523,6 +540,7 @@ async function guard(fn){
  finally{busy=false;document.body.classList.remove('waiting')}
 }
 document.addEventListener('click',e=>{
+ if(busy)return
  const target=e.target.closest('[data-op]')
  if(!e.target.closest('aside')&&target?.dataset.op!=='menu')$('aside')?.classList.remove('show')
  if(!target||target.disabled)return
@@ -543,7 +561,7 @@ function control(el){
  if(match){
  const [,key,i]=match
  remember(el)
- if(key==='job')sc.tasks[i].done=el.checked
+ if(key==='job'){sc.tasks[i].done=el.checked;$('#jobProgress').textContent=jobProgress()}
  else s.takes[i][key==='review'?'note':key]=key==='review'?v:Math.min(key==='gain'?2:key==='offset'?86399:1e6,Math.max(key==='offset'?-86399:0,+v||0))
  }else if(['script','style','memory','title','task','action','dialogue','sound','camera','caption','start','mute','grade','fade','size','move','state','seconds'].includes(k)){
  if(k==='seconds'&&!(+v>0&&+v<=3600))return
@@ -569,9 +587,20 @@ document.addEventListener('change',e=>{
  // Only repaint the other pane. Do not remove the control about to receive a click.
  if(el.closest('.inspector')){
  if(el.id==='seconds')el.value=secs(s,f)
- if(tab==='board')$('.cards').outerHTML=board().split('<div class="hint">')[0]
- $('.timeline').outerHTML=strip()
+ if(tab==='board'){
+ const card=$('.shot.selected')
+ if(card){
+ card.querySelector('.describe strong').textContent=nameShot(s)
+ card.querySelector('.duration').textContent=secs(s,f)+' с'
+ card.querySelector('.describe div span').textContent=sizes[s.size]
+ card.querySelector('.badge').innerHTML=tone(s.state)
+ if(s.action)$('.hint')?.remove()
+ }
+ }
+ if(el.id==='seconds'){
+ const left=$('.scroll').scrollLeft;$('.timeline').outerHTML=strip();$('.scroll').scrollLeft=left
  $('.sceneLine').outerHTML=sceneLine()
+ }
  if(tab==='edit')$('.editpreview').innerHTML=visual(s)+b('play','Смотреть отсюда','play','white')
  if($('#auto')){const r=references(f,s);$('#auto .refs').innerHTML=r.slice(0,4).map(cardRef).join('')+ib('ins:refs','plus','Добавить');$('#auto small').textContent=' · '+r.length}
  }else if(el.id.startsWith('cost'))$('.main p b').textContent='$'+sumAll().toFixed(2)

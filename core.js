@@ -12,7 +12,7 @@ function mentions(text,phrase){
 }
 const sizes=['Общий','Средний','Крупный','Деталь','Дальний']
 const moves=['Статика','Наезд','Отъезд','Панорама','Облёт','Сопровождение']
-const roles={frame:'Кадры',character:'Герои',location:'Локации',prop:'Реквизит',motion:'Движение',voice:'Голоса',music:'Музыка',sound:'Шумы',style:'Стиль',model:'3D',other:'Наработки',take:'Дубли'}
+const roles={frame:'Кадры',character:'Герои',location:'Локации',prop:'Реквизит',transport:'Транспорт',motion:'Движение',voice:'Голоса',music:'Музыка',sound:'Шумы',style:'Стиль',model:'3D',other:'Наработки',take:'Дубли'}
 const tracks={video:'Видео',voice:'Речь',sound:'Шумы',music:'Музыка'}
 const types={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',flac:'audio/flac',aac:'audio/aac',webm:'video/webm',mp4:'video/mp4',mov:'video/quicktime',blend:'application/octet-stream',max:'application/octet-stream',fbx:'application/octet-stream',glb:'application/octet-stream',uproject:'application/octet-stream',txt:'text/plain',pdf:'application/pdf'}
 const clean=n=>n.replace(/[^\p{L}\d._ -]/gu,'_').slice(0,100)
