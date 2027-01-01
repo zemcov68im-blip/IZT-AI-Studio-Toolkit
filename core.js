@@ -40,7 +40,7 @@ const shotPeople=(f,s)=>f.people.filter(p=>s.cast.includes(p.id)||[p.name,...spl
 function references(f,s){
  const people=shotPeople(f,s),bound=people.flatMap(p=>p.refs)
  const text=[s.action,s.dialogue,s.camera,s.sound,...people.map(p=>p.name)].join(' ')
- return f.assets.filter(a=>s.refs.includes(a.id)||(!s.skip.includes(a.id)&&a.auto&&a.role!=='take'&&(bound.includes(a.id)||[a.name,...split(a.tags)].some(n=>mentions(text,n)))))
+ return f.assets.filter(a=>s.refs.includes(a.id)||(!s.skip.includes(a.id)&&!a.episode&&a.auto&&a.role!=='take'&&(bound.includes(a.id)||[a.name,...split(a.tags)].some(n=>mentions(text,n)))))
 }
 function parseScript(text,fps){
  const lines=text.split(/\n/).map(trim).filter(Boolean)
@@ -89,16 +89,29 @@ function checkFilm(f){
  const checkName=o=>{key(o.id);if(typeof o.name!=='string')fail()}
  checkName(f)
  if(!Number.isInteger(f.fps)||f.fps<1||f.fps>120||!['16:9','9:16','4:3','1:1'].includes(f.ratio)||!f.episodes.length)fail()
- for(const a of f.assets){checkName(a);if(!Object.values(types).includes(a.mime)||!Object.hasOwn(roles,a.role)||typeof a.filename!=='string')fail()}
+ const episodes=new Set(f.episodes.map(e=>e.id))
+ for(const a of f.assets){if(a.episode!==undefined&&!episodes.has(a.episode))fail();checkName(a);if(!Object.values(types).includes(a.mime)||!Object.hasOwn(roles,a.role)||typeof a.filename!=='string')fail()}
  const files=new Set(f.assets.map(a=>a.id)),cast=new Set(f.people.map(p=>p.id))
  const validateIds=(xs,set)=>{if(!Array.isArray(xs)||xs.some(x=>!set.has(x)))fail()}
- for(const p of f.people){checkName(p);validateIds(p.refs,files)}
+ for(const p of f.people){checkName(p);validateIds(p.refs,files);if(p.refs.some(id=>asset(f,id).episode))fail()}
  for(const e of f.episodes){
- checkName(e);if(!e.scenes.length||!Number.isInteger(e.season)||e.season<1)fail()
+ checkName(e)
+ if(e.place!==undefined&&(!Array.isArray(e.place)||e.place.length!==2||!e.place.every(validId)))fail()
+ if(!e.scenes.length||!Number.isInteger(e.season)||e.season<1)fail()
  for(const sc of e.scenes){
- checkName(sc);if(sc.tasks&&(!Array.isArray(sc.tasks)||sc.tasks.some(t=>!Number.isInteger(t.plan))))fail()
+ checkName(sc)
+ if(sc.brief!==undefined&&typeof sc.brief!=='string')fail()
+ if(sc.tasks&&(!Array.isArray(sc.tasks)||sc.tasks.some(t=>!Number.isInteger(t.plan))))fail()
  if(!sc.shots.length||typeof sc.script!=='string')fail()
  for(const s of sc.shots){
+ for(const [bank,keys] of [['adjust',['light','contrast','saturation']],['levels',Object.keys(tracks)],['off',Object.keys(tracks)]]){
+ const row=s[bank]
+ if(row!==undefined&&(!row||typeof row!=='object'||Array.isArray(row)||Object.entries(row).some(([k,n])=>!keys.includes(k)||(bank==='off'?typeof n!=='boolean':!Number.isFinite(n)||n<(bank==='adjust'?-100:0)||n>100))))fail()
+ }
+ for(const id of [s.image,s.overlay,...s.refs,...s.takes.map(t=>t.asset)]){
+ const owner=asset(f,id)?.episode
+ if(owner&&owner!==e.id)fail()
+ }
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)
  if(!Number.isInteger(s.frames)||s.frames<1||s.frames>f.fps*86400||!Number.isFinite(s.start)||s.start<0||!Number.isInteger(s.size)||!sizes[s.size]||!Number.isInteger(s.move)||!moves[s.move]||![0,1,2].includes(s.state))fail()
  for(const k of ['title','action','camera','sound','dialogue','caption'])if(typeof s[k]!=='string')fail()

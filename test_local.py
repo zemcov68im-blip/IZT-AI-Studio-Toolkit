@@ -27,6 +27,10 @@ with tempfile.TemporaryDirectory() as d:
     add('image','image/webp',img)
     rejects(lambda:add('image','image/webp',b'oops'))
     rejects(lambda:workspace.asset_path('Film02','image'))
+    rejects(lambda:add('wrong','image/webp',b'<html>'))
+    rejects(lambda:add('wrong','audio/wav',b'ID3bad'))
+    rejects(lambda:add('wrong','video/mp4',b'GIF89a'))
+    rejects(lambda:add('wrong','application/javascript',b'bad'))
     data='data:image/webp;base64,'+base64.b64encode(img).decode()
     for model,(url,*limits) in studio.MODELS.items():
         j=dict(op='video',model=model,seconds=5,ratio='16:9',prompt='@Image1',image=[data],audio=[],video=[])
@@ -57,9 +61,12 @@ with tempfile.TemporaryDirectory() as d:
         pcm=struct.unpack('<%dh'%(len(mixed)//2),mixed)
         for freq in [300,600,900]:
             assert abs(sum(v*math.sin(2*math.pi*freq*n/48000) for n,v in enumerate(pcm[9600:24000]))/14400)>120
-        result=workspace.film_render(dict(**args,clips=[dict(src='movie',start=.25,frames=12),dict(src='image',frames=24),dict(src='image',frames=12)]))
+        for bad in [dict(adjust={'light':101}),dict(adjust={'contrast':'10'}),dict(adjust={'saturation':float('nan')}),dict(videoGain=-1)]:
+            rejects(lambda:workspace.film_render(dict(**args,clips=[dict(src='image',frames=3,**bad)])))
+        result=workspace.film_render(dict(**args,clips=[dict(src='movie',start=.25,frames=12,videoGain=0),dict(src='image',frames=24,adjust=dict(light=10,contrast=25,saturation=-40)),dict(src='image',frames=12)]))
         out=Path(d)/'assembly.mp4'
         out.write_bytes(result)
+        assert not any(subprocess.check_output(['ffmpeg','-loglevel','error','-i',str(out),'-f','s16le','-ac','1','-ar','48000','-']))
         streams=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(out)]))['streams']
         vid=next(i for i in streams if i['codec_type']=='video')
         assert int(vid['nb_frames'])==48 and abs(float(vid['duration'])-2)<.01,vid

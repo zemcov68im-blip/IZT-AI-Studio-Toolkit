@@ -41,12 +41,35 @@ def asset_path(film,key,write_ext=None):
             return p
     raise ValueError('Исходник не найден. Проверь папку фильма.')
 
+def validate_header(mime,head):
+    # Reject common file/extension mismatches before they reach a codec.
+    signatures={
+        'image/jpeg':(b'\xff\xd8\xff',),'image/png':(b'\x89PNG\r\n\x1a\n',),
+        'audio/ogg':(b'OggS',),'audio/flac':(b'fLaC',),'video/webm':(b'\x1aE\xdf\xa3',),
+        'application/pdf':(b'%PDF-',)
+    }
+    ok=True
+    if mime in signatures:
+        ok=head.startswith(signatures[mime])
+    if mime in ('image/webp','audio/wav'):
+        ok=head[:4] in (b'RIFF',b'RF64') and head[8:12]==(b'WEBP' if mime=='image/webp' else b'WAVE')
+    if mime in ('video/mp4','video/quicktime','audio/mp4'):
+        ok=head[4:8] in (b'ftyp',b'moov',b'mdat',b'wide',b'free',b'skip')
+    if mime in ('audio/mpeg','audio/aac'):
+        ok=head.startswith(b'ID3') or (len(head)>1 and head[0]==255 and head[1]&224==224)
+    if not ok:
+        raise ValueError('Содержимое файла не соответствует формату')
+
 def upload(film,key,mime,stream,n):
     if not 0<n<=100*1024**2:
         raise ValueError('Лимит файла 100 МБ')
     path=asset_path(film,key,MIMES.get(mime,''))
+    head=stream.read(min(16,n))
+    validate_header(mime,head)
+    n-=len(head)
     try:
         with path.open('xb') as f:
+            f.write(head)
             while n:
                 chunk=stream.read(min(n,1024*1024))
                 if not chunk:
@@ -94,6 +117,18 @@ def film_render(job):
             index=1
             effects={'warm':',colorbalance=rh=0.16:gh=0.03:bh=-0.13','cool':',colorbalance=bs=0.13:rs=-0.12','mono':',hue=s=0'}
             video=f'[0:v]scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,tpad=stop_mode=clone:stop_duration={seconds},fps={fps}'+effects.get(c.get('grade'),'')
+            adjustments=c.get('adjust',{})
+            if not isinstance(adjustments,dict) or any(
+                k not in ('light','contrast','saturation') or type(n) not in (int,float) or not -100<=n<=100
+                for k,n in adjustments.items()
+            ):
+                raise ValueError('Проверь настройки цвета')
+            bright,contrast,saturation=(1+adjustments.get(k,0)/100 for k in ('light','contrast','saturation'))
+            if bright!=1 or contrast!=1:
+                curve=f'clip((val*{bright}-127.5)*{contrast}+127.5,0,255)'
+                video+=f",format=rgb24,lutrgb=r='{curve}':g='{curve}':b='{curve}'"
+            if saturation!=1:
+                video+=f',hue=s={saturation}'
             if c.get('overlay'):
                 arg+=source(c['overlay'])
                 video+=f'[base];[{index}:v]scale={int(w*.22)}:{int(h*.22)}:force_original_aspect_ratio=decrease[sticker];[base][sticker]overlay=W*0.74:H*0.05'
@@ -111,7 +146,13 @@ def film_render(job):
                 n=min(.18,seconds/2)
                 video+=f',fade=t=in:d={n},fade=t=out:st={seconds-n}:d={n}'
             graphs=[video+',format=yuv420p[v]']
-            sounds=['[0:a]'] if has_sound else []
+            sounds=[]
+            volume=c.get('videoGain',1)
+            if type(volume) not in (int,float) or not 0<=volume<=1:
+                raise ValueError('Проверь уровень видео')
+            if has_sound and volume>0:
+                graphs.append(f'[0:a]volume={volume}[original]')
+                sounds.append('[original]')
             for t in c.get('audio',[]):
                 offset=float(t.get('offset',0))
                 gain=float(t['gain'])

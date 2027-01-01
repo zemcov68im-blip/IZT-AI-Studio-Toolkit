@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s))
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const token=$('meta[name=studio-token]')?.content
-let state,st,f,ep,sc,s,db,revision=0,dirty=false,serial=0,writes=Promise.resolve(),pending,toastTimer,tab='board',ins='shot',viewMode='grid',filter='',search='',modalFunc,chooseFiles,busy=false,opening=0,lastInput,cloud={},durations=new Map()
+let state,st,f,ep,sc,s,db,revision=0,dirty=false,serial=0,writes=Promise.resolve(),pending,toastTimer,tab='director',ins='shot',viewMode='grid',filter='',search='',modalFunc,chooseFiles,busy=false,opening=0,lastInput,cloud={},durations=new Map()
 const undo=[],redo=[],media=new Map(),storageLimit=100*1024*1024
 const statuses=['Черновик','В работе','Утверждён']
 const screens={board:'Раскадровка',script:'Сценарий',edit:'Монтаж',archive:'Архив',people:'Персонажи',takes:'Дубли',team:'Производство',memory:'Память фильма'}
@@ -43,6 +43,7 @@ const report=err=>toast(err.message||String(err),true)
 function toast(msg,error=false){let el=$('#toast');el.hidden=false;el.classList.toggle('error',error);el.textContent=msg;clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.hidden=true,error?8200:3200)}
 const modal=$('#modal')
 function pop(title,body,ok='',fn=null,wide=false){
+ pauseDeck()
  modal.className=wide?'wide':''
  modal.innerHTML='<header><h2>'+esc(title)+'</h2>'+ib('close','x','Закрыть')+'</header><div class="inside">'+body+'</div>'+(ok?'<footer>'+b('close','Отмена')+b('submit',ok,'','lime')+'</footer>':'')+'<div role="alert" id="msg"></div>'
  modalFunc=fn
@@ -75,8 +76,9 @@ function record(key,value){
  store.put(value,key)}
  })
 }
-function saved(msg,issue=false){let el=$('#saved');if(el){el.innerHTML=ico(issue?'help':'cloud')+esc(msg);el.classList.toggle('problem',issue)}}
+function saved(msg,issue=false){let el=$('#saved');if(el){el.innerHTML=ico(issue?'help':'lock')+esc(msg);el.classList.toggle('problem',issue)}}
 function persist(){
+ markPlace()
  dirty=true;serial++;clearTimeout(pending);saved('Сохраняю…');pending=setTimeout(()=>flush().catch(report),350)
 }
 async function flush(){
@@ -101,15 +103,15 @@ async function makeBlob(data){
  if(!m||!Object.values(types).includes(m[1]))throw Error('Неподдерживаемый тип файла')
  return new Blob([Uint8Array.from(atob(data.slice(m[0].length)),c=>c.charCodeAt(0))],{type:m[1]})
 }
-async function seed(){
+async function seed(film=state.studios[0].films[0]){
  const pic=new Image();pic.src='demo.webp';await pic.decode()
- let film=state.studios[0].films[0]
- for(let i=0;i<6;i++){
+ for(let i=1;i<6;i++){
  const a=film.assets[i],canvas=document.createElement('canvas');canvas.width=586;canvas.height=438
  canvas.getContext('2d').drawImage(pic,Math.round(i%3*pic.width/3)+2,Math.floor(i/3)*444+2,586,438,0,0,586,438)
  const blob=await new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.952))
  await putBlob(film,a,blob)
  }
+ await seedStudio(film)
 }
 function snapshot(){return {state:jsonCopy(state),tab,ins}}
 function remember(el){
@@ -137,12 +139,14 @@ function keep(a,blob){
  if(media.has(a.id))URL.revokeObjectURL(media.get(a.id))
  media.set(a.id,URL.createObjectURL(blob.slice(0,blob.size,a.mime)))
 }
-async function openFilm(){
- const n=++opening;current()
- for(let u of media.values())URL.revokeObjectURL(u)
- media.clear()
+async function openFilm(sameFilm=false){
+ destroyDeck();showRaw=false
+ const n=++opening;current();scopeTakes(f)
+ const visible=showAssets(),keepAlive=new Set(sameFilm?visible.map(a=>a.id):[])
+ for(const [id,url] of media)if(!keepAlive.has(id)){URL.revokeObjectURL(url);media.delete(id)}
  const film=f
- for(const a of film.assets){
+ for(const a of visible){
+ if(media.has(a.id))continue
  if(n!==opening)return
  if(token){media.set(a.id,'./'+keyFor(film,a));continue}
  const blob=await getBlob(film,a);if(n!==opening)return
@@ -155,10 +159,13 @@ function selectShot(i,paint=true){
  s=sc.shots[i];state.cursor[4]=s.id;ins='shot';if(paint){draw();persist()}
 }
 function scenePick(e,c){
+ if(e!==ep){undo.length=redo.length=0;lastInput=null;search=filter='';showRaw=false}
  state.cursor.splice(2,3,e.id,c.id,c.shots[0].id);current();ins='shot';tab='board';draw()
 }
 async function switchFilm(a,film){
- modal.close();state.cursor=[a.id,film.id,'','',''];tab='board';ins='shot';search=filter=''
+ modal.close();destroyDeck();state.cursor=[a.id,film.id,film.last||'','',''];current()
+ if(ep.place?.length===2){state.cursor.splice(3,2,...ep.place);current()}
+ tab='director';ins='shot';search=filter=''
  undo.length=redo.length=0;lastInput=null;await openFilm();persist()
 }
 function change(fn,paint=true){remember();fn();persist();if(paint)draw()}
@@ -170,26 +177,15 @@ const img=(a,cl='')=>a&&urlOf(a.id)?'<img class="'+cl+'" alt="'+esc(a.name)+'" s
 function art(x){return x.image?img(asset(f,x.image)):chosen(x,'video')?'<video muted preload="metadata" playsinline src="'+urlOf(chosen(x,'video').asset)+'"></video>':ico('image',30)}
 const sumAll=()=>f.episodes.flatMap(e=>e.scenes).flatMap(c=>c.shots).flatMap(x=>x.takes).reduce((a,t)=>a+t.cost,0)
 
-function side(){
- const link=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
- return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=401#face"></use><use class="clapper" href="logo.svg?v=401#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
- '<button data-op="films" class="film">'+img(f.assets.find(a=>kind(a)==='image'))+'<span><small>'+esc(f.demo?'Пример':st.name)+'</small><strong>'+esc(f.name)+'</strong></span>'+ico('down',15)+'</button>'+
- (f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+'<div class="legend">Фильм</div>'+['script','board','edit','takes'].map(link).join('')+
- '<div class="legend">Материалы</div>'+['people','archive','memory'].map(link).join('')+
- '<div class="push"></div>'+link('team')+b('settings','Настройки','settings','nav')+b('help','Как работать','help','nav')+
- '<div class="account"><div class="avatar">'+esc(st.name.slice(0,1).toUpperCase())+'</div><div><strong>'+esc(st.name)+'</strong><small>'+(token?'На компьютере':'В браузере')+'</small></div>'+ib('films','folder','Мои студии')+'</div></aside>'
-}
-function header(){
- return '<header class="topbar">'+ib('menu','menu','Разделы')+b('films',f.name,'','crumb')+ico('right',14)+b('episodes','С'+pad(ep.season)+' · '+ep.name,'down','crumb direct')+
- '<div class="push"></div><small id="saved"></small>'+b('undo','Отменить','undo','undoButton','Отменить действие · Ctrl+Z',!undo.length)+ib('redo','redo','Повторить · Ctrl+Y',!redo.length)+'<div class="line"></div>'+b('export','Экспорт','export','white')+'</header>'
-}
+function side(){return studioMenu()}
+function header(){return studioTop()}
 function heading(){
  return '<div class="heading"><h1>'+screens[tab]+'</h1>'+
  (tab==='board'?'<div class="push"></div>'+group(ib('grid','board','Сетка'),ib('list','list','Список'))+b('play:all','Просмотр','play','white')+b('add','План','plus','lime'):'')+
  (tab==='archive'?b('addFile','Загрузить','upload','white right'):tab==='people'?b('person','Герой','plus','white right'):tab==='takes'?b('takeFile','Добавить дубль','plus','white right'):tab==='edit'?b('play:all','Просмотр','play','lime right'):'')+'</div>'
 }
 function sceneLine(){
- return '<div class="sceneLine">'+b('episodes','Сцена '+pad(ep.scenes.indexOf(sc)+1)+' · '+sc.name,'down','direct scene')+'<span>'+sc.shots.length+' пл. <em>·</em> '+secs({frames:duration()},f)+' с</span><div class="push"></div>'+ib('prevscene','left','Предыдущая сцена',sc===ep.scenes[0])+ib('nextscene','right','Следующая сцена',sc===ep.scenes.at(-1))+ib('scene','plus','Добавить сцену')+'</div>'
+ return '<div class="sceneLine">'+b('episodes',sceneTitle(),'down','direct scene')+'<span>'+sc.shots.length+' пл. <em>·</em> '+secs({frames:duration()},f)+' с</span><div class="push"></div>'+ib('prevscene','left','Предыдущая сцена',sc===ep.scenes[0])+ib('nextscene','right','Следующая сцена',sc===ep.scenes.at(-1))+ib('scene','plus','Добавить сцену')+'</div>'
 }
 function board(){return '<div class="cards '+viewMode+'">'+sc.shots.map((x,i)=>
  '<button draggable="true" data-pos="'+i+'" data-op="select:'+i+'" class="shot '+(s===x?'selected':'')+'">'+
@@ -223,7 +219,7 @@ function refPanel(){
  const refs=references(f,s)
  return '<p>По именам и меткам из текста плана. Нажми на карточку, чтобы задать правила подбора.</p>'+b('addFile','Добавить из файла','upload','white fill')+
  (s.image?'<div class="label">Основной кадр</div>'+group(cardRef(asset(f,s.image)),b('frame','Заменить'),ib('clear','x','Снять кадр')):b('frame','Выбрать кадр','image'))+
- (f.assets.length?f.assets.filter(a=>a.role!=='take').sort((a,b)=>Number(refs.includes(b))-Number(refs.includes(a))).map(a=>'<div class="row item">'+cardRef(a)+'<div class="grow">'+esc(a.name)+'<small>'+(s.refs.includes(a.id)?'Вручную':refs.includes(a)?'Автоматически':roles[a.role])+'</small></div>'+ib('link:'+a.id,refs.includes(a)?'x':'plus',refs.includes(a)?'Отвязать':'Включить в план')+'</div>').join(''):'')
+ (f.assets.length?sharedAssets().sort((a,b)=>Number(refs.includes(b))-Number(refs.includes(a))).map(a=>'<div class="row item">'+cardRef(a)+'<div class="grow">'+esc(a.name)+'<small>'+(s.refs.includes(a.id)?'Вручную':refs.includes(a)?'Автоматически':roles[a.role])+'</small></div>'+ib('link:'+a.id,refs.includes(a)?'x':'plus',refs.includes(a)?'Отвязать':'Включить в план')+'</div>').join(''):'')
 }
 function aiPanel(){
  return '<h3>Задача для ИИ</h3><p>Изменения попадут в план после твоего решения.</p>'+inp('task','Режиссёрская правка',s.task||'','Усиль паузу перед репликой, сохрани характер героя…','area','rows="4"')+b('direct','Предложить правку','star','white fill')+b('tab:team','Подготовить всю сцену','team','fill')+
@@ -231,7 +227,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v4.0.1'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.0.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -246,14 +242,15 @@ function peoplePage(){
 }
 function empty(text,cmd,title){return '<div class="blank"><p>'+esc(text)+'</p>'+b(cmd,title,'plus','white')+'</div>'}
 function gallery(){
- const r=references(f,s),list=f.assets.filter(a=>(!filter||a.role===filter||kind(a)===filter)&&lower([a.name,a.note,a.tags].join(' ')).includes(lower(search)))
- return '<div class="gallery">'+list.map(a=>'<article><button class="art" data-op="info:'+a.id+'">'+(kind(a)==='image'?img(a):ico(kind(a)==='audio'?'sound':kind(a)==='video'?'video':'cube',42))+'</button><div class="item row"><div class="grow"><strong>'+esc(a.name)+'</strong><small>'+roles[a.role]+(a.auto?' · Авто':'')+'</small></div>'+ib('link:'+a.id,r.includes(a)?'check':'plus',r.includes(a)?'Снять с плана':'В план')+'</div></article>').join('')+'</div>'+(!list.length?'<p>Ничего не найдено</p>':'')
+ const r=references(f,s),list=showAssets().filter(a=>(!filter||a.role===filter||kind(a)===filter)&&lower([a.name,a.note,a.tags].join(' ')).includes(lower(search)))
+ return '<div class="gallery">'+list.map(a=>'<article><button class="art" data-op="info:'+a.id+'">'+(kind(a)==='image'?img(a):ico(kind(a)==='audio'?'sound':kind(a)==='video'?'video':'cube',42))+'</button><div class="item row"><div class="grow"><strong>'+esc(a.name)+'</strong><small>'+roles[a.role]+(a.episode?' · Эта серия':'')+(a.auto?' · Авто':'')+'</small></div>'+ib('link:'+a.id,r.includes(a)?'check':'plus',r.includes(a)?'Снять с плана':'В план')+'</div></article>').join('')+'</div>'+(!list.length?'<p>Ничего не найдено</p>':'')
 }
 function archivePage(){
- return '<p>Эти материалы доступны всем сериям «'+esc(f.name)+'». Добавь метки через запятую для автоматической привязки.</p>'+group(inp('search','',search,'Найти в архиве…'),sel('filter','',filter,{'':'Все материалы',image:'Изображения',video:'Видео',audio:'Аудио',...roles}))+'<div id="gallery">'+gallery()+'</div>'
+ return '<p>Исходники общие для всех серий «'+esc(f.name)+'». Дубли видны в своей серии. Для автоподбора укажи метки через запятую.</p>'+group(inp('search','',search,'Найти в архиве…'),sel('filter','',filter,{'':'Все материалы',image:'Изображения',video:'Видео',audio:'Аудио',...roles}))+'<div id="gallery">'+gallery()+'</div>'
 }
+const spend=()=> 'Серия $'+filmShots(ep).flatMap(x=>x.takes).reduce((a,t)=>a+t.cost,0).toFixed(2)+' · Весь фильм $'+sumAll().toFixed(2)
 function takePage(){
- return '<p>План '+pad(idx()+1)+' · Расходы фильма <b>$'+sumAll().toFixed(2)+'</b>. Введи стоимость дублей вручную, включая отклонённые.</p>'+group(b('generate','Генерация','star','white'),b('compare','Сверить кадр','image'),b('filesTake','Из архива','archive'))+
+ return '<p>План '+pad(idx()+1)+' · Расходы · <b>'+spend()+'</b>. Введи стоимость дублей вручную, включая отклонённые.</p>'+group(b('generate','Генерация','star','white'),b('compare','Сверить кадр','image'),b('filesTake','Из архива','archive'))+
  (s.takes.map((t,i)=>{
  const a=asset(f,t.asset)
  return '<article class="panel"><div class="row"><strong class="grow">'+tracks[t.track]+' · '+esc(a.name)+'</strong><span class="badge">'+(t.use?'<i class="dot d2"></i>В монтаже':t.reject?'Отклонён':'Дубль')+'</span></div>'+player(a,'take'+i)+'<div class="actions">'+b('use:'+i,'В монтаж','check',t.use?'lime':'white')+b('reject:'+i,'Отклонить')+ib('info:'+a.id,'archive','Открыть исходник')+ib('download:'+a.id,'export','Скачать')+'</div>'+group(inp('cost'+i,'Цена, $',t.cost,'','number','min="0" step="0.01"'),inp('review'+i,'Заметка',t.note,'Замечания'))+(t.report?'<p>'+esc(t.report)+'</p>':'')+'</article>'
@@ -268,10 +265,11 @@ function memoryPage(){
 }
 function teamPage(){
  const plans=directorPlan(f,sc)
- return '<div class="panel"><h2>Подготовка сцены</h2><p>Студия подбирает исходники, собирает задания и отмечает пропуски по каждому плану. Эта проверка работает без сети.</p>'+group(b('batch','Задания для всех планов','export','white'),b('dispatch','Раздать задачи','team','lime')+b('stage','3D-сцена','cube'))+'</div>'+
+ return '<div class="panel"><h2>Подготовка сцены</h2>'+(sc.brief?'<p><b>Задача режиссёра</b><br>'+esc(sc.brief)+'</p>':'')+group(b('brief',sc.brief?'Править задачу':'Дать задачу','pen','white'),b('directScene','Обсудить с ИИ','star','', '',!token))+'<p>Студия подбирает исходники, собирает задания и отмечает пропуски по каждому плану. Эта проверка работает без сети.</p>'+group(b('batch','Задания для всех планов','export','white'),b('dispatch','Раздать задачи','team','lime')+b('stage','3D-сцена','cube'))+'</div>'+
  jobsPanel()+plans.map(({i,title,inputs,people,missing})=>'<div class="panel"><h3>'+pad(i+1)+'　'+esc(title)+'</h3><p>Постановка · '+esc(sizes[sc.shots[i].size])+' · '+secs(sc.shots[i],f)+' с<br>В кадре · '+esc(people.map(p=>p.name).join(', ')||'—')+'</p><div class="refs">'+inputs.map(cardRef).join('')+'</div><p>'+esc(missing.join(' · ')||'Кадр и дорожки подготовлены')+'</p>'+b('go:'+i,'К плану','right')+'</div>').join('')
 }
 function draw(){
+ destroyDeck();if(tab==='director')return drawDesk()
  const main=$('.main'),pos=main?.dataset.tab===tab?main.scrollTop:0,scroll=$('.scroll')?.scrollLeft||0
  const content=({board,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<div class="layout"><div class="desk"><main class="main" data-tab="'+tab+'">'+heading()+sceneLine()+content+'</main>'+strip()+'</div>'+inspector()+'</div></div>'
@@ -279,16 +277,8 @@ function draw(){
  saved(dirty?'Сохраняю…':token?'На диске':'В браузере')
 }
 
-function films(){
- pop('Мои студии',group(b('studio','Создать студию','plus','white'),b('newfilm','Новый фильм','video'),b('import','Открыть копию','upload'))+
- state.studios.map((a,i)=>'<h3 class="sectionName">'+esc(a.name)+'</h3>'+a.films.map((p,j)=>'<div class="row">'+b('film:'+i+':'+j,p.name+(p.demo?' · Пример':'')+'　·　Серий '+p.episodes.length,p===f?'check':'video','rowBtn')+ib('newfilm:'+i,'plus','Новый фильм в этой студии')+'</div>').join('')).join('')+
- '<p>У каждого фильма свой архив. Чтобы перенести проект из 3.0, выбери его JSON. Библиотека 3.0 импортируется отдельно в текущий фильм.</p><a href="classic.html" target="_blank" rel="noopener">Открыть прежнюю студию 3.0 ↗</a>',null,null,true)
-}
-function episodes(){
- pop('Сезоны и серии',group(b('episode','Серия','plus','white'),b('scene','Сцена','plus'),b('sceneEdit','Переименовать','settings'))+
- epList(),null,null,true)
-}
-function epList(){return f.episodes.map((e,i)=>'<h3 class="sectionName">Сезон '+e.season+' · '+esc(e.name)+'</h3>'+e.scenes.map((c,j)=>b('scenePick:'+i+':'+j,pad(j+1)+'　'+c.name+'　·　'+c.shots.length+' пл.',c===sc?'check':'board','rowBtn')).join('')).join('')}
+function films(){return filmLobby()}
+function episodes(){return episodesHub()}
 function settings(){
  pop('Моя студия',inp('sName','Студия',st.name)+inp('fName','Мультфильм',f.name)+group(sel('ratio','Формат',f.ratio,{'16:9':'16:9','9:16':'9:16','4:3':'4:3','1:1':'1:1'}),inp('fps','Кадров в секунду',f.fps,'','number','min="1" max="120"'))+
  '<p>'+(token?'Файлы на этом компьютере · '+esc(cloud.folder)+'<br>'+Object.entries(cloud.tools||{}).map(([k,v])=>esc(k)+' '+(v?'✓':'—')).join('　'):'Данные хранятся в этом браузере. До очистки данных сайта сохрани копию каждого фильма.')+'</p>'+access()+
@@ -319,18 +309,21 @@ function addScene(op,i){
  inp('sceneName','Название сцены',edit?sc.name:makeEp?'Начало':'Сцена '+(ep.scenes.length+1)),edit?'Сохранить':'Создать',()=>{
  const season=makeEp||edit?+val('season'):1
  if(!Number.isInteger(season)||season<1||!val('sceneName')||((makeEp||edit)&&!val('episodeName')))throw Error('Проверь названия и сезон')
+ if(makeEp){
+ const e=mkEpisode(val('episodeName'),season);e.scenes[0].name=val('sceneName')
+ f.episodes.push(e);return loadEpisode(e)
+ }
  change(()=>{
  if(edit){ep.name=val('episodeName');sc.name=val('sceneName');ep.season=season;return}
- const e=makeEp?mkEpisode(val('episodeName'),season):ep,c=mkScene(val('sceneName'))
- if(makeEp){e.scenes=[];f.episodes.push(e)}
- e.scenes.push(c);scenePick(e,c)
+ const c=mkScene(val('sceneName'))
+ ep.scenes.push(c);scenePick(ep,c)
  })
  })
 }
 function refCheck(list,ids){return '<div class="checks">'+list.map(a=>'<label class="row"><input type="checkbox" name="check" value="'+a.id+'" '+(ids.includes(a.id)?'checked':'')+'>'+ (kind(a)==='image'?img(a):ico('archive'))+esc(a.name)+'</label>').join('')+'</div>'}
 function person(i){
  const p=f.people[i]||{id:uid(),refs:[]}
- pop('Паспорт героя',inp('pName','Имя',p.name,'Имя персонажа')+inp('also','Другие имена и формы через запятую',p.also,'Псевдоним, сокращение')+inp('look','Внешность и характер',p.look,'Что всегда сохранять в кадре?','area')+inp('pVoice','Голос ElevenLabs · ID',p.voice,'Необязательно')+inp('fishVoice','Голос Fish Audio · ID',p.fish,'Необязательно')+'<h3>Привязать исходники</h3>'+refCheck(f.assets.filter(a=>a.role!=='take'),p.refs)+'<p>В сцену автоматически попадут только исходники с включённым автоподбором.</p>','Сохранить',()=>{
+ pop('Паспорт героя',inp('pName','Имя',p.name,'Имя персонажа')+inp('also','Другие имена и формы через запятую',p.also,'Псевдоним, сокращение')+inp('look','Внешность и характер',p.look,'Что всегда сохранять в кадре?','area')+inp('pVoice','Голос ElevenLabs · ID',p.voice,'Необязательно')+inp('fishVoice','Голос Fish Audio · ID',p.fish,'Необязательно')+'<h3>Привязать исходники</h3>'+refCheck(sharedAssets(),p.refs)+'<p>В сцену автоматически попадут только исходники с включённым автоподбором.</p>','Сохранить',()=>{
  if(!val('pName'))throw Error('Введи имя')
  change(()=>{Object.assign(p,{name:val('pName'),also:val('also'),look:val('look'),voice:val('pVoice'),fish:val('fishVoice'),refs:$$('[name=check]:checked').map(el=>el.value)});if(!f.people.includes(p))f.people.push(p)})
  })
@@ -345,7 +338,7 @@ function info(a){
  inp('note','Как использовать',a.note,'Например, сохранить только цвет костюма','area')+
  '<label class="row"><input type="checkbox" id="autoBind" '+(a.auto?'checked':'')+'>Подключать автоматически по названию, меткам и герою</label><div class="actions">'+
  (kind(a)==='image'?b('setframe:'+a.id,'Главный кадр','image'):'')+b('link:'+a.id,references(f,s).includes(a)?'Убрать из плана':'В план','board')+
- b('download:'+a.id,'Скачать','export')+'</div><p>Исходный файл · '+esc(a.filename)+'</p>','Сохранить',()=>{
+ (a.episode?b('sourceShare:'+a.id,'Сделать общим для фильма','archive'):kind(a)==='image'?b('setCover:'+a.id,'Обложка фильма','films'):'')+b('download:'+a.id,'Скачать','export')+'</div><p>Исходный файл · '+esc(a.filename)+'</p>','Сохранить',()=>{
  change(()=>Object.assign(a,readInfo()))
  })
 }
@@ -353,33 +346,35 @@ async function rememberFile(file,role,name){
  const ext=file.name.split('.').at(-1).toLowerCase(),mime=Object.hasOwn(types,ext)&&types[ext]
  if(!mime||!file.size||file.size>storageLimit)throw Error('Проверь формат и размер файла. Лимит — 100 МБ на файл.')
  const a={id:uid(),filename:file.name,mime,name:name||file.name.replace(/\.[^.]+$/,''),role:role||({image:'frame',video:'motion',audio:'sound',application:'model'})[mime.split('/')[0]]||'other',tags:'',note:'',auto:role!=='take'}
+ if(role==='take'){a.episode=ep.id;a.auto=false}
  const blob=file.slice(0,file.size,mime)
  await putBlob(f,a,blob);if(token)media.set(a.id,'./'+keyFor(f,a));else keep(a,blob);return a
 }
 const allowed=Object.keys(types).map(x=>'.'+x).join(',')
-function uploads(mode){
- pick(mode==='frame'?'.png,.jpg,.jpeg,.webp':mode==='take'?'video/*,audio/*':allowed,mode==='archive',async files=>{
+function uploads(mode,preferred){
+ pick(mode==='frame'?'.png,.jpg,.jpeg,.webp':mode==='take'?(preferred?(preferred==='video'?'video/*':'audio/*'):'video/*,audio/*'):allowed,mode==='archive',async files=>{
  const additions=[]
  for(const file of files){
  const a=await rememberFile(file,mode==='take'?'take':null)
  if(mode==='frame'&&kind(a)!=='image'||mode==='take'&&!['video','audio'].includes(kind(a)))throw Error('Этот формат не подходит')
+ if(preferred&&kind(a)!==(preferred==='video'?'video':'audio'))throw Error('Выбери '+(preferred==='video'?'видео':'аудио'))
  additions.push(a)
  }
  change(()=>{f.assets.push(...additions);if(mode==='frame')s.image=additions[0].id})
  modal.close()
- if(mode==='take')selectTrack(additions[0])
+ if(mode==='take')selectTrack(additions[0],preferred)
  else if(mode==='archive'&&additions.length===1)info(additions[0])
  else toast('Добавлено файлов · '+additions.length)
  })
 }
-function selectTrack(a){
+function selectTrack(a,preferred){
  const video=kind(a)==='video'
- pop('Новый дубль',player(a)+sel('track','Дорожка',video?'video':a.role==='music'?'music':a.role==='sound'?'sound':'voice',video?{video:'Видео'}:{voice:'Речь',sound:'Шумы',music:'Музыка'})+inp('price','Стоимость, USD',0,'','number','step=".01" min="0"'),'Добавить к плану',()=>{
- change(()=>{const t=addTake(s,a,val('track'));t.cost=Math.max(0,+val('price')||0);tab='takes'})
+ pop('Новый дубль',player(a)+sel('track','Дорожка',video?'video':preferred||(a.role==='music'?'music':a.role==='sound'?'sound':'voice'),video?{video:'Видео'}:{voice:'Речь',sound:'Шумы',music:'Музыка'})+inp('price','Стоимость, USD',0,'','number','step=".01" min="0"'),'Добавить к плану',()=>{
+ change(()=>{const t=addTake(s,a,val('track'));t.cost=Math.max(0,+val('price')||0);tab=preferred?'director':'takes'})
  })
 }
 function chooser(frame){
- const list=f.assets.filter(a=>frame?kind(a)==='image':['video','audio'].includes(kind(a)))
+ const list=showAssets().filter(a=>frame?kind(a)==='image':['video','audio'].includes(kind(a)))
  pop(frame?'Основной кадр':'Дубль из архива',b(frame?'loadFrame':'takeFile','Загрузить с диска','upload','white')+'<div class="gallery">'+list.map(a=>'<button class="choice" data-op="'+(frame?'setframe:':'track:')+a.id+'">'+(frame?img(a):ico(kind(a)==='video'?'video':'sound'))+'<span>'+esc(a.name)+'</span></button>').join('')+'</div>',null,null,true)
 }
 function importBox(){
@@ -396,7 +391,7 @@ function importBox(){
  let film,filesMap
  if(src.format==='izt-film-4'){film=checkFilm(src.film);filesMap=new Map(Object.entries(src.files))}
  else{const tmp=convertOld(src);film=tmp.f;filesMap=tmp.files}
- film.id=uid();delete film.demo
+ film.id=uid();delete film.demo;delete film.sample
  if(st.films.some(p=>p.name===film.name))film.name+=' · Копия'
  for(const a of film.assets){const blob=await makeBlob(filesMap.get(a.id));if(blob.type!==a.mime||blob.size>storageLimit)throw Error('Проверь файл '+a.filename);await putBlob(film,a,blob)}
  st.films.push(film);await switchFilm(st,film);toast('Фильм открыт · '+film.name)
@@ -433,7 +428,7 @@ function promptBox(){
 }
 function help(){
  pop('Начни с одной сцены','<p>Сейчас открыт фильм «'+esc(f.name)+'» в студии «'+esc(st.name)+'».</p>'+
- [['films','1. Мои студии','Создай студию, фильм или открой копию 3.0.'],['tab:script','2. Сценарий','Введи действия. Проверь предложенные планы.'],['tab:archive','3. Архив','Загрузи исходники и укажи метки.'],['tab:board','4. Раскадровка','Выбери план, назначь кадр, измени параметры.'],['tab:takes','5. Дубли','Добавь видео и звук. Выбери версии для монтажа.'],['tab:edit','6. Монтаж','Отрегулируй длительность и громкость, посмотри результат.']].map(([k,title,d])=>b(k,title,'right','rowBtn')+'<p>'+d+'</p>').join('')+'<p>Ctrl+Z отменяет последнее действие. Сделай резервную копию фильма через «Экспорт».</p>')
+ [['films','1. Мои студии','Создай студию, фильм или открой копию 3.0.'],['tab:script','2. Сценарий','Введи действия. Проверь предложенные планы.'],['tab:archive','3. Архив','Загрузи исходники и укажи метки.'],['tab:board','4. Раскадровка','Выбери план, назначь кадр, измени параметры.'],['tab:takes','5. Дубли','Добавь видео и звук. Выбери версии для монтажа.'],['tab:director','6. Режиссёрская','Выбери план на плёнке. Вращай ручку вверх или вправо, двойной щелчок вернёт ноль. Кнопка + под каналом добавляет дорожку. Пробел — пуск и пауза. Стрелки — по кадру.'],['tab:edit','7. Монтаж','Задай точку входа, титр и длительность.'],['episodes','8. Серии','Здесь можно создать серию и открыть любую сцену. Кнопка «Смотреть серию» проигрывает все её сцены.']].map(([k,title,d])=>b(k,title,'right','rowBtn')+'<p>'+d+'</p>').join('')+'<p>Ctrl+Z отменяет последнее действие. Сделай резервную копию фильма через «Экспорт».</p>')
 }
 
 function goPage(k){tab=k;modal.close();draw()}
@@ -442,19 +437,24 @@ function reorder(a,z){
  change(()=>{const item=sc.shots.splice(a,1)[0];sc.shots.splice(z,0,item);selectShot(z,false)})
 }
 function toggle(arr,id){if(arr.includes(id))arr.splice(arr.indexOf(id),1);else arr.push(id)}
-function prepareTasks(){
+function prepareTasks(keep=false){
+ const previous=keep?sc.tasks||[]:[]
  const departments=['Сценарист','Оператор','Художник','Звукорежиссёр','Монтажёр']
  const lines=directorPlan(f,sc).flatMap(({i,inputs,missing})=>{
  const x=sc.shots[i]
  return [x.dialogue||x.action||'Заполни действие',sizes[x.size]+' план · '+moves[x.move]+' '+x.camera,inputs.map(a=>a.name).join(', ')||'Создай кадр',x.sound||'Определи фон',secs(x,f)+' c · '+(missing.join(', ')||'К просмотру')].map((body,n)=>({body,role:departments[n],id:x.id,plan:i+1}))
  })
+ for(const task of lines){
+ task.body=(sc.brief?sc.brief+' · ':'')+task.body
+ task.done=previous.some(o=>o.done&&o.id===task.id&&o.role===task.role&&o.body===task.body)
+ }
  sc.tasks=lines;sc.taskSource=taskStamp()
 }
-function taskStamp(){return JSON.stringify(sc.shots.map(x=>[x.id,promptFor(f,x),x.image,x.takes.map(t=>[t.id,t.use])]))}
+function taskStamp(){return (sc.brief||'')+JSON.stringify(sc.shots.map(x=>[x.id,promptFor(f,x),x.image,x.takes.map(t=>[t.id,t.use])]))}
 function jobProgress(){return 'Выполнено '+sc.tasks.filter(t=>t.done).length+' из '+sc.tasks.length}
 function jobsPanel(){
  if(!sc.tasks)return ''
- return '<div class="panel"><div class="row"><h3>Задачи по отделам</h3>'+b('tasks','Обновить','redo','right')+'</div><div class="progress" id="jobProgress">'+jobProgress()+'</div><p>Локальный список для команды. Пересборка сбрасывает отметки.</p>'+(sc.taskSource!==taskStamp()?'<p class="problem">Планы изменились. Обнови задания.</p>':'')+sc.tasks.map((t,i)=>'<label class="row job"><input type="checkbox" id="job'+i+'" '+(t.done?'checked':'')+'><span><b>'+esc(pad(t.plan))+' · '+esc(t.role)+'</b> '+esc(t.body)+'</span></label>').join('')+'</div>'
+ return '<div class="panel"><div class="row"><h3>Задачи по отделам</h3>'+b('tasks','Обновить','redo','right')+'</div><div class="progress" id="jobProgress">'+jobProgress()+'</div><p>Локальный список для команды. У неизменённых задач отметки сохраняются.</p>'+(sc.taskSource!==taskStamp()?'<p class="problem">Планы изменились. Обнови задания.</p>':'')+sc.tasks.map((t,i)=>'<label class="row job"><input type="checkbox" id="job'+i+'" '+(t.done?'checked':'')+'><span><b>'+esc(pad(t.plan))+' · '+esc(t.role)+'</b> '+esc(t.body)+'</span></label>').join('')+'</div>'
 }
 function options(){
  pop('План '+pad(idx()+1),group(b('duplicate','Дублировать','copy'),b('moveL','Сдвинуть','left'),b('moveR','Сдвинуть','right'))+'<p>Перетаскивай планы на доске или шкале. При дублировании сохраняются исходники без платных дублей.</p>'+b('delete','Удалить план','','danger','',sc.shots.length===1))
@@ -471,7 +471,7 @@ async function cmd(op,k,z){
  case 'studio':case 'newfilm':case 'episode':case 'scene':case 'sceneEdit':return addScene(op,i)
  case 'episodes':return episodes()
  case 'film':{const st2=state.studios[i];return switchFilm(st2,st2.films[+z])}
- case 'scenePick':modal.close();scenePick(f.episodes[i],f.episodes[i].scenes[+z]);persist();return
+ case 'scenePick':modal.close();return loadEpisode(f.episodes[i],f.episodes[i].scenes[+z])
  case 'prevscene':case 'nextscene':scenePick(ep,ep.scenes[ep.scenes.indexOf(sc)+(op==='nextscene'?1:-1)]);persist();return
  case 'tab':return goPage(k)
  case 'go':tab='board';return selectShot(i)
@@ -514,8 +514,8 @@ async function cmd(op,k,z){
  case 'prompt':return promptBox()
  case 'copyPrompt':await navigator.clipboard.writeText(val('request'));$('#msg').textContent='Текст скопирован';return
  case 'text':return download('План-'+pad(idx()+1)+'.txt',new Blob([val('request')],{type:'text/plain'}))
- case 'batch':return download('Задания-'+sc.name+'.txt',new Blob([directorPlan(f,sc).map(x=>pad(x.i+1)+' · '+x.title+'\n'+x.prompt).join('\n\n')],{type:'text/plain'}))
- case 'tasks':modal.close();if(sc.tasks&&!confirm('Пересобрать задания и сбросить отметки?'))return;return change(prepareTasks)
+ case 'batch':return download('Задания-'+sc.name+'.txt',new Blob([(sc.brief?sc.brief+'\n\n':'')+directorPlan(f,sc).map(x=>pad(x.i+1)+' · '+x.title+'\n'+x.prompt).join('\n\n')],{type:'text/plain'}))
+ case 'tasks':modal.close();return change(()=>prepareTasks(true))
  case 'dispatch':return dispatchBox()
  case 'play':return playEdit(k==='all'?0:idx())
  case 'export':return exportBox()
@@ -525,6 +525,9 @@ async function cmd(op,k,z){
  case 'stage':return stageBox()
  case 'cut':return cutShot()
  case 'overlay':return overlayBox()
+ case 'mixTake':return selectTrack(asset(f,z),k)
+ case 'setCover':modal.close();return change(()=>f.cover=a.id)
+ default:return deskCommand(op,k)
  }
 }
 async function guard(fn){
@@ -551,7 +554,7 @@ document.addEventListener('click',e=>{
 $('#files').onchange=e=>{const files=Array.from(e.target.files);if(files.length)guard(()=>chooseFiles(files))}
 document.addEventListener('focusout',()=>{lastInput=null})
 function control(el){
- if(busy||modal.open)return
+ if(busy||modal.open||setDeskInput(el))return
  const k=el.id,v=el.value
  if(k==='filter'||k==='search'){
  if(k==='filter')filter=v;else search=v
@@ -575,6 +578,7 @@ function control(el){
 document.addEventListener('input',e=>control(e.target))
 document.addEventListener('change',e=>{
  const el=e.target
+ if(el.dataset.fader||el.dataset.dial){lastInput=null;return}
  if(el.id==='generator')return genFields()
  if(el.id==='model'){
  const [lo,hi]=cuts[el.value],dur=$('#secondsGen')
@@ -603,7 +607,7 @@ document.addEventListener('change',e=>{
  }
  if(tab==='edit')$('.editpreview').innerHTML=visual(s)+b('play','Смотреть отсюда','play','white')
  if($('#auto')){const r=references(f,s);$('#auto .refs').innerHTML=r.slice(0,4).map(cardRef).join('')+ib('ins:refs','plus','Добавить');$('#auto small').textContent=' · '+r.length}
- }else if(el.id.startsWith('cost'))$('.main p b').textContent='$'+sumAll().toFixed(2)
+ }else if(el.id.startsWith('cost'))$('.main p b').textContent=spend()
 })
 modal.addEventListener('cancel',e=>{if(busy)e.preventDefault()})
 let drag
@@ -612,6 +616,7 @@ document.addEventListener('dragover',e=>{if(drag!==undefined)e.preventDefault()}
 document.addEventListener('drop',e=>{e.preventDefault();const n=e.target.closest('[data-pos]')?.dataset.pos;if(n!==undefined&&drag!==undefined&&!busy)reorder(+drag,+n);drag=undefined})
 document.addEventListener('dragend',()=>drag=undefined)
 document.addEventListener('keydown',e=>{
+ if(deskKey(e))return
  if(e.key==='Escape'){$('aside')?.classList.remove('show');$('.inspector')?.classList.remove('show')}
  if(busy||modal.open||e.target.matches('textarea,input,select'))return
  if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();guard(()=>cmd(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo'))}
