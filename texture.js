@@ -33,6 +33,9 @@ function pourSurface(){
  if(r>1.3){ctx.beginPath();ctx.arc(0,0,r*.78,.5,2.1);ctx.lineWidth=.53;ctx.strokeStyle='#fffae650';ctx.stroke()}
  ctx.restore()
  }
- document.documentElement.style.setProperty('--grain','url('+canvas.toDataURL('image/png')+')')
+ // A single short blob URL keeps the full tile out of every computed button style.
+ canvas.toBlob(tile=>{
+ if(tile)document.documentElement.style.setProperty('--grain','url('+URL.createObjectURL(tile)+')')
+ },'image/png')
 }
 if(typeof document!=='undefined'&&document.createElement)pourSurface()

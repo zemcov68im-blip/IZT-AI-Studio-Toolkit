@@ -154,7 +154,7 @@ with sync_playwright() as pw:
     expect(page.locator('.clapper')).to_have_css('animation-name','none')
     page.mouse.move(800,800)
     page.emulate_media(reduced_motion='no-preference')
-    assert page.locator('.heading .white').evaluate("e => getComputedStyle(e).backgroundImage.includes('data:image/png') && getComputedStyle(e).boxShadow!=='none'")
+    assert page.locator('.heading .white').evaluate("e => getComputedStyle(e).backgroundImage.includes('blob:') && getComputedStyle(e).boxShadow!=='none'")
     page.screenshot(type='jpeg',path='board.jpg',quality=84)
     for width,height in [(390,844),(1280,720),(1920,1080)]:
         page.set_viewport_size(dict(width=width,height=height))
@@ -565,6 +565,57 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(page.locator('.topbar .crumb').first).to_contain_text('Копия')
     click('tab:board')
     expect(page.locator('.shot')).to_have_count(7)
+    # Author a last frame, a song and a guided video via the live local server.
+    # Only the vendor responses are replaced. No external account is used.
+    import base64
+    calls=[]
+    def fake_media(j):
+        assert j.get('confirmed') is True
+        calls.append(j)
+        if j['op']=='banana':
+            return dict(data='data:image/webp;base64,'+base64.b64encode(Path('opening.webp').read_bytes()).decode())
+        if j['op']=='music':
+            return dict(data='data:audio/wav;base64,'+base64.b64encode(sample.getvalue()).decode())
+        if j['op']=='video':
+            studio.fal_args(j)
+            return dict(data='data:video/mp4;base64,'+base64.b64encode(b'\x00\x00\x00\x18ftypisom').decode())
+        raise AssertionError('Unexpected operation')
+    studio.remote=studio.fal=fake_media
+    os.environ.update(FAL_KEY='test',ELEVENLABS_API_KEY='test')
+    page.reload()
+    click('tab:frames')
+    click('frameEngine:banana')
+    page.fill('#stillText','Last image test')
+    page.select_option('#frameTarget','last')
+    click('frameReview')
+    click('submit')
+    expect(page.locator('#modal')).not_to_be_visible()
+    assert page.evaluate('lastId() && s.frameResult===lastId() && lastId()!==s.image && checkFilm(f)===f')
+    click('tab:audioLab')
+    click('soundKind:song')
+    page.fill('#audioText','Vocal test')
+    page.fill('#lyrics','Demo lyrics')
+    click('audioReview')
+    click('submit')
+    expect(page.locator('.trackTake audio').first).to_be_visible()
+    page.locator('.trackTake [data-op^="takeRef:"]').last.click()
+    click('tab:video')
+    click('profile:1')
+    click('videoMode:guide')
+    click('videoReview')
+    expect(page.locator('#sendList')).to_contain_text('Audio 1')
+    assert len(calls)==2
+    click('submit')
+    expect(page.locator('#modal')).not_to_be_visible()
+    assert [j['op'] for j in calls]==['banana','music','video']
+    assert calls[1]['vocal'] and 'Demo lyrics' in calls[1]['text']
+    assert len(calls[2]['audio'])==1 and len(calls[2]['image'])>=2
+    assert page.evaluate('!!chosen(s,"video") && !!chosen(s,"music") && checkFilm(f)===f')
+    page.wait_for_timeout(650)
+    page.reload()
+    click('tab:video')
+    assert page.evaluate('s.videoModel==="HappyWan" && lastId() && videoBundle().groups.audio.length===1 && checkFilm(f)===f')
+
     assert not errors,errors
     browser.close()
     local.shutdown()
