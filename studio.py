@@ -5,6 +5,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.request import Request, urlopen
 from urllib.parse import urlparse
 
+import metering
+
 ROOT = Path(__file__).resolve().parent
 HOST = '127.0.0.1:8765'
 TOKEN = secrets.token_hex(32)
@@ -81,9 +83,8 @@ def ai(job):
             unpack(image,'image')
             content.append(dict(type='image_url',image_url={'url':image}))
     payload=dict(model=os.getenv('IZT_MODEL','gpt-4.1-mini'),response_format={'type':'json_object'},messages=[dict(role='system',content=instruction),dict(role='user',content=content)])
-    request=Request('https://api.openai.com/v1/chat/completions',data=json.dumps(payload).encode(),headers={'Content-Type':'application/json','Authorization':'Bearer '+key})
-    with urlopen(request,timeout=180) as response:
-        return json.loads(json.load(response)['choices'][0]['message']['content'])
+    body=json.loads(metering.send('OpenAI', job['op'], payload))
+    return json.loads(body['choices'][0]['message']['content'])
 
 def fal_args(j):
     if j['op']=='voice':
@@ -198,7 +199,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get('Host')!=HOST or self.headers.get('Sec-Fetch-Site')=='cross-site' and path!='/':
             return self.send_error(403)
         if path=='/db' and self.headers.get('X-IZT')==TOKEN:
-            return self.send(db())
+            doc=db()
+            doc['control']=metering.report()
+            return self.send(doc)
+        if path=='/meter' and self.headers.get('X-IZT')==TOKEN:
+            return self.send(metering.report())
         obj=re.fullmatch(f'/asset/({VALID})/({VALID})',path)
         if obj:
             site=self.headers.get('Sec-Fetch-Site')
@@ -213,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
             html=(ROOT/file).read_text(encoding='utf8')
             html=html.replace("connect-src 'none'","connect-src 'self'").replace('<head>',f'<head><meta name="studio-token" content="{TOKEN}">',1)
             return self.send(html.encode(),'text/html; charset=utf-8')
-        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','opening.webp','logo.svg','izt.ico','demo.webp'):
+        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
             return self.send_error(404)
         return self.send((ROOT/file).read_bytes(),{'js':'application/javascript','css':'text/css','svg':'image/svg+xml','ico':'image/x-icon','webp':'image/webp'}[file.split('.')[-1]])
 
@@ -229,6 +234,10 @@ class Handler(BaseHTTPRequestHandler):
             j=json.loads(self.rfile.read(n))
             if self.path=='/db':
                 return self.send(db(j))
+            if self.path=='/cap':
+                require('cap' in j,'Задай лимит')
+                metering.change_cap(j.get('service'),j['cap'])
+                return self.send(metering.report())
             require(self.path=='/run','Неизвестный адрес')
             op=j['op']
             if op=='film':
@@ -238,6 +247,8 @@ class Handler(BaseHTTPRequestHandler):
             if op=='stage':
                 return self.send(stage(j),'application/octet-stream')
             require(j.get('confirmed') is True,'Нет подтверждения')
+            if op=='chat':
+                return self.send(metering.chat(j))
             if op in ('script','compare','direction'):
                 return self.send(ai(j))
             if op in ('voice','video','banana'):

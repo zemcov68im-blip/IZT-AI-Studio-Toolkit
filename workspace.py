@@ -18,7 +18,7 @@ def db(body=None):
         if body is None:
             return dict(revision=rev,state=json.loads(row[1]) if row else None,folder=str(DATA),
                         tools={**{k:bool(shutil.which(k)) for k in ('ffmpeg','ffprobe')},'blender':bool(os.getenv('IZT_BLENDER') or shutil.which('blender')),
-                               **{k:bool(os.getenv(v)) for k,v in [('Fish Audio','FISH_API_KEY'),('OpenAI','OPENAI_API_KEY'),('fal','FAL_KEY'),('ElevenLabs','ELEVENLABS_API_KEY')]}})
+                               **{k:bool(os.getenv(v)) for k,v in [('Fish Audio','FISH_API_KEY'),('OpenAI','OPENAI_API_KEY'),('Claude','ANTHROPIC_API_KEY'),('fal','FAL_KEY'),('ElevenLabs','ELEVENLABS_API_KEY')]}})
         if rev+1!=body.get('revision'):
             raise ValueError('Изменения в другой вкладке. Скачай резервную копию перед обновлением.')
         if body['state']['v']!=4:

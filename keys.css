@@ -1,0 +1,86 @@
+
+.videoModels,.meterGrid,.videoWork,.assistantPanel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;min-width:0}
+.videoModels{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:6px 0 17px}
+#app .profile{padding:12px clamp(8px,1vw,18px);font-size:clamp(13px,1vw,17px);text-align:left;justify-content:flex-start;gap:10px;white-space:normal}
+.profile small{display:block;font:12px var(--mono);margin-top:5px}
+.bayHead label{flex:1;min-width:0;margin:0}
+.bayHead label select{width:100%;margin:0;min-width:0}.bayHead button{flex:none}
+.bayHead>span{font:12px var(--mono);color:#c8cec5}
+.videoWork{margin-block:15px;align-items:start}
+.mainStill{aspect-ratio:16/9;border-radius:10px;overflow:hidden;display:grid;place-items:center;background:#101210;color:#a6afa8;margin-bottom:9px}
+.mainStill img,.mainStill video{width:100%;height:100%;object-fit:contain;min-height:0}
+.pins{display:flex;gap:9px;flex-wrap:wrap;margin:11px 0}.pinned{background:#121412;border-radius:9px;padding:5px;max-width:100%}.pinned span{font-size:12px;max-width:125px;word-break:break-word}
+.attention{color:#ffc991}#app .pinned button.ref{height:40px;width:40px}
+.assistantPanel{flex:1;min-height:0;overflow:auto;grid-template-columns:minmax(0,1fr) clamp(315px,25vw,420px);padding:var(--space);gap:var(--space);background:radial-gradient(ellipse at center,#282b2a,#111211)}
+.workChat,.chatSidebar{display:flex;flex-direction:column;min-width:0;gap:13px;min-height:0}
+.workChat{padding:clamp(11px,1.35vw,24px)}
+.chatSidebar{overflow:auto;scrollbar-width:thin;padding:0 4px 8px}
+.chatSidebar>button{flex-shrink:0}
+.thread{flex:1;min-height:145px;background:#121412;border-radius:12px;border:1px solid #060605;box-shadow:inset 1px 2px 6px #0006,0 1px 0 #fff2;overflow:auto;padding:17px;scrollbar-width:thin}
+.emptyChat{display:grid;justify-items:center;align-content:center;margin:auto;max-width:380px;color:#e4e6df;text-align:center;min-height:100%}
+.emptyChat svg{color:#a1ff60;margin-bottom:12px}
+.talk{border-bottom:1px solid #444740;padding:13px 0}.talk strong{color:var(--lit);font:13px var(--mono)}
+.talk p,.gauge p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.talk p{color:#e2e4df}
+.workChat .actions{gap:7px;flex-wrap:wrap}.workChat .actions button,.gauge .actions button{padding:7px 10px;min-height:34px}
+.workChat textarea{background:#101210;min-height:66px;max-height:30vh;flex-shrink:1;resize:vertical;caret-color:#94ff46;font-size:15px}
+.chatSidebar .gauge,.gauge{background:#262a27;border-radius:13px;border:1px solid #404340;padding:15px;overflow-wrap:anywhere}
+.chatSidebar .gauge p,.gauge small,.gauge p,.gauge li{color:#c3c6c1;font-size:13px;margin:10px 0 3px}.gauge .bayHead{flex-wrap:wrap}
+.gauge .goLamp{color:var(--lit)}.gauge label{margin:12px 0 0}.gauge ol{padding-left:17px}.gauge ol li{line-height:1.6}.gauge summary{cursor:pointer;margin-top:8px;color:#beff8d}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:15px 0 9px}
+.tally span{color:#c5c6c2;font-size:11.5px}.tally b{display:block;color:#a2ff62;font:550 16px/1.6 var(--mono);overflow-wrap:anywhere}
+.fuel{height:6px;border-radius:4px;background:#101210;overflow:hidden}.fuel i{height:100%;display:block;background:var(--lit)}.fuel.warn i{background:#fbb471}
+.gauge .actions,.gauge h3{margin-top:12px}
+#modal .meterGrid .gauge{background:#212420}.gauge h3{font-size:14px}
+@media(min-width:1650px){.paired{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#app .paired .posHead{flex-direction:column;align-items:flex-start}}
+@media(max-height:905px){
+ #app aside{gap:6px}#app aside .nav{min-height:clamp(31px,4.2vh,39px)}
+ #app aside .legend{margin-block:3px 0}#app aside .film{min-height:46px}
+ #app .utilities{margin-top:2px;padding:6px 0}#app aside .openFilm,#app aside .startStudio{min-height:32px;height:34px;font-size:12.5px}
+}
+@media(max-height:780px){
+ #app aside{gap:5px}#app aside .nav{min-height:30px;font-size:12.5px}
+ #app .utilities{margin-top:0;padding:4px 0}#app aside .film{min-height:43px}#app aside .seriesLabel{min-height:26px}
+ #app aside button.brand{min-height:50px}#app aside .legend{margin:2px 0 0}
+ #app .positionSwitch{padding-block:6px 9px}
+}
+@media(max-width:1450px){
+ #app .topbar{gap:6px;padding-inline:12px}#app .topbar button{font-size:12.5px}
+ #app .topbar .crumb{max-width:13%}#app .roomTitle small{display:none}
+ #app .roomTitle button{font-size:13px}
+ #app .station{padding-inline:7px;gap:6px}#app .station svg{width:16px}
+}
+@media(max-width:1290px){#app .station strong{font-size:12px}#app .station small{font-size:10.5px}
+ #app .topbar #saved{display:none}#app .roomTitle button{font-size:12px;gap:5px;padding-inline:9px}
+ #app .topbar .premiere{padding-inline:10px}
+ #app .profile{gap:6px}#app .inspector .statusKeys button{font-size:11px;gap:3px}
+ #app .station svg:first-child{width:15px}
+}
+@media(min-width:980px) and (max-width:1150px){#app .layout{grid-template-columns:minmax(0,1fr) 316px}}
+@media(max-width:1000px){#app .topbar .meterKey span{display:none}#app .workChat>.bayHead{flex-wrap:wrap}#app .station{gap:4px}}
+@media(max-width:940px){
+ #app .roomSpace .stations{display:flex;overflow:auto;min-width:0;gap:18px}#app .station{flex:0 0 148px}
+ #app .station:not(:last-child):after{right:-17px}
+ #app .topbar .line{display:none}
+ #app .roomTitle{flex-wrap:wrap}#app .roomTitle button.scene{max-width:45%}
+ #app .roomTitle .push{display:none}#app .roomTitle .scene{flex:auto}
+ #app .topbar .crumb:not(.direct){display:none}
+ .assistantPanel{display:flex;flex-direction:column}.chatSidebar{overflow:visible;flex:none}.workChat{flex:none;min-height:490px;max-height:80vh}
+}
+@media(max-width:740px){
+ #app .roomTitle button.scene{max-width:none;flex-basis:100%}#app .roomTitle button:not(.scene){flex:1 1 43%;white-space:nowrap;min-height:32px}
+ #app .roomTitle button:not(.scene) svg{display:inline-block;width:15px}#app .roomTitle{gap:8px}
+ #app .topbar .meterKey,#app .topbar .premiere,#app .topbar .icon,#app .topbar .undoButton,#app .topbar .visit button{padding:4px;min-width:29px;width:29px;height:31px;min-height:31px}
+ #app .topbar{gap:5px;padding-inline:7px}#app .topbar .crumb.direct{max-width:none;flex:1}
+ #app .topbar .white span,#app .topbar .undoButton span,#app .topbar>svg{display:none}
+ #app .topbar .white{padding:4px;min-width:31px;height:31px}
+ #app .receiver .bezel{gap:5px}#app .receiver .bezel .bolt{display:none}#app .bezel b{font-size:10px;letter-spacing:.7px}
+ #app .bezel .hard{padding-inline:7px;font-size:11.5px;gap:3px}
+ .meterGrid,.videoWork{grid-template-columns:minmax(0,1fr)}.videoModels{gap:7px}
+ #app .videoModels .profile{font-size:12px;gap:3px;flex-direction:column;text-align:center;padding:9px 5px}
+ #app .profile i{margin:2px auto}#app .profile svg{display:none}
+ #app .profile small{font-size:11px}
+ #app .videoBay .panel{padding:11px}#app .videoBay .bayHead{flex-wrap:wrap}
+ #app .workChat .actions button{font-size:12px;padding:5px 8px}
+}
+@media(prefers-reduced-motion:reduce){button{transition:none!important}}
+
