@@ -172,7 +172,7 @@ const sumAll=()=>f.episodes.flatMap(e=>e.scenes).flatMap(c=>c.shots).flatMap(x=>
 
 function side(){
  const link=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
- return '<aside><button data-op="films" class="brand"><img src="logo.svg" alt=""><b>IZT <em>AI</em> Studio</b></button>'+
+ return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=401#face"></use><use class="clapper" href="logo.svg?v=401#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
  '<button data-op="films" class="film">'+img(f.assets.find(a=>kind(a)==='image'))+'<span><small>'+esc(f.demo?'Пример':st.name)+'</small><strong>'+esc(f.name)+'</strong></span>'+ico('down',15)+'</button>'+
  (f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+'<div class="legend">Фильм</div>'+['script','board','edit','takes'].map(link).join('')+
  '<div class="legend">Материалы</div>'+['people','archive','memory'].map(link).join('')+
@@ -231,7 +231,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v4.0.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v4.0.1'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+

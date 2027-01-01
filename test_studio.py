@@ -16,6 +16,18 @@ with sync_playwright() as pw:
     def click(k):page.locator('[data-op="'+k+'"]:visible').last.click()
     expect(page.locator('.shot')).to_have_count(6)
     page.wait_for_timeout(400)
+    def check_brand():
+        expect(page.locator('.brandMark use')).to_have_count(2)
+        assert page.locator('.brandMark use').evaluate_all('(parts) => parts.every(x => x.getBBox().width > 280)')
+        icon=page.request.get(page.locator('link[rel=icon]').evaluate('(icon) => icon.href'))
+        assert icon.ok and icon.body()[:6]==bytes((0,0,1,0,10,0))
+    check_brand()
+    page.locator('.brand').hover()
+    expect(page.locator('.clapper')).to_have_css('animation-name','iztClap')
+    page.emulate_media(reduced_motion='reduce')
+    expect(page.locator('.clapper')).to_have_css('animation-name','none')
+    page.mouse.move(800,800)
+    page.emulate_media(reduced_motion='no-preference')
     page.screenshot(type='jpeg',path='board.jpg',quality=84)
     for width,height in [(390,844),(1280,720),(1920,1080)]:
         page.set_viewport_size(dict(width=width,height=height))
@@ -124,6 +136,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     page.wait_for_timeout(450)
     page.reload()
     expect(page.locator('.shot')).to_have_count(6)
+    check_brand()
     assert page.evaluate('token && !!cloud.tools.OpenAI')
     click('generate')
     for key in ['music','speech','sound','fish','image','banana','video']:

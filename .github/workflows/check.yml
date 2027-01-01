@@ -38,7 +38,7 @@ jobs:
       - name: Build Windows app
         run: |
           python -m pip install pyinstaller fal-client
-          python -m PyInstaller --clean --noconfirm --onedir --name IZT-Studio --collect-all fal_client --add-data "index.html:." --add-data "classic.html:." --add-data "app.js:." --add-data "ai.js:." --add-data "core.js:." --add-data "edit.js:." --add-data "logo.svg:." --add-data "demo.webp:." --add-data "studio.css:." --add-data "stage.py:." studio.py
+          python -m PyInstaller --clean --noconfirm --onedir --name IZT-Studio --icon izt.ico --collect-all fal_client --add-data "index.html:." --add-data "classic.html:." --add-data "app.js:." --add-data "ai.js:." --add-data "core.js:." --add-data "edit.js:." --add-data "logo.svg:." --add-data "izt.ico:." --add-data "demo.webp:." --add-data "studio.css:." --add-data "stage.py:." studio.py
           if ($LASTEXITCODE) {throw 'Build failed'}
           Copy-Item README.md,LICENSE dist/IZT-Studio/
       - name: Check packaged application
@@ -53,7 +53,7 @@ jobs:
               try {$app=Invoke-WebRequest http://127.0.0.1:8765/ -TimeoutSec 2; break} catch {}
             }
             if ($app.Content -notmatch 'studio-token') {throw 'Startup failed'}
-            foreach ($file in @('app.js','core.js','demo.webp','ai.js','studio.css')) {
+            foreach ($file in @('app.js','core.js','demo.webp','ai.js','studio.css','logo.svg','izt.ico')) {
               $null=Invoke-WebRequest "http://127.0.0.1:8765/$file" -TimeoutSec 5
             }
           } finally {
@@ -66,7 +66,7 @@ jobs:
           path: IZT-Studio-Windows.zip
           retention-days: 1
   release:
-    if: github.event_name == 'push' && github.event.head_commit.message == 'Publish IZT AI Studio Toolkit 4.0.0'
+    if: github.event_name == 'push' && github.event.head_commit.message == 'Publish IZT AI Studio Toolkit 4.0.1'
     needs: [test, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -82,6 +82,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          zip -q IZT-AI-Studio-Toolkit-4.0.0.zip index.html classic.html LICENSE README.md logo.svg demo.webp example.json generate.py studio.py workspace.py providers.py stage.py start.bat studio.css app.js core.js ai.js edit.js
-          gh release create v4.0.0 --target "$GITHUB_SHA" --title "IZT AI Studio Toolkit 4.0.0" --notes-file CHANGELOG.md IZT-AI-Studio-Toolkit-4.0.0.zip IZT-Studio-Windows.zip
-          gh release view v4.0.0 --json url,assets
+          zip -q IZT-AI-Studio-Toolkit-4.0.1.zip index.html classic.html LICENSE README.md logo.svg izt.ico demo.webp example.json generate.py studio.py workspace.py providers.py stage.py start.bat studio.css app.js core.js ai.js edit.js
+          gh release create v4.0.1 --target "$GITHUB_SHA" --title "IZT AI Studio Toolkit 4.0.1" --notes-file CHANGELOG.md IZT-AI-Studio-Toolkit-4.0.1.zip IZT-Studio-Windows.zip
+          gh release view v4.0.1 --json url,assets
