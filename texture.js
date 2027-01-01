@@ -8,7 +8,7 @@ function pourSurface(){
  let state=530
  const random=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296)
  const field=new Float32Array(edge*edge)
- for(const [cells,strength] of [[5,20],[16,18],[42,13],[104,13],[220,11],[512,14]]){
+ for(const [cells,strength] of [[5,10],[16,11],[42,10],[104,10],[220,9],[512,10]]){
  const grid=Float32Array.from({length:cells*cells},()=>random()-.5)
  for(let y=0;y<edge;y++){
  const v=y*cells/edge,b=Math.floor(v),t=v-b,r=b*cells,q=(b+1)%cells*cells
@@ -21,11 +21,11 @@ function pourSurface(){
  const tile=ctx.createImageData(edge,edge)
  for(let i=0;i<field.length;i++){
  const c=field[i]+(random()>.998?18:0)
- tile.data.set(c<0?[33,24,16,Math.min(110,-c*2.35)]:[235,231,214,c*1.95],i*4)
+ tile.data.set(c<0?[33,24,16,Math.min(110,-c*2.35)]:[235,231,214,c*1.68],i*4)
  }
  ctx.putImageData(tile,0,0)
- for(let i=0;i<1870;i++){
- const x=random()*edge,y=random()*edge,r=.28+Math.pow(random(),6)*1.95
+ for(let i=0;i<1430;i++){
+ const x=random()*edge,y=random()*edge,r=.28+Math.pow(random(),6)*1.68
  ctx.save();ctx.translate(x,y);ctx.rotate(random()*.8-.4);ctx.scale(1,.55+random()*.72)
  const d=ctx.createRadialGradient(0,-r*.19,0,0,0,r)
  d.addColorStop(0,'rgba(39,29,21,'+(.10+random()*.35)+')');d.addColorStop(.64,'#36291f29');d.addColorStop(1,'#36291f00')

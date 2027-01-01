@@ -36,7 +36,7 @@ const mediaType=k=>libraryBins[k]?.[1]||'image'
 const audioBin=a=>({voice:'speechRef',music:'musicRef',sound:'noiseRef'})[s.audioRoles?.[a.id]||a.role]||'noiseRef'
 const binOf=a=>kind(a)==='image'?'picture':kind(a)==='video'?'motion':audioBin(a)
 const pickedRefs=()=>references(f,s).filter(a=>['image','audio','video'].includes(kind(a)))
-const imageInputs=()=>[...new Set([...(s.withBase!==false?[asset(f,s.image)]:[]),...pickedRefs().filter(a=>kind(a)==='image')])].filter(Boolean)
+const imageInputs=()=>[...new Set([...(s.withBase!==false?[asset(f,s.image)]:[]),...pickedRefs().filter(a=>kind(a)==='image'&&a.id!==s.image)])].filter(Boolean)
 const taskBody=()=>typeof s.cuePrompt==='string'?s.cuePrompt:promptFor(f,s).split('\n').filter(l=>!/^@(Video|Audio|Image)\d+ /.test(l)).join('\n')
 const videoText=()=>s.videoDraft??taskBody()
 const frameText=()=>s.frameDraft??taskBody().split('\n').filter(l=>!/^Звук —|^Реплика —/.test(l)).join('\n')
@@ -225,7 +225,7 @@ function framePage(){
  '<div class="actions">'+b('browse:main','Выбрать главный','archive','hard')+b('loadBin:main','Загрузить кадр','upload','hard')+
  (active&&active!==a?b('makeMain:'+active.id,'Сделать главным','check','hard'):'')+'</div>'+
  (a?'<label class="row"><input id="withBase" type="checkbox" '+(s.withBase!==false?'checked':'')+'>Использовать главный кадр как образец</label>':'')+
- bins(['picture'])+'</section>'+
+ bins(['picture'],a=>imageInputs().includes(a))+'</section>'+
  '<section class="workBay taskPanel"><h3>Создать изображение</h3>'+toolsRow('frameEngine',frameEngines,tool,'image')+
  '<div class="labHead"><strong>Описание кадра</strong>'+b('frameReset','Из плана','sync','hard')+'</div>'+
  '<textarea id="stillText" rows="7" aria-label="Описание кадра" placeholder="Композиция, персонажи, освещение…">'+esc(frameText())+'</textarea>'+
