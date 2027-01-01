@@ -96,13 +96,14 @@ function checkFilm(f){
  for(const e of f.episodes){
  checkName(e);if(!e.scenes.length||!Number.isInteger(e.season)||e.season<1)fail()
  for(const sc of e.scenes){
- checkName(sc);if(!sc.shots.length||typeof sc.script!=='string')fail()
+ checkName(sc);if(sc.tasks&&(!Array.isArray(sc.tasks)||sc.tasks.some(t=>!Number.isInteger(t.plan))))fail()
+ if(!sc.shots.length||typeof sc.script!=='string')fail()
  for(const s of sc.shots){
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)
  if(!Number.isInteger(s.frames)||s.frames<1||s.frames>f.fps*86400||!Number.isFinite(s.start)||s.start<0||!Number.isInteger(s.size)||!sizes[s.size]||!Number.isInteger(s.move)||!moves[s.move]||![0,1,2].includes(s.state))fail()
  for(const k of ['title','action','camera','sound','dialogue','caption'])if(typeof s[k]!=='string')fail()
- if(s.image&&kind(asset(f,s.image))!=='image')fail()
- for(const t of s.takes){key(t.id);if(!Object.hasOwn(tracks,t.track)||kind(asset(f,t.asset))!==(t.track==='video'?'video':'audio')||!Number.isFinite(t.cost)||t.cost<0||!Number.isFinite(t.gain)||t.gain<0||t.gain>2)fail()}
+ if((s.image&&kind(asset(f,s.image))!=='image')||(s.overlay&&kind(asset(f,s.overlay))!=='image')||!['','warm','cool','mono'].includes(s.grade))fail()
+ for(const t of s.takes){key(t.id);if((t.offset!==undefined&&(!Number.isFinite(t.offset)||Math.abs(t.offset)>=86400))||!Object.hasOwn(tracks,t.track)||kind(asset(f,t.asset))!==(t.track==='video'?'video':'audio')||!Number.isFinite(t.cost)||t.cost<0||!Number.isFinite(t.gain)||t.gain<0||t.gain>2)fail()}
  }
  }
  }
@@ -111,7 +112,7 @@ function checkFilm(f){
 function convertOld(p){
  if(p.version!==1||!p.shots?.length||typeof p.title!=='string')throw Error('Нужен JSON проекта IZT 1–4')
  const f=mkFilm(p.title),files=new Map(),assets=new Map(),old=new Map()
- f.fps=p.fps;f.ratio=p.ratio;f.style=p.style;f.memory=''
+ f.fps=p.fps;f.ratio=p.ratio;f.style=p.style||'';f.memory=''
  function add(name,data,role='frame',note='',filename=name){
  if(assets.has(data))return assets.get(data)
  const mime=data.slice(5,data.indexOf(';'))

@@ -79,3 +79,82 @@ with sync_playwright() as pw:
     assert not errors,errors
     browser.close()
 server.shutdown()
+
+# Exercise the actual disk-backed server in a fresh profile. Only test doubles
+# supply AI results. The HTTP handler still checks origin and session token.
+import tempfile, studio, workspace, shutil, urllib.request, urllib.error
+with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
+    workspace.DATA=Path(tmp)
+    os.environ['OPENAI_API_KEY']='test'
+    def fake_ai(j):
+        assert j['confirmed'] and j['op']=='direction'
+        return dict(report='test',shots=[dict(action='Тест',dialogue='',camera='40 мм',sound='',seconds=3)])
+    studio.ai=fake_ai
+    local=ThreadingHTTPServer(('127.0.0.1',0),studio.Handler)
+    studio.HOST='127.0.0.1:%s'%local.server_port
+    url='http://'+studio.HOST+'/'
+    threading.Thread(target=local.serve_forever,daemon=True).start()
+    try:
+        urllib.request.urlopen(url+'db')
+        raise AssertionError('Expected auth failure')
+    except urllib.error.HTTPError as error:
+        assert error.code in (403,404)
+    browser=pw.chromium.launch(executable_path=os.getenv('CHROME_BIN'))
+    page=browser.new_page(viewport=dict(width=1366,height=768))
+    page.on('dialog',lambda d:d.accept())
+    page.on('pageerror',lambda e: errors.append(str(e)))
+    page.set_default_timeout(10000)
+    page.goto(url)
+    expect(page.locator('.shot')).to_have_count(6)
+    page.wait_for_function('document.querySelector(".shot img")?.naturalWidth > 0')
+    page.wait_for_timeout(450)
+    page.reload()
+    expect(page.locator('.shot')).to_have_count(6)
+    assert page.evaluate('token && !!cloud.tools.OpenAI')
+    click('generate')
+    for key in ['music','speech','sound','fish','image','banana','video']:
+        page.select_option('#generator',key)
+        expect(page.locator('#genText')).to_be_visible()
+    click('close')
+    click('ins:ai')
+    click('stage')
+    expect(page.locator('#lens')).to_be_visible()
+    click('close')
+    page.fill('#task','Уточни положение камеры')
+    click('direct')
+    click('submit')
+    expect(page.locator('#modal h2')).to_contain_text('Предложенная постановка')
+    click('submit')
+    assert page.evaluate('s.action')=='Тест'
+    click('undo')
+    expect(page.locator('.shot')).to_have_count(6)
+    assert page.evaluate('s.action')!='Тест'
+    click('tab:edit')
+    click('cut')
+    click('submit')
+    assert page.evaluate('sc.shots.length===7 && duration()===480')
+    click('undo')
+    expect(page.locator('.mixline.video button')).to_have_count(6)
+    click('tab:board')
+    click('add')
+    page.fill('#action','Тестовый план')
+    click('frame')
+    page.locator('.choice').first.click()
+    page.wait_for_timeout(650)
+    page.reload()
+    expect(page.locator('.shot')).to_have_count(7)
+    assert page.evaluate('s.action')=='Тестовый план'
+    click('export')
+    with page.expect_download() as grab:
+        click('backup')
+    saved=json.loads(grab.value.path().read_text())
+    assert len(saved['files'])==6
+    click('close')
+    click('films')
+    click('import')
+    page.set_input_files('#files',dict(name='test.json',mimeType='application/json',buffer=json.dumps(saved).encode()))
+    page.wait_for_function('f.name.includes("Копия")')
+    expect(page.locator('.shot')).to_have_count(7)
+    assert not errors,errors
+    browser.close()
+    local.shutdown()

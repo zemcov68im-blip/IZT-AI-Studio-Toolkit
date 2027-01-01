@@ -1,7 +1,7 @@
 'use strict'
 const grades={'':'Исходный цвет',warm:'Тепло',cool:'Прохлада',mono:'Чёрно-белый'}
 const filters={warm:'sepia(.25) saturate(1.25)',cool:'hue-rotate(15deg) saturate(.85)',mono:'grayscale(1)'}
-const fieldsFor=x=>x.takes.map((t,i)=>t.use&&t.track!=='video'?'<div class="row">'+inp('gain'+i,tracks[t.track]+' · уровень',t.gain,'','number','min="0" max="2" step=".1"')+inp('offset'+i,'Задержка, с',t.offset||0,'','number','min="0" step=".05"')+'</div>':'').join('')
+const fieldsFor=x=>x.takes.map((t,i)=>t.use&&t.track!=='video'?'<div class="row">'+inp('gain'+i,tracks[t.track]+' · уровень',t.gain,'','number','min="0" max="2" step=".1"')+inp('offset'+i,'Сдвиг, с',t.offset||0,'','number','min="-86399" step=".05"')+'</div>':'').join('')
 function editPage(){
  const src=chosen(s,'video'),ratio=f.ratio.replace(':','/')
  return '<div class="editpreview" style="aspect-ratio:'+ratio+'">'+visual(s)+b('play','Смотреть отсюда','play','white')+'</div><div class="panel"><div class="scroll"><div style="min-width:'+Math.max(360,sc.shots.length*65+90)+'px">'+Object.entries(tracks).map(([k,name])=>'<div class="mixline '+k+'"><b>'+ico(k,15)+name+'</b>'+sc.shots.map((x,i)=>{
@@ -9,7 +9,7 @@ function editPage(){
  return '<button class="'+(a?'pop ':'')+(x===s?'current':'')+'" style="flex-grow:'+x.frames+';flex-basis:0" data-op="select:'+i+'">'+(a&&kind(a)==='image'?img(a):'<span>'+esc(a?.name||'—')+'</span>')+'</button>'
  }).join('')+'</div>').join('')+'</div></div><p>Порядок меняется перетаскиванием внизу. Выбор файлов — в «Дублях». Длина плана задаёт точку выхода.</p>'+group(b('tab:takes','Дубли','takes','white'),b('cut','Разрезать'),b('overlay','Картинка','image'))+'</div>'+
  '<div class="panel"><h3>План '+pad(idx()+1)+'</h3>'+inp('caption','Титр',s.caption,'Подпись поверх кадра')+group(sel('grade','Цвет',s.grade,grades),inp('start','Начало видео, с',s.start,'','number','min="0" step=".01"'))+
- '<label class="row"><input type="checkbox" id="mute" '+(s.mute?'checked':'')+'>Выключить исходный звук видео</label><label class="row"><input type="checkbox" id="fade" '+(s.fade?'checked':'')+'>Переход через чёрный</label>'+fieldsFor(s)+'<p>Уровень 1 — исходная громкость. Ноль отключает дорожку.</p></div>'
+ '<label class="row"><input type="checkbox" id="mute" '+(s.mute?'checked':'')+'>Выключить исходный звук видео</label><label class="row"><input type="checkbox" id="fade" '+(s.fade?'checked':'')+'>Переход через чёрный</label>'+fieldsFor(s)+'<p>Уровень 1 — исходная громкость. Ноль отключает дорожку. Отрицательный сдвиг обрезает начало звука.</p></div>'
 }
 function visual(x){
  const t=chosen(x,'video'),src=t?.asset||x.image
