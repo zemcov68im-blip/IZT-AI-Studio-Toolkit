@@ -16,10 +16,10 @@ with sync_playwright() as pw:
     def click(k):page.locator('[data-op="'+k+'"]:visible').last.click()
     expect(page.locator('.shot')).to_have_count(6)
     page.wait_for_timeout(400)
-    page.screenshot(path='board.jpg',quality=84)
+    page.screenshot(type='jpeg',path='board.jpg',quality=84)
     for width,height in [(390,844),(1280,720),(1920,1080)]:
         page.set_viewport_size(dict(width=width,height=height))
-        page.screenshot(path='s'+str(width)+'.jpg',quality=80)
+        page.screenshot(type='jpeg',path='s'+str(width)+'.jpg',quality=80)
         assert page.evaluate('document.body.scrollWidth <= innerWidth')
     page.set_viewport_size(dict(width=1440,height=900))
     click('select:1')
