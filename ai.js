@@ -43,7 +43,7 @@ function genFields(){
  msg=lab?soundBrief():s.dialogue
  extra=op==='voice'?sel('speaker','Голос',defaultVoice(op),{George:'George',Sarah:'Sarah',Rachel:'Rachel',Brian:'Brian'}):inp('speaker','ID разрешённого голоса '+provider[op],defaultVoice(op))
  }
- $('#genfields').innerHTML=generationNotice(op)+'<p id="summarySettings">'+esc(op==='image'?imageSummary():summarySettings(op))+'</p>'+extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
+ $('#genfields').innerHTML=generationNotice(op)+'<p id="summarySettings">'+esc(op==='image'?imageSummary():(op==='video'?ratioLabel()+' · ':'')+summarySettings(op))+'</p>'+extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
  '<div class="actions">'+b('copyJob','Скопировать задание','copy','hard')+'</div><p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
  if($('#model'))$('#model').disabled=lab
  enable(provider[op])
@@ -58,7 +58,7 @@ async function submitGeneration(){
  if(op==='video'||op==='image'||op==='banana'){
  Object.assign(j,{ratio:f.ratio,prompt,image:[],video:[],audio:[]})
  if(op==='video'){
- j.model=val('model');j.seconds=+val('secondsGen')
+ j.ratio=shotRatio(val('model'));j.model=val('model');j.seconds=+val('secondsGen')
  const [lo,hi]=cuts[j.model]
  if(!Number.isInteger(j.seconds)||j.seconds<lo||j.seconds>hi)throw Error('Укажи целое число секунд от '+lo+' до '+hi)
  pack=videoBundle(j.model);items=pack.items
@@ -95,9 +95,9 @@ async function submitGeneration(){
  if(still){linkFile(target,a);if(lab)s.frameResult=a.id;else tab='board'}
  else{
  const t=addTake(s,a,track);t.note=a.note
- if(lab&&tab==='video')s.screenTake=t.id
- else if(lab&&tab==='audioLab')t.cue=soundType()
- else tab='takes'
+ if(track==='video')s.screenTake=t.id
+ if(lab&&tab==='audioLab')t.cue=soundType()
+ else if(!lab||tab!=='video')tab='takes'
  }
  })
  $('.lab')?.scrollTo(0,0)
@@ -116,7 +116,7 @@ function intelligence(mode){
  frame=c.toDataURL('image/jpeg',.92)
  }
  const plans=whole?sc.shots:[s]
- const text=[f.name+' / '+ep.name+' / '+sc.name,f.style,f.memory,...(script?f.people.map(p=>p.name+' — '+p.look):[]),...(script?[sc.script]:plans.map((x,i)=>'План '+(i+1)+'\n'+promptFor(f,x)))].join('\n')
+ const text=[f.name+' / '+ep.name+' / '+sc.name,f.style,f.memory,...(script?f.people.map(heroText):[]),...(script?[sc.script]:plans.map((x,i)=>'План '+(i+1)+'\n'+promptFor(f,x)))].join('\n')
  const task=script?'Предложи постановку по сценарию и разбей его на планы.':whole?(sc.brief||'Проверь непрерывность и ритм сцены, согласуй камеру, действие и звук.'):compare?'Проверь соответствие образцам.':s.task||'Предложи точную постановку плана.'
  pop(compare?'Сверка с образцами':script?'Разбор сценария':whole?'Постановка сцены':'Правка плана',
  inp('brief','Задача',task,'','area')+inp('context','Контекст для OpenAI',text,'','area','rows="8"')+

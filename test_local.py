@@ -35,6 +35,8 @@ with tempfile.TemporaryDirectory() as d:
     for model,(url,*limits) in studio.MODELS.items():
         j=dict(op='video',model=model,seconds=5,ratio='16:9',prompt='@Image1',image=[data],audio=[],video=[])
         assert studio.fal_args(j)[0]==url
+        for ratio in ['16:9','9:16','4:3','3:4','1:1','21:9']:
+            assert studio.fal_args(dict(j,ratio=ratio))[1]['aspect_ratio']==ratio
         rejects(lambda:studio.fal_args({**j,'seconds':1}))
     assert studio.options(dict(j,model='Seedance 2.6',settings=dict(resolution='4k',audio='Выкл',bitrate='high',ignored=True)))==dict(resolution='4k',generate_audio=False,bitrate_mode='high')
     assert studio.fal_args(dict(j,model='HappyWan',settings=dict(audio='Вкл')))[1]['audio'] is True

@@ -128,6 +128,8 @@ def fal_args(j):
         prompt=re.sub(r'@(Image|Audio|Video)([0-9]+)',r'\1 \2',prompt)
     if name=='Kling 4.0':
         prompt=prompt.replace('@image','@Image').replace('@video','@Video')
+    require(j['ratio'] in ('16:9','9:16','1:1','4:3','3:4','21:9') or
+            (name=='Seedance 2.6' and mode=='ends' and j['ratio']=='auto'),'Проверь формат видео')
     args=dict(prompt=prompt,duration=str(n) if name=='Seedance 2.6' else n,aspect_ratio=j['ratio'])
     if mode=='ends':
         endpoint=endpoint.replace('reference-to-video','image-to-video')

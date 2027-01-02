@@ -45,6 +45,8 @@ function newCard(kind,id,text='',pos){
  if(kind==='image'&&pageScope==='film'&&asset(f,id)?.episode)throw Error('Этот кадр принадлежит серии. Переключись на доску серии или сцены.')
  const c=paper(),focal=focusNode(),x=(c.clientWidth/2-cam.x)/cam.k-100,y=(c.clientHeight/2-cam.y)/cam.k-65
  const p={id:uid(),kind,text,comment:'',x:focal?focal.x+focal.w+50:x,y:focal?focal.y:y,w:210,h:146,color:papers[penColor],asset:id||''}
+ if(kind==='note'){p.w=170;p.h=164}
+ if(kind==='block'){p.w=270;p.h=116}
  if(kind==='image'){p.w=264;p.h=164}
  if(kind==='circle')p.w=p.h
  if(kind==='frame'){p.w=580;p.h=336}
@@ -64,6 +66,22 @@ function searchCards(value){
  const p=pageData().nodes.find(p=>searchTerm&&[p.text,p.comment].join(' ').toLowerCase().includes(searchTerm))
  if(p){focusCard=p.id;setWorld(...center(p),1)}else paintIdeas()
 }
+let wireTip=null
+function drawWire(g,from,to,preview=false){
+ if(!from||!to||from===to)return
+ const [x,y]=center(from),[u,v]=center(to),dx=u-x,dy=v-y
+ const across=Math.abs(dx)-(from.w+to.w)/2>=Math.abs(dy)-(from.h+to.h)/2,sx=across?Math.sign(dx):0,sy=across?0:Math.sign(dy)
+ const ax=x+sx*from.w/2,ay=y+sy*from.h/2,bx=u-sx*to.w/2,by=v-sy*to.h/2
+ const span=(bx-ax)*sx+(by-ay)*sy
+ if(span<=0&&!preview)return
+ const d=Math.min(210,Math.max(14,span*.48)),r=Math.max(4,Math.min(14,span*.32))
+ g.save();g.strokeStyle=g.fillStyle=preview?'#b8ff6d':'#83d6ff';g.lineWidth=3;g.lineCap='round'
+ if(preview)g.setLineDash([6,7])
+ g.beginPath();g.moveTo(ax,ay)
+ g.bezierCurveTo(ax+sx*d,ay+sy*d,bx-sx*d,by-sy*d,bx-sx*r*.65,by-sy*r*.65);g.stroke()
+ g.beginPath();g.arc(ax,ay,5,0,Math.PI*2);g.fill()
+ g.translate(bx,by);g.rotate(Math.atan2(sy,sx));g.beginPath();g.moveTo(0,0);g.lineTo(-r,-r*.54);g.lineTo(-r*.76,0);g.lineTo(-r,r*.54);g.closePath();g.fill();g.restore()
+}
 function paintIdeas(out,view){
  const c=out||paper()
  if(!c||tab!=='ideas')return
@@ -77,16 +95,10 @@ function paintIdeas(out,view){
  if(!pg.nodes.length){g.font='600 19px sans-serif';g.textAlign='center';g.fillStyle='#e7e4dc';g.fillText('Дважды нажми для заметки',w/2,h/2,w-16)}
  g.translate(v.x,v.y);g.scale(v.k,v.k)
  const nodes=new Map(pg.nodes.map(p=>[p.id,p]))
- for(const [a,b] of pg.edges){
- const from=nodes.get(a),to=nodes.get(b)
- if(!from||!to)continue
- const [x,y]=center(from),[u,z]=center(to),angle=Math.atan2(z-y,u-x)
- const radius=Math.min(to.w/2/Math.abs(Math.cos(angle)),to.h/2/Math.abs(Math.sin(angle)))
- if(!isFinite(radius))continue
- const tx=u-Math.cos(angle)*(radius+3),ty=z-Math.sin(angle)*(radius+3)
- g.strokeStyle='#c2dfae';g.lineWidth=2;g.beginPath();g.moveTo(x,y);g.lineTo(tx,ty)
- for(const d of [-.5,.5]){g.moveTo(tx,ty);g.lineTo(tx-14*Math.cos(angle+d),ty-14*Math.sin(angle+d))}
- g.stroke()
+ for(const [a,b] of pg.edges)drawWire(g,nodes.get(a),nodes.get(b))
+ if(!out&&penMode==='wire'&&wireTip&&focusNode()){
+ const dest=pg.nodes.slice().reverse().find(p=>p.id!==focusCard&&inside(p,...wireTip))
+ drawWire(g,focusNode(),dest||{x:wireTip[0],y:wireTip[1],w:0,h:0},true)
  }
  for(const p of pg.nodes){
  g.save();g.translate(p.x,p.y)
@@ -101,6 +113,16 @@ function paintIdeas(out,view){
  const im=pictures.get(url)
  if(im.naturalWidth){const q=Math.min(w/im.naturalWidth,h/im.naturalHeight);g.drawImage(im,(w-im.naturalWidth*q)/2,0,im.naturalWidth*q,im.naturalHeight*q)}
  }
+ }else if(kind==='note'){
+ const fold=Math.min(22,w/4,h/4)
+ g.shadowColor='#0009';g.shadowBlur=14;g.shadowOffsetY=7
+ g.beginPath();g.moveTo(0,0);g.lineTo(w,0);g.lineTo(w,h-fold);g.lineTo(w-fold,h);g.lineTo(0,h);g.closePath();g.fill()
+ g.shadowBlur=g.shadowOffsetY=0;g.fillStyle='#50300024';g.fillRect(0,0,w,18)
+ g.beginPath();g.moveTo(w-fold,h);g.lineTo(w-fold,h-fold);g.lineTo(w,h-fold);g.closePath();g.fillStyle='#fff9';g.fill()
+ g.fillStyle='#f9eed991';g.rotate(-.05);g.fillRect(w*.28,-4,w*.44,18)
+ }else if(kind==='block'){
+ g.beginPath();g.roundRect(0,0,w,h,10);g.fillStyle='#18252e';g.fill();g.lineWidth=2;g.stroke()
+ g.fillStyle=color;g.beginPath();g.roundRect(7,8,5,h-16,3);g.fill()
  }else{
  g.beginPath()
  if(kind==='circle')g.ellipse(w/2,h/2,w/2,h/2,0,0,Math.PI*2)
@@ -108,10 +130,10 @@ function paintIdeas(out,view){
  if(kind==='frame')g.stroke()
  else if(kind!=='text'){g.shadowColor='#0006';g.shadowBlur=10;g.shadowOffsetY=6;g.fill();g.shadowBlur=g.shadowOffsetY=0}
  }
- g.fillStyle=['frame','text','image','ink'].includes(kind)?color:'#20251f'
+ g.fillStyle=kind==='block'?'#f3f5fc':['frame','text','image','ink'].includes(kind)?color:'#20251f'
  g.font='600 17px sans-serif'
- const margin=kind==='circle'?25:14
- let y=kind==='image'?h+18:margin+15
+ const margin=kind==='circle'?25:kind==='block'?22:14
+ let y=kind==='image'?h+18:kind==='note'?42:margin+15
  for(const line of p.text.split('\n')){
  let buf=''
  for(const ch of line){
@@ -135,21 +157,29 @@ function drawIdeas(){
  const select=Object.entries({scene:'Сцена',episode:'Серия',film:'Весь фильм'}).map(([v,n])=>b('scope:'+v,n,'','hard '+(pageScope===v?'latched':''))).join('')
  const colors=papers.map((v,i)=>'<button class="swatch" aria-label="Цвет '+(i+1)+'" style="background:'+v+'" data-op="paperColor:'+i+'"></button>').join('')
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<main class="ideasMain"><div class="boardTop"><h2>Доска идей</h2>'+select+b('episodes',sceneTitle(),'down','scene hard')+'<input id="ideaSearch" value="'+esc(searchTerm)+'" placeholder="Поиск по доске">'+btn('png','PNG','export')+'</div><div class="boardTop">'+
- btn('note','Стикер','plus')+btn('text','Текст')+btn('block','Блок')+btn('circle','Круг')+btn('frame','Рамка')+btn('ink','Кисть','pen',penMode==='ink')+btn('wire','Связь','right',penMode==='wire')+b('chooseAsset:idea','Архив','archive','hard')+b('ideaFile','С диска','upload','hard')+btn('story','Планы сцены','frames')+'</div>'+
+ btn('note','Стикер','plus')+btn('text','Текст')+btn('block','Блок')+btn('circle','Круг')+btn('frame','Рамка')+btn('ink','Кисть','pen',penMode==='ink')+btn('wire',penMode==='wire'?'Отмена связи':'Соединить','right',penMode==='wire')+'<span id="wireHelp" role="status"></span>'+b('chooseAsset:idea','Архив','archive','hard')+b('ideaFile','С диска','upload','hard')+btn('story','Планы сцены','frames')+'</div>'+
  '<div class="universe"><canvas id="ideaPaper" tabindex="0" aria-label="Доска. Двойной щелчок создаёт или открывает заметку."></canvas><div class="zoomBar">'+btn('minus','−')+'<span id="scaleLabel"></span>'+btn('plus','+')+btn('fit','Показать всё')+'</div></div>'+
  '<div class="boardTop">'+colors+btn('edit','Править','pen')+btn('copy','Копия','copy')+btn('unlink','Снять связи')+btn('delete','Удалить','x')+'<small>'+(penMode==='wire'?'Выбери две карточки подряд':penMode==='ink'?'Зажми и рисуй. Нажми «Кисть» для выхода.':'Тяни фон для перемещения, угол — для размера. Масштаб меняется колесом.')+'</small></div></main></div>'
  const c=paper()
+ wireTip=null;c.dataset.mode=penMode
+ const hint=()=>{$('#wireHelp').textContent=penMode==='wire'?(focusNode()?'② Куда? Нажми вторую карточку · Esc':'① Откуда? Выбери первую карточку · Esc'):''}
+ hint()
  const world=e=>[(e.offsetX-cam.x)/cam.k,(e.offsetY-cam.y)/cam.k]
  const hit=(x,y)=>pageData().nodes.slice().reverse().find(p=>inside(p,x,y))
- c.ondblclick=e=>{if(busy)return;const pos=world(e),p=hit(...pos);if(p){focusCard=p.id;editNote()}else newCard('note','','',pos)}
+ c.addEventListener('pointermove',ev=>{
+ if(penMode==='wire'&&focusNode()){wireTip=world(ev);paintIdeas()}
+ })
+ c.ondblclick=e=>{if(busy||penMode!=='select')return;const pos=world(e),p=hit(...pos);if(p){focusCard=p.id;editNote()}else newCard('note','','',pos)}
  c.onwheel=e=>{e.preventDefault();zoomIdeas(Math.exp(-e.deltaY*.0015),e.offsetX,e.offsetY)}
  c.onpointerdown=e=>{
  if(busy||e.button>1)return
  const [x,y]=world(e),p=hit(x,y),chosen=focusNode()
  if(penMode==='wire'){
- if(!p)return
- if(chosen&&chosen!==p){change(()=>pageData().edges.push([chosen.id,p.id]),false);focusCard='';penMode='select';drawIdeas()}
- else{focusCard=p.id;paintIdeas()}return
+ if(!p){focusCard='';wireTip=null;hint();paintIdeas();return}
+ if(chosen&&chosen!==p){
+ if(!pageData().edges.some(([a,b])=>a===chosen.id&&b===p.id))change(()=>pageData().edges.push([chosen.id,p.id]),false)
+ focusCard='';penMode='select';drawIdeas()
+ }else{focusCard=p.id;wireTip=null;hint();paintIdeas()}return
  }
  c.setPointerCapture(e.pointerId)
  let moved=false,line=null
@@ -199,7 +229,7 @@ function ideaCommand(op,k,z){
  if(op==='paperColor'){penColor=+k;if(focusNode())change(()=>focusNode().color=papers[penColor]);return}
  if(op!=='ideaTool')return copilotCommand(op,k,z)
  const pg=pageData(),p=focusNode()
- if(k==='ink'||k==='wire'){penMode=penMode===k?'select':k;focusCard='';return drawIdeas()}
+ if(k==='ink'||k==='wire'){penMode=penMode===k?'select':k;if(penMode!=='wire')focusCard='';return drawIdeas()}
  if(Object.hasOwn(shapes,k))return newCard(k)
  if(k==='fit')return fitAll()
  if(k==='plus'||k==='minus')return zoomIdeas(k==='plus'?1.2:1/1.2)
@@ -218,7 +248,14 @@ function ideaCommand(op,k,z){
  }
  if(!p)return toast('Сначала выбери карточку')
  if(k==='copy')return change(()=>{const clone={...jsonCopy(p),x:p.x+36,y:p.y+36,id:uid(),lock:false};pg.nodes.push(clone);focusCard=clone.id})
+ if(k==='delete'&&p.lock)return toast('Сними закрепление через «Править»')
  if(k==='delete'||k==='unlink')return change(()=>{pg.edges=pg.edges.filter(edge=>!edge.includes(p.id));if(k==='delete'){pg.nodes=pg.nodes.filter(n=>n!==p);focusCard=''}})
 }
 window.addEventListener('resize',()=>{if(tab==='ideas')paintIdeas()})
 
+
+document.addEventListener('keydown',e=>{
+ if(tab!=='ideas'||modal.open||busy||e.repeat||e.target.closest?.('input,textarea,select,[contenteditable]'))return
+ if(e.key==='Escape'){focusCard='';penMode='select';drawIdeas()}
+ if(e.key==='Delete'&&focusNode()){e.preventDefault();ideaCommand('ideaTool','delete')}
+})
