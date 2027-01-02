@@ -142,6 +142,7 @@ function checkFilm(f){
  }
  if(s.frameOptions!==undefined&&(!Array.isArray(s.frameOptions)||s.frameOptions.some(id=>!scoped(id,'image'))))fail()
  if(s.space!==undefined){try{geometry(s.space)}catch{fail()};if(!['OpenAI','Claude'].includes(s.space.service))fail()}
+ if(s.videoRatio!==undefined&&!['16:9','9:16','1:1','4:3','3:4','21:9'].includes(s.videoRatio))fail()
  if(s.frameResult!==undefined&&!scoped(s.frameResult,'image'))fail()
  if(s.audioRoles!==undefined&&(!dict(s.audioRoles)||Object.entries(s.audioRoles).some(([id,v])=>!scoped(id,'audio')||!['voice','sound','music'].includes(v))))fail()
  if(s.videoSeconds!==undefined&&(!dict(s.videoSeconds)||Object.values(s.videoSeconds).some(v=>!Number.isFinite(v))))fail()

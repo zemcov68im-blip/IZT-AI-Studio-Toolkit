@@ -38,7 +38,8 @@ const binOf=a=>kind(a)==='image'?'picture':kind(a)==='video'?'motion':audioBin(a
 const pickedRefs=()=>references(f,s).filter(a=>['image','audio','video'].includes(kind(a)))
 const imageInputs=()=>[...new Set([...(s.withBase!==false?[asset(f,s.image)]:[]),...pickedRefs().filter(a=>kind(a)==='image'&&a.id!==s.image)])].filter(Boolean)
 const taskBody=()=>typeof s.cuePrompt==='string'?s.cuePrompt:promptFor(f,s).split('\n').filter(l=>!/^@(Video|Audio|Image)\d+ /.test(l)).join('\n')
-const videoText=()=>s.videoDraft??taskBody()
+const ratioLabel=(model=selectedModel())=>shotRatio(model)==='auto'?'По первому кадру':shotRatio(model)
+const videoText=()=> (s.videoDraft??taskBody()).replace(/^(?:\d+:\d+|По первому кадру) · (?=\d+ fps · )/m,ratioLabel()+' · ')
 const frameText=()=>s.frameDraft??taskBody().split('\n').filter(l=>!/^Звук —|^Реплика —/.test(l)).join('\n')
 const audioText=()=>audioJob().text??({speech:s.dialogue,sound:s.sound,ambience:s.sound,theme:shotPeople(f,s).map(p=>p.name).join(', '),music:s.action,song:''})[soundType()]
 function switchKey(op,label,ic,active,sub=''){
@@ -192,11 +193,11 @@ function labActions(copy){
 }
 function framePage(){
  const a=asset(f,s.image),dest=frameDest(),tool=frameOp()
- const active=asset(f,s.frameResult)||a
+ const active=asset(f,s.frameResult)
  return '<div class="labGrid frameGrid"><section class="workBay">'+
- '<div class="labHead"><h3>'+(active&&active!==a?'Последний результат':'Главный кадр')+'</h3>'+'</div>'+
- '<button class="frameGlass keyArt" data-op="'+(active?'inspectMedia:'+active.id:'browse:main')+'">'+(active?img(active):ico('image',46)+'<span>Выбрать кадр из архива</span>')+'</button>'+
- artResults()+'<div class="actions">'+b('browse:main','Выбрать главный','archive','hard')+b('loadBin:main','Загрузить кадр','upload','hard')+
+ '<div class="labHead"><h3>'+(active?'Последний результат':'Результат генерации')+'</h3>'+'</div>'+
+ '<button class="frameGlass keyArt" data-op="'+(active?'inspectMedia:'+active.id:'browse:main')+'">'+(active?img(active):ico('image',36)+'<span>Результата пока нет · выбрать исходник</span>')+'</button>'+
+ artResults()+(a?'<div class="baseFrame">'+img(a)+'<small>Исходник · '+esc(a.name)+'</small></div>':'')+'<div class="actions">'+b('browse:main','Выбрать главный','archive','hard')+b('loadBin:main','Загрузить кадр','upload','hard')+
  (active&&active!==a?b('makeMain:'+active.id,'Сделать главным','check','hard'):'')+'</div>'+
  (a?'<label class="row"><input id="withBase" type="checkbox" '+(s.withBase!==false?'checked':'')+'>Использовать главный кадр как образец</label>':'')+
  bins(['picture'],a=>imageInputs().includes(a))+'</section>'+
@@ -266,6 +267,7 @@ function productionField(el){
  const v=el.value
  if(!el.closest('main.lab'))return false
  if(knobInput(el))return true
+ if(el.id==='videoRatio'){if(v!==(s.videoRatio||''))change(()=>{if(v)s.videoRatio=v;else delete s.videoRatio});return true}
  if(el.id==='screenTake'){s.screenTake=v;persist();draw();return true}
  let paint=false
  switch(el.id){

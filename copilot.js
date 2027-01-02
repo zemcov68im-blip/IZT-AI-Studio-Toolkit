@@ -8,7 +8,7 @@ const serviceFor=()=>services.includes(sc.chatService)?sc.chatService:'OpenAI'
 const canUse=k=>!!(token&&meters()[k]?.configured)
 const recent=k=>(sc.consultations||[]).filter(t=>t.service===k)
 const leftNow=m=>m?.cap==null?null:Math.max(0,m.cap-m.used)
-const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.6.0/IZT-Studio-Windows.zip'
+const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.7.0/IZT-Studio-Windows.zip'
 function meterCard(k,compact=false){
  const m=meters()[k],left=leftNow(m)
  const stateText=!token?'На компьютере':!m?'Нет данных':!m.configured?'Нет ключа':left===0?'Стоп':'Ключ задан'
@@ -180,9 +180,9 @@ const displayService=k=>k==='OpenAI'?'GPT':k
 function estimate(review=false){
  const el=id=>document.getElementById(id)?.value
  const field=id=>review?el(id):undefined
- let op=field('generator')||(tab==='frames'?frameOp():tab==='video'?'video':tab==='audioLab'?(isSuno()?'suno':soundOp()):'')
+ let op=field('generator')||(!review&&tab==='director'&&byShot()?'image':tab==='frames'?frameOp():tab==='video'?'video':tab==='audioLab'?(isSuno()?'suno':soundOp()):'')
  if(review&&(field('brief')!=null||field('chatQuestion')!=null||field('layoutRequest')!=null))op=''
- let key=field('brief')!=null?'OpenAI':tab==='space'?spaceJob().service:tab==='script'?'OpenAI':serviceFor()
+ let key=field('brief')!=null?'OpenAI':tab==='space'?spaceJob().service:['script','director'].includes(tab)?'OpenAI':serviceFor()
  let volume='',n=1,rate
  if(op==='video'){
  key=field('model')||selectedModel();n=Number(field('secondsGen')??videoLength(key));volume=numberText(n)+' с'
@@ -197,11 +197,16 @@ function estimate(review=false){
  const length=Array.from((field('genText')??audioText()).trim()).length
  n=length/1000;volume=numberText(length)+' зн.'
  }else{
- const chars=review?[field('brief'),field('context'),field('chatContext'),field('chatQuestion'),field('layoutRequest')].join('').length:tab==='assistant'?(sc.chatDraft||'').length:tab==='space'?spaceJob().inputs.length:0
+ const chars=review?[field('brief'),field('context'),field('chatContext'),field('chatQuestion'),field('layoutRequest')].join('').length:tab==='assistant'?(sc.chatDraft||'').length:tab==='space'?spaceJob().inputs.length:['director','script'].includes(tab)?(sc.script||'').length:0
  if(chars)volume=chars+(!review&&tab==='space'?' реф.':' зн.')
- if(!review&&!['assistant','script','space'].includes(tab))return null
+ if(!review&&!['director','assistant','script','space'].includes(tab))return null
  }
  return {key,work:(volume?' · '+volume:'')+(n>0?priceText(rate||key,n):''),low:meterLow(key)}
+}
+function costBlock(){
+ const p=estimate()
+ if(!p)return ''
+ return '<button type="button" class="jobPrice hard '+(p.low?'danger':'')+'" data-op="rates56"><strong>'+esc(displayService(p.key)+' · 1 запрос'+p.work)+'</strong><span>'+(p.work.includes('≈')?'Мои тарифы':'Задать цену')+'</span></button>'
 }
 function railHTML(){
  if(!s||!sc)return ''
@@ -213,7 +218,7 @@ function railHTML(){
  return '<button type="button" class="railCell '+(meterLow(k,0)?'danger':'')+'" data-op="limits" aria-label="'+esc(hint)+'" title="'+esc(hint)+'"><strong>'+esc(displayService(k))+'</strong><span>'+numberText(m?.used)+' / '+numberText(left)+'</span></button>'
  }).join('')
  const total=token&&cloud.control?numberText(Object.values(meters()).reduce((a,m)=>a+m.used,0)):'—'
- return '<small>IZT · '+total+'<br>расход / остаток</small>'+counts+(plan?'<button class="railCell forecast '+(plan.low?'danger':'')+'" type="button" data-op="rates56" title="Прогноз по моим тарифам"><strong>'+esc(displayService(plan.key))+'</strong><span>'+esc('1 запрос'+plan.work)+'</span></button>':'')
+ return '<small>IZT · '+total+'<br>расход / остаток</small>'+counts+(plan&&!Object.hasOwn(genNames,tab)?'<button class="railCell forecast '+(plan.low?'danger':'')+'" type="button" data-op="rates56" title="Прогноз по моим тарифам"><strong>'+esc(displayService(plan.key))+'</strong><span>'+esc('1 запрос'+plan.work)+'</span></button>':'')
 }
 function counterRail(){return '<div id="counterRail" role="group" aria-label="Лимиты вызовов IZT за месяц">'+railHTML()+'</div>'}
 function groupedJobs(jobs){
@@ -222,19 +227,23 @@ function groupedJobs(jobs){
  return Object.entries(rows)
 }
 function queueAllowed(jobs){return groupedJobs(jobs).every(([k,x])=>leftNow(meters()[k])==null||leftNow(meters()[k])>=x.count)}
-function refreshRail(){
+function refreshRail(opening=false){
  const rail=$('#counterRail')
  if(rail)rail.innerHTML=railHTML()
+ const cost=$('.jobPrice');if(cost)cost.outerHTML=costBlock()
  const box=$('#prediction56')
- if(!box)return
+ if(!box||!opening&&!modal.open)return
  let rows
  if($('#queueState')){
- rows=groupedJobs(sceneJobs()).map(([k,x])=>[k,x.count,' · '+x.time+' с'+priceText(k,x.time)])
+ const queue=$('#queueState')
+ const next=Number(queue.dataset.sent||0)
+ rows=groupedJobs(sceneJobs().slice(next)).map(([k,x])=>[k,x.count,' · '+x.time+' с'+priceText(k,x.time)])
  }else{
  const p=estimate(true)
  if(!p)return
  rows=[[p.key,1,p.work]]
  }
+ if(!rows.length){box.textContent='Очередь выполнена';return}
  box.innerHTML=rows.map(([k,count,work])=>{
  const l=leftNow(meters()[k])
  return '<div class="'+(meterLow(k,count)?'danger':'')+'">'+esc(displayService(k)+' · '+count+' запр.'+work+' · '+(l==null?(token?'без лимита IZT':'остаток доступен на ПК'):l<count?'не хватает вызовов IZT':'останется '+(l-count)+' из '+meters()[k].cap))+'</div>'
@@ -244,7 +253,7 @@ function decorateForecast(title){
  if((modal.querySelector('#brief')&&modal.querySelector('#context'))||modal.querySelector('#chatQuestion'))modal.classList.add('scriptDesk')
  if(!$('#generator')&&!$('#brief')&&!$('#chatQuestion')&&!$('#layoutRequest')&&!$('#queueState')&&title!=='Проверка · Suno')return
  modal.querySelector('header').insertAdjacentHTML('beforeend','<section id="prediction56" aria-live="polite"></section>')
- if(!$('#generator'))refreshRail()
+ if(!$('#generator'))refreshRail(true)
 }
 for(const event of ['input','change'])document.addEventListener(event,e=>{
  if(e.target.matches('input,textarea,select'))queueMicrotask(refreshRail)

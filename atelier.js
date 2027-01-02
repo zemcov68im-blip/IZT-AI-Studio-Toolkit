@@ -5,6 +5,11 @@ const banks={character:'Изображения',motion:'Видеореферен
 function castBin(a,p){
  return kind(a)==='video'?'motion':kind(a)==='audio'?'voice':(p.boards?p.boards.includes(a.id):a.role==='storyboard')?'storyboard':'character'
 }
+function castFolders(p,i){
+ const labels={character:'Кадры',motion:'Видео',voice:'Аудио',storyboard:'Раскадровки'}
+ const iconsByType={character:'image',motion:'video',voice:'sound',storyboard:'board'}
+ return '<div class="refFolders">'+Object.entries(labels).map(([k,label])=>b('castRefs:'+i+':'+k,label+' · '+p.refs.filter(id=>castBin(asset(f,id),p)===k).length,iconsByType[k],'hard')).join('')+b('castText:'+i,'Описания · '+Number(!!p.look),'page','hard')+'</div>'
+}
 function castSummary(p){
  return Object.entries(banks).map(([k,t])=>t+' '+p.refs.filter(id=>castBin(asset(f,id),p)===k).length).join(' · ')
 }
@@ -71,7 +76,7 @@ function drawSpace(){
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<main class="main lab atelier"><div class="labHead"><h1>3D-визуализация</h1>'+b('episodes',sceneTitle(),'down','scene hard')+sel('filmPlan','План',idx(),Object.fromEntries(sc.shots.map((x,i)=>[i,pad(i+1)+' · '+nameShot(x)])))+'</div>'+
  '<div class="labGrid"><section class="workBay"><div class="labHead"><h3>Макет сцены · метры</h3>'+b('blocks','Объекты · '+j.objects.length,'cube','hard')+'</div><canvas id="modelGlass" width="1080" height="608"></canvas><div class="spacedials">'+controls+'</div>'+nativePanel()+'<div class="actions">'+b('spaceShot','В раскадровку','image','hard')+b('exportSet:blend','Blender','cube','hard')+b('exportSet:fbx','FBX · UE5 / 3ds Max','export','hard')+'</div><small>Поверни макет мышью. Для файлов .blend и .fbx нужен Blender на ПК. Геометрия упрощённая.</small></section>'+
  '<section class="workBay"><h3>Кадры и чертежи · '+j.inputs.length+' / 6</h3><div class="modelShots">'+inpList+'</div><div class="actions">'+b('spaceFile','Загрузить','upload','hard')+b('chooseAsset:space','Архив','archive','hard')+b('spacePlan','Из плана','frames','hard')+'</div><small>JPG, PNG, WebP. Чертёж приложи как изображение с размерами.</small>'+
- inp('spacePrompt','Промпт постановки',j.prompt,'Что построить, где камера, какие размеры известны?','area','rows="4"')+'<div class="actions">'+ass+'</div><div class="launch">'+b('solveSpace','Предложить 3D-макет','star','fire hard')+'</div><p>'+esc(j.report||'ИИ предложит расстановку по выбранным изображениям. Проверь размеры перед применением.')+'</p></section></div></main>'+strip()+'</div>'
+ costBlock()+inp('spacePrompt','Промпт постановки',j.prompt,'Что построить, где камера, какие размеры известны?','area','rows="4"')+'<div class="actions">'+ass+'</div><div class="launch">'+b('solveSpace','Предложить 3D-макет','star','fire hard')+'</div><p>'+esc(j.report||'ИИ предложит расстановку по выбранным изображениям. Проверь размеры перед применением.')+'</p></section></div></main>'+strip()+'</div>'
  const c=$('#modelGlass')
  c.onpointerdown=e=>{if(busy)return;c.setPointerCapture(e.pointerId);remember();const start=e.clientX,angle=spaceJob().angle
  c.onpointermove=ev=>{const d=$('[data-space=angle]');d.value=angle+Math.round((ev.clientX-start)/2);updateDial(d)}
@@ -168,7 +173,7 @@ function sunoLaunch(){
 }
 function sunoPanel(){
  const j=audioJob(),song=soundType()==='song'
- return '<div class="genConfig"><div class="configTitle">Suno · '+(sunoTools?.length?'Подключено':sunoTools?'Нет доступных команд создания':'Вход через аккаунт Suno')+'</div><p>Создание в Windows через официальный MCP. Списываются кредиты Suno. Готовую запись можно добавить на дорожку через «Загрузить звук».</p><a target="_blank" rel="noopener noreferrer" href="https://suno.com/me">Библиотека Suno ↗</a></div>'+
+ return '<div class="genConfig">'+costBlock()+'<div class="configTitle">Suno · '+(sunoTools?.length?'Подключено':sunoTools?'Нет доступных команд создания':'Вход через аккаунт Suno')+'</div><p>Создание в Windows через официальный MCP. Списываются кредиты Suno. Готовую запись можно добавить на дорожку через «Загрузить звук».</p><a target="_blank" rel="noopener noreferrer" href="https://suno.com/me">Библиотека Suno ↗</a></div>'+
  inp('songTitle','Название',j.songTitle??nameShot(s))+inp('audioText','Стиль, настроение и инструменты',audioText(),'Описание музыки','area','rows="5"')+
  (song?inp('lyrics','Твой текст песни',j.lyrics||'','','area','rows="6"'):'')+b('audioCopy','Скопировать задание','copy','hard')+
  (j.receipt?'<h3>Последний ответ Suno</h3><pre class="packet">'+esc(j.receipt)+'</pre>':'')
@@ -235,6 +240,10 @@ function atelierCommand(op,k,z){
  case 'clearLayer':layers.delete(editKey());return draw()
  case 'file26':{const item=exports26.get(editKey())[i];return download('IZT-'+pad(i+1)+'.'+item.fmt,item.blob)}
  case 'pickArt':return change(()=>s.frameResult=k)
+ case 'castText':{
+ const hero=f.people[i]
+ return pop(hero.name+' · Текстовые референсы','<p>Эти описания входят в промпты планов с этим героем. Уже написанные вручную промпты сохранятся.</p>'+inp('refLook','Внешность, одежда, характер, поведение и речь',hero.look,'Что должно оставаться неизменным во всех сериях?','area','rows="13"'),'Сохранить',()=>change(()=>hero.look=val('refLook')),true)
+ }
  case 'castRefs':return castRefs(i,z)
  case 'castBind':{
  const bank=modal.dataset.bank;change(()=>castBind(f.people[i],asset(f,z),bank));return castRefs(i,bank)

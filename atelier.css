@@ -127,3 +127,42 @@
  #modal.scriptDesk textarea{min-height:140px;height:30dvh;padding:9px}
 }
 
+
+#app button.jobPrice{width:100%;display:flex;justify-content:space-between;align-items:center;gap:6px;min-height:30px;padding:5px 12px;border:1px solid #68cfff;border-radius:8px;background:linear-gradient(#0769d6,#044eab);color:white;box-shadow:inset 0 1px #ffffff42,0 2px 3px #0005;text-shadow:none;font-size:13px;margin:6px 0;white-space:normal}
+#app button.jobPrice.danger{background:#a41422;border-color:#ff756a}
+#app button.jobPrice:active{box-shadow:inset 0 3px 7px #0009;transform:translateY(1px)}
+#app .jobPrice span{font-size:12px;text-decoration:underline}
+.emptyMonitor{display:grid;justify-items:center;gap:8px;color:#c5c6bf;padding:12px}
+#app .baseFrame{display:flex;gap:10px;align-items:center;margin-block:7px}
+#app .baseFrame img{width:74px;height:46px;object-fit:contain;background:#151515;border-radius:6px}
+#app .lab #videoRack{padding:10px 12px}
+#app #videoRack :is(.labHead,.modes,.keyTitle,.rackHead h3){margin:0;gap:6px}
+#app #videoRack :is(h3,.keyTitle span,.modeKey){font-size:12px}
+#app #videoRack .modeKey{min-height:26px;padding:3px 8px}
+#app #videoRack .rackHelp{font-size:12px;line-height:1.4;margin:0 0 3px;color:#e3ddcf}
+#app #videoRack .rackHelp summary{cursor:pointer;width:fit-content}
+#app .lab #videoRack .compact{margin:4px 0 8px;gap:6px;padding:5px}
+#app .lab #videoRack .pose{flex-basis:126px;min-width:126px;gap:3px}
+#app #videoRack .compact :is(.keyArt,.blankPose){height:62px;max-height:62px}
+#app #videoRack .compact .blankPose{min-width:98px}
+#app #videoRack .between{padding:0 2px 3px;gap:6px}
+#app .refFolders{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+#app .refFolders button.hard{padding:6px 12px;font-size:13px;gap:7px}
+#app .person>img{width:clamp(128px,20vw,300px);max-height:190px;object-fit:contain;background:#191918}
+#app .person .grow{min-width:0}
+#ideaPaper[data-mode=ink],#ideaPaper[data-mode=ink]:active{cursor:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2232%22%20height%3D%2232%22%3E%3Cpath%20d%3D%22M2%2030L5%2020L22%203Q24%201%2026%203L29%206Q31%208%2029%2010L12%2027Z%22%20fill%3D%22%23ffda59%22%20stroke%3D%22%23101210%22%20stroke-width%3D%222%22%2F%3E%3Cpath%20d%3D%22M2%2030L5%2020L12%2027Z%22%20fill%3D%22%23fff3cd%22%2F%3E%3Cpath%20d%3D%22M2%2030L4%2025L7%2028Z%22%20fill%3D%22%23181818%22%2F%3E%3Cpath%20d%3D%22M20%205L27%2012L30%209L23%202Z%22%20fill%3D%22%23ff7869%22%2F%3E%3Cpath%20d%3D%22M9%2022L22%209%22%20stroke%3D%22%239e6300%22%20stroke-width%3D%222%22%2F%3E%3C%2Fsvg%3E") 2 30,crosshair}
+#ideaPaper[data-mode=wire]{cursor:crosshair}
+#wireHelp:empty{display:none}
+#wireHelp{font-size:13px;font-weight:bold;color:#d4ff92;white-space:nowrap;background:#253222;padding:5px 9px;border-radius:5px}
+@media(min-width:1200px){
+ #app #videoRack{display:grid;grid-template-columns:1fr;min-width:0;grid-template-columns:minmax(0,1fr)}
+ #app #videoRack .rackHelp:not([open]){margin:-24px auto 4px 163px;align-self:start;z-index:1}
+ #app #videoRack .rackHead .modes{max-width:52%}
+}
+@media(max-width:720px){
+ #app .person{flex-direction:column;align-items:stretch}
+ #app .person>img{width:100%}
+ #app #videoRack .keyTitle{flex-wrap:wrap}
+ #app #videoRack .compact .between{min-width:0}
+}
+

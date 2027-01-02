@@ -69,7 +69,7 @@ jobs:
           path: IZT-Studio-Windows.zip
           retention-days: 1
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish IZT AI Studio Toolkit 5.6.0'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Publish IZT AI Studio Toolkit 5.7.0'
     needs: [test, windows]
     runs-on: ubuntu-latest
     permissions:
@@ -85,6 +85,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          zip -q IZT-AI-Studio-Toolkit-5.6.0.zip index.html classic.html LICENSE README.md logo.svg izt.ico demo.webp example.json generate.py studio.py workspace.py providers.py stage.py start.bat studio.css room.css room.js switches.js keys.css texture.js control.css control.js atelier.js canvas.js atelier.css suno_bridge.py IZT_Link.py native.py image26.py production.js concrete.css copilot.js metering.py director.js console.css opening.webp app.js core.js ai.js edit.js
-          gh release create v5.6.0 --target "$GITHUB_SHA" --title "IZT AI Studio Toolkit 5.6.0" --notes-file CHANGELOG.md IZT-AI-Studio-Toolkit-5.6.0.zip IZT-Studio-Windows.zip
-          gh release view v5.6.0 --json url,assets
+          zip -q IZT-AI-Studio-Toolkit-5.7.0.zip index.html classic.html LICENSE README.md logo.svg izt.ico demo.webp example.json generate.py studio.py workspace.py providers.py stage.py start.bat studio.css room.css room.js switches.js keys.css texture.js control.css control.js atelier.js canvas.js atelier.css suno_bridge.py IZT_Link.py native.py image26.py production.js concrete.css copilot.js metering.py director.js console.css opening.webp app.js core.js ai.js edit.js
+          gh release create v5.7.0 --target "$GITHUB_SHA" --title "IZT AI Studio Toolkit 5.7.0" --notes-file CHANGELOG.md IZT-AI-Studio-Toolkit-5.7.0.zip IZT-Studio-Windows.zip
+          gh release view v5.7.0 --json url,assets
