@@ -38,7 +38,7 @@ function scopeTakes(film){
  if(!owners.has(t.asset))owners.set(t.asset,new Set())
  owners.get(t.asset).add(e.id)
  }
- for(const e of film.episodes)for(const x of filmShots(e))for(const id of [...x.refs,x.image,x.overlay])if(owners.has(id))owners.get(id).add(e.id)
+ for(const e of film.episodes)for(const x of filmShots(e))for(const id of [...x.refs,x.image,x.overlay,x.keys?.last,x.keys?.first,...(x.keys?.middle||[])])if(owners.has(id))owners.get(id).add(e.id)
  for(const p of film.people)for(const id of p.refs)owners.delete(id)
  for(const a of film.assets)if(a.role==='take'&&!a.episode&&owners.get(a.id)?.size===1)a.episode=[...owners.get(a.id)][0]
 }
@@ -443,9 +443,9 @@ function drawDesk(){
 }
 function studioMenu(){
  const jump=k=>b('tab:'+k,screens[k],k,tab===k?'nav on':'nav')
- return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=520#face"></use><use class="clapper" href="logo.svg?v=520#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
+ return '<aside><button data-op="films" class="brand" aria-label="IZT AI Studio · Мои студии"><svg aria-hidden="true" class="brandMark" viewBox="0 0 360 360"><use href="logo.svg?v=530#face"></use><use class="clapper" href="logo.svg?v=530#arm"></use></svg><b>IZT <em>AI</em> Studio</b></button>'+
  '<button data-op="films" class="film">'+img(asset(f,f.cover)||sharedAssets().find(a=>kind(a)==='image'))+'<span><small>'+esc(st.name)+'</small><strong>Мои фильмы</strong></span>'+ico('down',15)+'</button>'+
- b('episodes','Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep),'down','legend seriesLabel direct')+['director','assistant','script','board','video','takes','desk','edit','team'].map(jump).join('')+
+ b('episodes','Сезон '+pad(ep.season)+' · Серия '+episodeNumber(ep),'down','legend seriesLabel direct')+['director','assistant','script','board','frames','video','audioLab','takes','desk','edit','team'].map(jump).join('')+
  '<div class="legend">Мир фильма</div>'+['people','archive','memory'].map(jump).join('')+
  '<div class="push"></div>'+(f.demo?b('studio','Создать студию','plus','startStudio')+b('import','Открыть фильм','archive','white openFilm'):'')+
  '<div class="utilities">'+b('settings','Настройки','settings','nav')+ib('help','help','Как работать')+'</div></aside>'

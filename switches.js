@@ -2,7 +2,7 @@
 // A visit to another panel never dispatches, approves or rewinds a task.
 const stageNames=['Текст','Режиссура','Изображение','Звук','Монтаж','Просмотр']
 const stageSymbols=['script','takes','paint','sound','edit','play']
-const stagePages=['script','board','video','desk','edit','edit']
+const stagePages=['script','board','frames','audioLab','edit','edit']
 let browsing=null
 const routeKey=()=>[f.id,ep.id,sc.id,recipient().id,stageOf(),routeOf()?.stamp].join('/')
 const viewed=()=>browsing?.key===routeKey()?browsing.step:stageOf()
@@ -33,7 +33,7 @@ function peekContent(step){
  let plans=coveredPlans()
  if(step===1&&current===1)plans=breakdown(r.source).plans
  const titles=['Авторская','Режиссура','Изображение','Звук','Монтаж','Просмотр']
- const actions=['Править текст','Править планы','Видеогенераторы','Цвет и звук','К монтажу','Смотреть сцену']
+ const actions=['Править текст','Править планы','Создание кадров','Звук и музыка','К монтажу','Смотреть сцену']
  const action=step===0?'editAuthor':step===5?'play:all':'tab:'+stagePages[step]
  const help=['Слева можно изменить текст и передать его заново.','Проверь действие, камеру и длительность. Планы редактируются в раскадровке.','Назначь кадры или открой панель видео.','Открой пульт нужного плана, чтобы проверить дорожки.','Проверь порядок планов и склейки.','Просмотри текущую версию. Статус заданий не изменится.']
  return '<div class="receiverScroll delivered">'+stagePreview(s)+'<div class="dispatch peek" role="status">'+ico('guide',14)+'Проверка　·　Текущий этап — '+stageNames[current]+'</div>'+
@@ -134,33 +134,6 @@ document.addEventListener('change',ev=>{
 Object.assign(icons,{minus:'M5 12H19',limits:'M3 19V12H7V19ZM10 19V6H14V19ZM17 19V3H21V19Z',assistant:'M3 4H21V17H11L5 21V17H3ZM7 9H17M7 13H13'})
 Object.assign(screens,{video:'Видеогенераторы',assistant:'ИИ и лимиты'})
 const selectedModel=()=>Object.hasOwn(cuts,s.videoModel)?s.videoModel:Object.keys(cuts)[0]
-function videoPage(){
- const model=selectedModel(),[lo,hi]=cuts[model],files=sentFiles('video')
- const n=clipValue(Math.ceil(secs(s,f)),lo,hi)
- const prompt=s.videoDraft??promptFor(f,s),hasMedia=files.some(x=>kind(x)!=='audio')
- const pin=files.map(a=>'<div class="pinned">'+cardRef(a)+'<span>'+esc(a.name)+'</span>'+ib('download:'+a.id,'export','Скачать файл')+'</div>').join('')
- const problem=!hasMedia?'Добавь первый кадр или видеореференс.':model==='Kling 4.0'&&files.some(a=>kind(a)==='audio')?'В этом профиле нет аудиовхода. Отключи звуковые референсы в «Исходниках» перед отправкой.':''
- const live=!!(token&&cloud.tools.fal)
- return '<section class="videoBay">'+
- '<div class="videoModels">'+Object.keys(cuts).map((name,i)=>'<button data-op="profile:'+i+'" class="profile" aria-pressed="'+(model===name)+'">'+ico('video',20)+'<span>'+esc(name)+'<small>'+cuts[name].join('–')+' с</small></span><i></i></button>').join('')+'</div>'+
- '<section class="panel"><div class="bayHead">'+sel('filmPlan','План',idx(),Object.fromEntries(sc.shots.map((x,i)=>[i,pad(i+1)+' · '+nameShot(x)])))+b('filmRefs','Исходники','archive','hard')+'</div>'+
- '<div class="videoWork"><div><div class="mainStill">'+(activeSource(s)?art(s):ico('image',50))+'</div>'+b('frame',s.image?'Выбрать другой кадр':'Назначить кадр','image','hard fill')+'</div>'+
- '<div>'+inp('vidDraft','Промпт видео',prompt,'Опиши, что должно произойти в кадре…','area','rows="7"')+
- '<div class="actions">'+b('videoReset','Из плана','sync','hard')+b('videoDownload','Скачать TXT','export','hard')+'</div></div></div>'+
- '<div class="bayHead"><h3>На отправку · '+files.length+'</h3><span>'+f.ratio+'　/　'+n+' с</span></div><div class="pins">'+pin+'</div>'+
- (problem?'<p class="attention">'+esc(problem)+'</p>':'')+
- '<p>'+(live?'Длительность и список материалов можно проверить до платного запроса.':'Сейчас доступна подготовка промпта и материалов. Для запуска нужен ключ fal в настольной студии.')+'</p>'+
- '<div class="actions">'+b('videoReview','Проверить дубль','video','lime')+b('tab:takes','Мои дубли','takes','hard')+b('takeFile','Загрузить дубль','upload','hard')+'</div>'+access()+'</section></section>'
-}
-function videoReview(){
- const prompt=(s.videoDraft??promptFor(f,s)).trim()
- if(!prompt)return toast('Напиши промпт',true)
- generateBox('video')
- const model=selectedModel()
- $('#model').value=model
- $('#model').dispatchEvent(new Event('change',{bubbles:true}))
- $('#genText').value=prompt
-}
 function specialField(el){
  if(el.id==='durationBar'){adjustField('seconds',0,el);return true}
  if(el.id==='filmPlan'){selectShot(+el.value);return true}
@@ -174,13 +147,11 @@ function switchCommand(op,k,z){
  case 'stepField':return adjustField(k,Number(z))
  case 'setState':return adjustField('state',n)
  case 'profile':return change(()=>{s.videoModel=Object.keys(cuts)[n]})
- case 'videoReview':return videoReview()
  case 'filmRefs':ins='refs';draw();$('.inspector').classList.add('show');return
- case 'videoDownload':return download('План-'+pad(idx()+1)+'-'+selectedModel()+'.txt',new Blob([s.videoDraft??promptFor(f,s)],{type:'text/plain;charset=utf-8'}))
  case 'videoReset':return change(()=>{delete s.videoDraft})
  case 'editAuthor':$('#roomText').focus();$('#roomText').scrollIntoView({block:'nearest'});return
  case 'peek':case 'station':return reviewStep(n)
- default:return copilotCommand(op,k,z)
+ default:return productionCommand(op,k,z)
  }
 }
 

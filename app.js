@@ -230,7 +230,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.2.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.3.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -277,8 +277,9 @@ function draw(){
  if(tab==='director')return drawRoom()
  if(tab==='desk')return drawDesk()
  if(tab==='assistant')return drawAssistant()
+ if(['frames','video','audioLab'].includes(tab))return drawLab()
  const main=$('.main'),pos=main?.dataset.tab===tab?main.scrollTop:0,scroll=$('.scroll')?.scrollLeft||0
- const content=({board,video:videoPage,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
+ const content=({board,script:scriptPage,people:peoplePage,archive:archivePage,memory:memoryPage,edit:editPage,takes:takePage,team:teamPage})[tab]()
  $('#app').innerHTML=side()+'<div class="work">'+header()+'<div class="layout"><div class="desk"><main class="main" data-tab="'+tab+'">'+heading()+sceneLine()+content+'</main>'+strip()+'</div>'+inspector()+'</div></div>'
  $('.main').scrollTop=pos;$('.scroll').scrollLeft=scroll;document.title=f.name+' · IZT AI Studio'
  saved(dirty?'Сохраняю…':token?'На диске':'В браузере')
@@ -511,7 +512,7 @@ async function cmd(op,k,z){
  case 'loadFrame':return uploads('frame')
  case 'frame':case 'filesTake':return chooser(op==='frame')
  case 'clear':return change(()=>s.image='')
- case 'setframe':{const edits=modal.open&&$('#aname')?readInfo():{};modal.close();return change(()=>{Object.assign(a,edits);s.image=a.id})}
+ case 'setframe':{const edits=modal.open&&$('#aname')?readInfo():{};modal.close();return change(()=>{Object.assign(a,edits);s.image=a.id;delete s.frameResult})}
  case 'info':return info(a)
  case 'link':{
  const has=references(f,s).includes(a),edits=modal.open&&$('#aname')?readInfo():{}
@@ -564,7 +565,7 @@ document.addEventListener('click',e=>{
 $('#files').onchange=e=>{const files=Array.from(e.target.files);if(files.length)guard(()=>chooseFiles(files))}
 document.addEventListener('focusout',()=>{lastInput=null})
 function control(el){
- if(busy||modal.open||setDeskInput(el)||roomField(el)||specialField(el)||chatField(el))return
+ if(busy||modal.open||setDeskInput(el)||roomField(el)||specialField(el)||productionField(el)||chatField(el))return
  const k=el.id,v=el.value
  if(k==='filter'||k==='search'){
  if(k==='filter')filter=v;else search=v
@@ -589,13 +590,13 @@ function control(el){
 document.addEventListener('input',e=>control(e.target))
 document.addEventListener('change',e=>{
  const el=e.target
- if(el.id==='durationBar'||el.id==='filmPlan'||el.id==='vidDraft'||el.closest('.assistantPanel'))return
+ if(el.closest('main.lab')||el.id==='durationBar'||el.id==='filmPlan'||el.id==='vidDraft'||el.closest('.assistantPanel'))return
  if(el.id==='roomText'||el.id==='roomPlan')return
  if(el.dataset.fader||el.dataset.dial){lastInput=null;return}
  if(el.id==='generator')return genFields()
  if(el.id==='model'){
  const [lo,hi]=cuts[el.value],dur=$('#secondsGen')
- dur.min=lo;dur.max=hi;dur.value=Math.min(hi,Math.max(lo,Math.ceil(secs(s,f))))
+ dur.min=lo;dur.max=hi;dur.value=videoLength(el.value);$('#sendList').innerHTML=manifest(videoBundle(el.value))
  return
  }
  if(el.id==='stageEngine')return
