@@ -36,6 +36,13 @@ with tempfile.TemporaryDirectory() as d:
         j=dict(op='video',model=model,seconds=5,ratio='16:9',prompt='@Image1',image=[data],audio=[],video=[])
         assert studio.fal_args(j)[0]==url
         rejects(lambda:studio.fal_args({**j,'seconds':1}))
+    assert studio.options(dict(j,model='Seedance 2.6',settings=dict(resolution='4k',audio='Выкл',bitrate='high',ignored=True)))==dict(resolution='4k',generate_audio=False,bitrate_mode='high')
+    assert studio.fal_args(dict(j,model='HappyWan',settings=dict(audio='Вкл')))[1]['audio'] is True
+    rejects(lambda:studio.fal_args(dict(j,model='Kling 4.0',settings=dict(resolution='720p',hdr='Вкл'))))
+    rejects(lambda:studio.options(dict(op='speech',settings=dict(stability=101))))
+    assert studio.options(dict(op='speech',settings=dict(stability=28)))==dict(voice_settings=dict(stability=.28))
+    assert studio.options(dict(op='sound',settings=dict(influence=50)))==dict(prompt_influence=.5)
+    assert studio.options(dict(op='image',settings=dict(size='auto',quality='high')))==dict(size='auto',quality='high')
     for model in ['HappyWan','Seedance 2.6']:
         anchors=dict(j,model=model,mode='ends',image=[],first=[data],last=[data])
         path,args=studio.fal_args(anchors)

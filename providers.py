@@ -40,6 +40,59 @@ def post(url,headers,payload):
         raise ValueError('Проверь результат в кабинете провайдера')
     return raw
 
+# Accept only known controls. Old projects can omit settings entirely.
+def options(j):
+    opt=j.get('settings',{})
+    if not isinstance(opt,dict):
+        raise ValueError('Неверные настройки')
+    result={}
+    def choice(k,allowed,field=None):
+        if k not in opt:
+            return
+        if opt[k] not in allowed:
+            raise ValueError('Проверь параметр '+k)
+        result[field or k]=opt[k]
+    def flag(k,field):
+        choice(k,['Вкл','Выкл'],field)
+        if field in result:
+            result[field]=result[field]=='Вкл'
+    def level(k,field):
+        if k in opt:
+            if type(opt[k]) is not int or not 0<=opt[k]<=100:
+                raise ValueError('Проверь значение '+k)
+            result[field]=opt[k]/100
+    op=j['op']
+    if op=='video':
+        name=j['model']
+        choice('resolution',['480p','720p','1080p'] if name=='HappyWan' else ['720p','1080p','4k'])
+        if name=='Seedance 2.6':
+            flag('audio','generate_audio')
+            choice('bitrate',['standard','high'],'bitrate_mode')
+        elif name=='HappyWan':
+            flag('audio','audio')
+        elif name=='Kling 4.0':
+            flag('hdr','hdr')
+            if result.get('hdr') and result.get('resolution')=='720p':
+                raise ValueError('HDR требует 1080p или 4K')
+    elif op=='banana':
+        choice('resolution',['1K','2K','4K','8K'])
+        choice('format',['jpeg','png','webp'],'output_format')
+    elif op=='image':
+        choice('size',['auto','1536x1024','1024x1024','1024x1536'])
+        choice('quality',['auto','high','medium','low'])
+    elif op in ('speech','voice'):
+        level('stability','stability')
+        level('similarity','similarity_boost')
+        if op=='speech' and result:
+            return {'voice_settings':result}
+    elif op=='fish':
+        level('temperature','temperature')
+    elif op=='music':
+        choice('engine',['music_v1','music_v2','music_v2_5'],'model_id')
+    elif op=='sound':
+        level('influence','prompt_influence')
+    return result
+
 def remote(j):
     op=j['op']
     if op=='image':
@@ -50,7 +103,7 @@ def remote(j):
             content.append({'type':'input_image','image_url':src})
         payload={'model':os.getenv('IZT_IMAGE_HOST','gpt-4.1'),
                  'input':[{'role':'user','content':content}],
-                 'tools':[{'type':'image_generation','output_format':'png'}],
+                 'tools':[{'type':'image_generation','output_format':'png',**options(j)}],
                  'tool_choice':{'type':'image_generation'},'store':False}
         body=post('https://api.openai.com/v1/responses',{'Authorization':'Bearer '+key('OPENAI_API_KEY')},payload)
         result=next((x.get('result') for x in json.loads(body)['output'] if x['type']=='image_generation_call'),None)
@@ -62,7 +115,7 @@ def remote(j):
         raise ValueError('Укажи от 1 до 4100 символов')
     if op=='fish':
         raw=post('https://api.fish.audio/v1/tts',{'Authorization':'Bearer '+key('FISH_API_KEY'),'model':'s3-pro'},
-                 {'text':text,'format':'mp3','reference_id':j['voice']})
+                 {'text':text,'format':'mp3','reference_id':j['voice'],**options(j)})
     else:
         if op=='speech':
             if not re.fullmatch('[a-zA-Z0-9_-]{1,100}',j['voice']):
@@ -77,6 +130,7 @@ def remote(j):
             payload={'prompt':text,'music_length_ms':int(j['seconds']*1000),'force_instrumental':j.get('vocal') is not True}
         else:
             raise ValueError('Длина музыки от 3 до 600 секунд, шумов от 0,5 до 30 секунд.')
+        payload.update(options(j))
         raw=post('https://api.elevenlabs.io/v1/'+endpoint+'?output_format=mp3_44100_128',
                  {'xi-api-key':key('ELEVENLABS_API_KEY')},payload)
     return dict(data='data:audio/mpeg;base64,'+base64.b64encode(raw).decode('ascii'))

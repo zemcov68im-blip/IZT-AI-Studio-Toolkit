@@ -43,14 +43,14 @@ function genFields(){
  msg=lab?soundBrief():s.dialogue
  extra=op==='voice'?sel('speaker','Голос',defaultVoice(op),{George:'George',Sarah:'Sarah',Rachel:'Rachel',Brian:'Brian'}):inp('speaker','ID разрешённого голоса '+provider[op],defaultVoice(op))
  }
- $('#genfields').innerHTML=extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
+ $('#genfields').innerHTML=generationNotice(op)+'<p id="summarySettings">'+esc(summarySettings(op))+'</p>'+extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
  '<div class="actions">'+b('copyJob','Скопировать задание','copy','hard')+'</div><p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
  if($('#model'))$('#model').disabled=lab
  enable(provider[op])
 }
 async function submitGeneration(){
  const op=val('generator'),lab=$('#generator').disabled
- const j={op,confirmed:true}
+ const j={op,confirmed:true,settings:configuredValues(op,op==='video'?val('model'):undefined)}
  let prompt=val('genText'),items=sentFiles(op),pack
  if(!prompt)throw Error('Заполни запрос')
  const target=lab?frameDest():'main'
@@ -71,6 +71,7 @@ async function submitGeneration(){
  if(op==='music')j.vocal=lab&&soundType()==='song'
  if($('#speaker')){j.voice=val('speaker');if(!j.voice)throw Error('Укажи голос')}
  }
+ if(j.settings.hdr==='Вкл'&&j.settings.resolution==='720p')throw Error('Для HDR выбери 1080p или 4K')
  if(!confirm('Передать запрос и '+items.length+' файл(ов) в '+provider[op]+'? Провайдер может списать средства.'))return false
  $('#msg').textContent='Ожидаю результат. Не закрывай студию и не повторяй запрос.'
  const data=async a=>readData(await getBlob(f,a))
@@ -91,10 +92,12 @@ async function submitGeneration(){
  if(still){linkFile(target,a);if(lab)s.frameResult=a.id;else tab='board'}
  else{
  const t=addTake(s,a,track);t.note=a.note
- if(lab&&tab==='audioLab')t.cue=soundType()
+ if(lab&&tab==='video')s.screenTake=t.id
+ else if(lab&&tab==='audioLab')t.cue=soundType()
  else tab='takes'
  }
  })
+ $('.lab')?.scrollTo(0,0)
  toast('Сохранено в текущей серии')
 }
 

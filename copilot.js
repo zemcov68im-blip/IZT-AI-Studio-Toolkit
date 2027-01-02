@@ -8,7 +8,7 @@ const serviceFor=()=>services.includes(sc.chatService)?sc.chatService:'OpenAI'
 const canUse=k=>!!(token&&meters()[k]?.configured)
 const recent=k=>(sc.consultations||[]).filter(t=>t.service===k)
 const leftNow=m=>m?.cap==null?null:Math.max(0,m.cap-m.used)
-const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.3.0/IZT-Studio-Windows.zip'
+const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.4.0/IZT-Studio-Windows.zip'
 function meterCard(k,compact=false){
  const m=meters()[k],left=leftNow(m)
  const stateText=!token?'На компьютере':!m?'Нет данных':!m.configured?'Нет ключа':left===0?'Стоп':'Ключ задан'
@@ -57,7 +57,7 @@ function capBox(k){
 function connectionBox(){
  pop('Подключение на компьютере','<p>Версия сайта хранит черновики в браузере. На компьютере запусти IZT-Studio.exe. Для переноса проекта используй «Экспорт» и «Открыть фильм».</p>'+
  '<p>Задай на компьютере нужные переменные среды и перезапусти студию. Статус «Ключ задан» подтверждает только наличие настройки. Вызов модели может быть платным.</p>'+
- '<ul><li>OpenAI · OPENAI_API_KEY</li><li>Claude · ANTHROPIC_API_KEY</li><li>Видео · FAL_KEY</li></ul>'+
+ '<ul><li>OpenAI · OPENAI_API_KEY</li><li>Claude · ANTHROPIC_API_KEY</li><li>Видео, Nano Banana 3 и голоса через fal · FAL_KEY</li><li>Озвучка, эффекты и музыка · ELEVENLABS_API_KEY</li><li>Fish Audio · FISH_API_KEY</li></ul>'+
  '<p>Не вставляй ключ в переписку, промпт, фильм или публичный код. Студия не проверяет ключ платным запросом при старте.</p>'+
  '<a href="'+linkApp+'">Скачать для Windows x64</a>')
 }

@@ -1,0 +1,174 @@
+/* A short transport bar and a separate, fixed launch rail. */
+#app aside button.brand{height:34px;min-height:34px;margin:3px 0;padding:0 6px;border-radius:20px;gap:6px;border:1px solid #554f4666;background:#443b3212;box-shadow:inset 1px 2px 3px #241d163e,0 1px 0 #e4dace66;font-size:clamp(14px,1vw,18px)}
+#app aside .brandMark{width:26px;height:26px}
+#app aside .brand:hover{background:#292c2226}
+#app aside .brand:active{color:#243d14}
+#app .brand .version,#app .miniVersion{margin-left:auto;font:650 11px/1 monospace;color:#24221d;letter-spacing:-.4px}
+.miniVersion{display:none}
+#app .topbar{min-height:40px;height:40px;flex-shrink:0;padding:0 12px;gap:7px;align-items:center}
+#app .topbar button{height:28px;min-height:28px;min-width:28px;gap:5px;font-size:12px;padding:3px 10px;white-space:nowrap}
+#app .topbar button.icon{width:28px;padding:4px}
+#app .topbar button svg{width:15px;height:15px}
+#app .topbar .crumb{max-width:11%}
+#app .topbar .crumb.direct{max-width:15%}
+#app .topbar .line{height:19px}
+#app .topbar #saved{font-size:11px;white-space:nowrap;max-width:105px;overflow:hidden;text-overflow:ellipsis}
+.toolStrip,.launch,.programTools,.configTitle,.catalogHead,.durationSet{display:flex;align-items:center;gap:9px;min-width:0}
+.toolStrip{padding-inline:12px;gap:6px;border-inline:1px solid #25221f50;flex:none}
+.toolStrip strong{color:var(--ink);font-size:12px;margin-right:3px}
+#app .toolStrip button:after{content:'';width:5px;height:5px;border-radius:50%;background:#464237;box-shadow:0 1px 0 #fff6}
+#app .toolStrip button:is(.latched,:active):after{background:var(--lit);box-shadow:0 0 7px #90ff48}
+#app .labTitle{flex:none;padding:9px 16px 10px;gap:14px;flex-wrap:nowrap;background:var(--inlay);margin:0;border-bottom:1px solid #181611;box-shadow:0 2px 4px #0004;z-index:1}
+#app .labTitle h1{font-size:clamp(17px,1.35vw,25px);white-space:nowrap}
+#app .labTitle label{width:auto;flex:1 1 155px;max-width:360px;gap:6px;color:#faf8ee;font-size:13px}
+#app .labTitle select{width:100%;padding:5px 8px;height:34px;background:#272520;border:1px solid #716b60;box-shadow:var(--well);border-radius:8px}
+.launch{margin-left:auto;flex-shrink:0}
+#app .launch .wiring{font-size:12px;min-height:32px}
+#app .launch .fire{min-height:40px;font-size:16px;font-weight:720;letter-spacing:.1px;padding:7px 23px}
+#app .launch .fire:not(:active){background:var(--grain),linear-gradient(#c0ff89,#82e43b)!important;border-color:#76b343!important;color:#142209!important}
+#app .lab{padding:12px 16px 20px}
+#app .lab>.modelRow{margin:0 0 12px;padding:8px 11px}
+#app .lab>.modelRow .modeKey{min-height:34px}
+#app .lab .liveGrid{grid-template-columns:minmax(0,1.35fr) minmax(390px,1fr);align-items:stretch;gap:14px}
+#app .lab .liveGrid .workBay{padding:13px 15px}
+.programBay{display:flex;flex-direction:column}
+.programGlass{background:#13120f;border-radius:12px;overflow:hidden;box-shadow:var(--well);display:grid;place-items:center;position:relative;text-align:center;flex:1;min-height:clamp(235px,32vh,560px)}
+.programGlass :is(video,img){position:absolute;width:100%;height:100%;object-fit:contain;inset:0;max-height:none}
+.programTools{margin:10px 0 0;justify-content:space-between}
+.lab .programTools label{display:flex;align-items:center;gap:8px;flex:1;min-width:0;margin:0}
+.programTools select{min-width:0;text-overflow:ellipsis;margin:0}
+.genConfig{background:var(--inlay);box-shadow:var(--well);border-radius:13px;padding:11px 14px;margin:0 0 12px}
+.configTitle{font-size:14px;font-weight:650;color:#fffbf3}
+#app .lab .configTitle button{margin-left:auto;min-height:26px;padding:4px 11px;font-size:12px}
+.genConfig .fields{display:flex;gap:11px}
+#app .genConfig .fields label{min-width:0;flex:1;margin:7px 0 1px;font-size:13px}
+.genConfig output{color:var(--lit)}
+#app .genConfig select,#app .durationSet input{min-width:0;padding:6px;height:35px;margin:5px 0 0}
+#app .genConfig input[type=range],#app #folderSlider{width:100%;accent-color:var(--lit);height:22px;cursor:pointer;margin:8px 0 2px;padding:0}
+#app #configWarning:not(:empty){color:#ffd39a;margin-top:8px}
+#app .lab .scriptHead{margin:0 0 6px}
+#app .lab #vidDraft{width:100%;margin:0;display:block;min-height:100px;height:clamp(104px,15vh,260px)}
+#app .durationSet{margin:7px 0;flex-wrap:wrap}
+#app .durationSet label{display:flex;align-items:center;margin:0;gap:7px}
+#app .durationSet input{width:64px;margin:0}
+.durationSet small{margin-right:auto}
+#app .liveGrid .actions{margin:10px 0 0}
+#app .liveGrid .actions button{flex:auto}
+#app .lab .liveGrid button{min-height:31px;padding:5px 11px;font-size:13px}
+#app #videoRack .modes{flex:1 1 340px;margin:0;max-width:710px}
+#modal .offlineNote{margin:14px 0;padding:15px 18px;background:var(--inlay);border-radius:12px;border-left:3px solid var(--lit)}
+#modal .offlineNote p{margin-bottom:0}
+#modal #summarySettings,#queueState{color:var(--lit)}
+body.waiting #modal .inside #queueStop{pointer-events:auto}
+#queueStop[hidden]{display:none!important}
+.storage{display:grid;grid-template-columns:186px minmax(0,1fr);gap:18px;align-items:start}
+.cabinets{display:grid;gap:6px;background:var(--housing);border-radius:16px;padding:12px;box-shadow:var(--seam)}
+.cabinets h3{margin:2px 5px 6px;font-size:15px}
+#app .cabinets button{justify-content:flex-start;min-height:30px;font-size:13px;padding:6px 9px;gap:6px}
+.cabinets button small{margin-left:auto;font-variant-numeric:tabular-nums}
+.catalogHead{justify-content:space-between}
+.catalogHead h2{margin:0;font-size:20px}
+#app .catalog .actions{margin:6px 0 12px;flex-wrap:wrap}
+#app .catalog .actions button{flex:auto;min-height:32px;padding:6px 11px}
+#app .catalog p{font-size:13px;line-height:1.5;color:#e3ddd2;margin:8px 0 15px}
+#app .catalog .gallery{grid-template-columns:repeat(auto-fill,minmax(min(204px,100%),1fr));gap:14px}
+#app .catalog .gallery .art{border-radius:11px!important;overflow:hidden}
+@media(max-width:1600px){#app .topbar #saved,.toolStrip strong{display:none}.toolStrip{padding-inline:8px}}
+@media(max-width:1450px){
+ #app .topbar{gap:5px;padding-inline:8px}
+ #app .topbar button{padding-inline:7px}
+ #app .topbar :is(.undoButton,.meterKey) span{display:none}
+ #app .topbar .crumb.direct{max-width:14%}
+}
+@media(max-width:1280px){
+ #app .topbar :is(.premiere,.white) span,#app .topbar>svg{display:none}
+ #app .topbar .white svg{display:inline-block}
+ #app .labTitle{gap:9px;padding-inline:12px}
+ #app .launch button.fire{padding-inline:15px}
+ #app .labTitle h1{font-size:16px}
+}
+@media(max-width:1140px){
+ #app .labTitle h1{display:none}
+ #app .labTitle label{max-width:none}
+ #app .topbar .crumb:not(.direct),#app .toolStrip button:after{display:none}
+ #app .topbar .crumb.direct{max-width:18%}
+ .storage{grid-template-columns:169px minmax(0,1fr);gap:12px}
+}
+@media(max-width:979px){
+ #app .miniVersion{display:block}
+ #app .labTitle{flex-wrap:wrap}
+ #app .lab{padding:10px}
+ #app .lab .liveGrid{display:flex;flex-direction:column}
+ .programGlass{min-height:0;flex:none;aspect-ratio:16/9}
+}
+@media(max-width:850px){
+ #app .topbar{height:auto;min-height:0;padding:6px 8px 7px;flex-wrap:wrap;gap:6px}
+ #app .topbar .crumb.direct{max-width:none;flex:1 1 0}
+ #app .toolStrip{order:10;flex:1 0 100%;padding:0;border:none}
+ #app .toolStrip button{flex:auto}
+ #app .topbar .push,#app .topbar .line{display:none}
+ #app .topbar :is(.meterKey,.undoButton,.premiere,.white){width:28px;padding:4px}
+ #app .labTitle label{flex:1 1 40%;flex-direction:column;align-items:stretch;font-size:12px;gap:3px}
+ #app .launch{width:100%;justify-content:space-between;gap:6px}
+ #app .launch .wiring{font-size:11px;padding:5px 9px}
+ #app .launch button.fire{font-size:14px;min-height:35px;padding:5px 12px}
+ .programTools{flex-wrap:wrap}
+ .programTools label{flex-basis:100%}
+}
+@media(max-width:660px){
+ .storage{display:flex;flex-direction:column}
+ .cabinets{grid-template-columns:repeat(2,minmax(0,1fr));width:100%;max-height:204px;overflow:auto}
+ .cabinets h3{grid-column:span 2}
+ .catalog{width:100%}
+ #app .cabinets button{font-size:12px;gap:4px;padding-inline:7px}
+ #app .lab .liveGrid .workBay{padding:11px}
+ #app .genConfig{padding:9px 10px}
+ .genConfig .fields{gap:6px}
+ #app .genConfig select{font-size:12px}
+ #app .labTitle{padding:5px 9px 9px;gap:7px}
+ #app .topbar button{font-size:11.5px}
+ #app .topbar .visit{gap:3px}
+}
+@media(max-width:365px){#app .toolStrip button svg,#app .launch .wiring svg,#app .miniVersion{display:none}}
+
+#app .cabinets button span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;text-align:left}
+#app .cabinets button[data-op="folder:"] svg{display:none}
+#app .cabinets button[aria-pressed=true] small{color:inherit}
+#app .durationSet label{white-space:nowrap;flex-shrink:0}
+#app .durationSet input{flex-shrink:0;width:58px}
+#app .launch [data-op=sceneQueue]{min-height:34px;padding:5px 13px;font-size:13px}
+#app .launch [data-op=sceneQueue]:not(:active){box-shadow:var(--rim),inset 0 0 0 2px #c5f99985}
+#app .liveGrid .actions button[data-op=goRack]{width:100%;margin:0}
+@media(min-width:1141px) and (max-width:1550px){#app .labTitle:has([data-op=sceneQueue]) h1{display:none}}
+@media(min-width:980px) and (max-width:1380px){
+ #app .liveGrid .durationSet [data-op=videoCopy] span{display:none}
+ #app .liveGrid .durationSet [data-op=videoCopy] svg{width:17px}
+}
+@media(min-width:980px) and (max-height:760px){
+ #app .lab .liveGrid .workBay{padding:10px 12px}
+ #app .lab .liveGrid .genConfig{padding:8px 11px;margin:0 0 6px}
+ #app .lab .liveGrid .genConfig label{margin:4px 0 0}
+ #app .lab #vidDraft{min-height:72px;height:12vh}
+ #app .lab>.modelRow{margin-bottom:8px}
+ #app .liveGrid .actions{margin-top:5px}
+ #app .lab .liveGrid .durationSet{margin:5px 0}
+}
+@media(max-width:1150px){#app .miniVersion{display:inline}}
+@media(max-width:1030px) and (min-width:851px){#app .launch:has([data-op=sceneQueue]) .wiring span{display:none}}
+@media(max-width:850px){
+ #app .launch:has([data-op=sceneQueue]) .wiring span{display:none}
+ #app .launch [data-op=sceneQueue]{padding-inline:9px;font-size:12px}
+ #app .launch .wiring{padding-inline:7px}
+}
+@media(max-width:440px){
+ #app .launch [data-op=sceneQueue] svg,#app .launch:has([data-op=sceneQueue]) .fire svg{display:none}
+ #app .topbar .visit{gap:3px}
+ #app .topbar .crumb.direct{max-width:none}
+ #app .launch [data-op=sceneQueue]{font-size:11.5px}
+ #app .launch button.fire{padding-inline:9px}
+}
+@media(max-width:365px){#app .miniVersion{font-size:9px}#app .cabinets button svg{display:none}}
+@media(min-width:1281px) and (max-width:1399px){
+ #app .topbar .premiere span{display:none}
+}
+#app .cabinets button[aria-pressed=true]{transition-property:transform,box-shadow!important}
