@@ -8,7 +8,7 @@ const serviceFor=()=>services.includes(sc.chatService)?sc.chatService:'OpenAI'
 const canUse=k=>!!(token&&meters()[k]?.configured)
 const recent=k=>(sc.consultations||[]).filter(t=>t.service===k)
 const leftNow=m=>m?.cap==null?null:Math.max(0,m.cap-m.used)
-const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.6.0/IZT-Studio-Windows.zip'
+const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.7.0/IZT-Studio-Windows.zip'
 function meterCard(k,compact=false){
  const m=meters()[k],left=leftNow(m)
  const stateText=!token?'На компьютере':!m?'Нет данных':!m.configured?'Нет ключа':left===0?'Стоп':'Ключ задан'
@@ -203,6 +203,11 @@ function estimate(review=false){
  }
  return {key,work:(volume?' · '+volume:'')+(n>0?priceText(rate||key,n):''),low:meterLow(key)}
 }
+function costBlock(){
+ const p=estimate()
+ if(!p)return ''
+ return '<button type="button" class="jobPrice hard '+(p.low?'danger':'')+'" data-op="rates56"><strong>'+esc(displayService(p.key)+' · 1 запрос'+p.work)+'</strong><span>'+(p.work.includes('≈')?'Мои тарифы':'Задать цену')+'</span></button>'
+}
 function railHTML(){
  if(!s||!sc)return ''
  const plan=estimate()
@@ -213,7 +218,7 @@ function railHTML(){
  return '<button type="button" class="railCell '+(meterLow(k,0)?'danger':'')+'" data-op="limits" aria-label="'+esc(hint)+'" title="'+esc(hint)+'"><strong>'+esc(displayService(k))+'</strong><span>'+numberText(m?.used)+' / '+numberText(left)+'</span></button>'
  }).join('')
  const total=token&&cloud.control?numberText(Object.values(meters()).reduce((a,m)=>a+m.used,0)):'—'
- return '<small>IZT · '+total+'<br>расход / остаток</small>'+counts+(plan?'<button class="railCell forecast '+(plan.low?'danger':'')+'" type="button" data-op="rates56" title="Прогноз по моим тарифам"><strong>'+esc(displayService(plan.key))+'</strong><span>'+esc('1 запрос'+plan.work)+'</span></button>':'')
+ return '<small>IZT · '+total+'<br>расход / остаток</small>'+counts+(plan&&!Object.hasOwn(genNames,tab)?'<button class="railCell forecast '+(plan.low?'danger':'')+'" type="button" data-op="rates56" title="Прогноз по моим тарифам"><strong>'+esc(displayService(plan.key))+'</strong><span>'+esc('1 запрос'+plan.work)+'</span></button>':'')
 }
 function counterRail(){return '<div id="counterRail" role="group" aria-label="Лимиты вызовов IZT за месяц">'+railHTML()+'</div>'}
 function groupedJobs(jobs){
@@ -225,6 +230,7 @@ function queueAllowed(jobs){return groupedJobs(jobs).every(([k,x])=>leftNow(mete
 function refreshRail(opening=false){
  const rail=$('#counterRail')
  if(rail)rail.innerHTML=railHTML()
+ const cost=$('.jobPrice');if(cost)cost.outerHTML=costBlock()
  const box=$('#prediction56')
  if(!box||!opening&&!modal.open)return
  let rows

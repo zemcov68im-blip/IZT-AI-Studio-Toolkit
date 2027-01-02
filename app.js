@@ -232,7 +232,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.6.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.7.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -242,7 +242,7 @@ function peoplePage(){
  return '<p>Здесь хранятся паспорта героев. Подключи файлы из архива и укажи голос. Назови героя в действии или реплике, и студия добавит его утверждённые референсы в план.</p>'+
  (f.people.map((p,i)=>{
  const a=p.refs.map(id=>asset(f,id)).find(x=>kind(x)==='image')
- return '<article class="panel person">'+(a?img(a):ico('people',40))+'<div class="grow"><h2>'+esc(p.name)+'</h2><p>'+esc(p.look)+'</p><small>'+castSummary(p)+' · '+esc(p.voice||'Без голоса')+'</small><div class="actions">'+b('person:'+i,'Паспорт','people','hard')+b('castRefs:'+i,'Референсы','archive','hard')+b('cast:'+i,s.cast.includes(p.id)?'Открепить':shotPeople(f,s).includes(p)?'В кадре по тексту':'В кадр',shotPeople(f,s).includes(p)?'check':'plus','',undefined,!s.cast.includes(p.id)&&shotPeople(f,s).includes(p))+'</div></div></article>'
+ return '<article class="panel person">'+(a?img(a):ico('people',40))+'<div class="grow"><h2>'+esc(p.name)+'</h2><p>'+esc(p.look)+'</p><small>'+esc(p.voice||'Голос не выбран')+'</small>'+castFolders(p,i)+'<div class="actions">'+b('person:'+i,'Паспорт','people','hard')+b('castRefs:'+i,'Все файлы','archive','hard')+b('cast:'+i,s.cast.includes(p.id)?'Открепить':shotPeople(f,s).includes(p)?'В кадре по тексту':'В кадр',shotPeople(f,s).includes(p)?'check':'plus','',undefined,!s.cast.includes(p.id)&&shotPeople(f,s).includes(p))+'</div></div></article>'
  }).join('')||empty('Создай паспорт героя и выбери его изображения из архива.','person','Создать героя'))
 }
 function empty(text,cmd,title){return '<div class="blank"><p>'+esc(text)+'</p>'+b(cmd,title,'plus','white')+'</div>'}
@@ -598,7 +598,7 @@ document.addEventListener('change',e=>{
  if(el.id==='generator')return genFields()
  if(el.id==='model'){
  const [lo,hi]=cuts[el.value],dur=$('#secondsGen')
- dur.min=lo;dur.max=hi;dur.value=videoLength(el.value);$('#summarySettings').textContent=summarySettings('video',el.value);$('#sendList').innerHTML=manifest(videoBundle(el.value))
+ dur.min=lo;dur.max=hi;dur.value=videoLength(el.value);$('#summarySettings').textContent=ratioLabel(el.value)+' · '+summarySettings('video',el.value);$('#sendList').innerHTML=manifest(videoBundle(el.value))
  return
  }
  if(el.id==='stageEngine')return
