@@ -128,6 +128,7 @@ function sceneQueue(){
  const rows=jobs.map(({req,pack,i,summary,shot})=>'<details '+(pack.problems.length?'open':'')+'><summary>'+pad(i+1)+' · '+esc(nameShot(shot))+' · '+esc(req.model)+' · '+req.seconds+' с · '+pack.items.length+' файл.</summary><p>'+esc(summary)+'</p><pre class="packet">'+esc(req.prompt)+'</pre>'+manifest(pack)+b('jobEdit:'+i,'Править план','pen','hard')+'</details>').join('')
  pop('Вся сцена · '+sc.name,generationNotice('video')+'<p>По одному платному запросу на план. Каждый план использует свой генератор, настройки и файлы. Готовые дубли сохранятся отдельно. При ошибке очередь остановится.</p>'+rows+
  '<div id="queueState" aria-live="polite"></div><button hidden id="queueStop" type="button" class="hard">Остановить после плана</button>',ready&&valid?'Генерировать · '+jobs.length+' запросов':'',async()=>{
+ if(!queueAllowed(jobs))throw Error('Для очереди не хватает вызовов IZT. Проверь лимиты.')
  if(!confirm('Передать материалы сцены в fal и выполнить платных запросов: '+jobs.length+'?'))return false
  const stop=$('#queueStop'),status=$('#queueState')
  stopQueue=false;stop.hidden=false
@@ -149,7 +150,7 @@ function sceneQueue(){
  const a=await rememberFile(new File([blob],'IZT-'+pad(i+1)+'-'+Date.now()+'.mp4'),'take','Видео · '+pad(i+1))
  a.prompt=req.prompt;a.note=req.model+(result.request?' · '+result.request:'')
  change(()=>{f.assets.push(a);const t=addTake(shot,a,'video');t.note=a.note;shot.screenTake=t.id},false)
- done++;await flush()
+ done++;status.dataset.sent=String(done);refreshRail();await flush()
  }
  }catch(err){
  status.textContent='Успешно · '+done+' из '+jobs.length+'. Проверь дубли и историю fal перед повтором.'

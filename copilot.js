@@ -8,7 +8,7 @@ const serviceFor=()=>services.includes(sc.chatService)?sc.chatService:'OpenAI'
 const canUse=k=>!!(token&&meters()[k]?.configured)
 const recent=k=>(sc.consultations||[]).filter(t=>t.service===k)
 const leftNow=m=>m?.cap==null?null:Math.max(0,m.cap-m.used)
-const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.5.0/IZT-Studio-Windows.zip'
+const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.6.0/IZT-Studio-Windows.zip'
 function meterCard(k,compact=false){
  const m=meters()[k],left=leftNow(m)
  const stateText=!token?'На компьютере':!m?'Нет данных':!m.configured?'Нет ключа':left===0?'Стоп':'Ключ задан'
@@ -37,7 +37,10 @@ function meterCard(k,compact=false){
 }
 async function limitsBox(){
  if(token)cloud.control=await request('meter')
+ refreshRail()
  pop('ИИ и лимиты'+(token?' · '+cloud.control.month:''),'<p>Локальный счётчик охватывает все фильмы на этом компьютере. Подписки ChatGPT и Claude учитываются отдельно.</p>'+
+ '<div class="actions">'+b('rates56','Мои тарифы','limits','hard')+'<small>Синий — прогноз. Красный — останется 10% лимита или меньше. Прочерк — нет данных.</small></div>'+
+ (token?'<div class="mediaCaps">'+mediaKeys.map(k=>{const m=meters()[k];return b('editCap:'+k,k+' · '+numberText(m?.used)+' / '+numberText(leftNow(m)),'','hard '+(meterLow(k,0)?'lowLimit':''),'Изменить лимит · '+k)}).join('')+'</div><p>Расход / остаток за месяц в вызовах IZT. GPT Image входит в OpenAI. Генераторы медиа учитываются с версии 5.6.</p>':'')+
  '<div class="meterGrid">'+services.map(k=>meterCard(k)).join('')+'</div>'+
  (token?'<p>Считаем попытки отправки с версии 5.2, включая ошибки. Ноль блокирует вызовы. Пустое поле снимает ограничение. Отмена правки не возвращает потраченные вызовы.</p><p>Остаток API относится к последнему ответу и может устареть. Токены показаны по полю usage. Это не баланс денег или подписки.</p>':'<p>Для вызовов моделей и контроля расхода открой студию на компьютере. На сайте можно подготовить текст и выбрать материалы.</p>')+
  '<div class="actions">'+b('tab:assistant','Открыть чат','assistant','white')+b('connections','Как подключить','settings','hard')+(token?b('limits','Обновить','sync','hard'):'')+'</div>',null,null,true)
@@ -126,6 +129,7 @@ function useTurn(n,script){
 }
 function copilotCommand(op,k,z){
  switch(op){
+ case 'rates56':return rateBox()
  case 'limits':return limitsBox()
  case 'editCap':return capBox(k)
  case 'connections':return connectionBox()
@@ -143,4 +147,114 @@ function copilotCommand(op,k,z){
  default:return deskCommand(op,k)
  }
 }
+
+
+// Forecast a local call allowance, never a provider's subscription balance.
+const rateUnits={'OpenAI':'запрос GPT','Claude':'запрос Claude','image':'изображение GPT','Nano Banana 3':'изображение Nano Banana','Seedance 2.6':'секунду Seedance 2.6','HappyWan':'секунду HappyWan','Kling 4.0':'секунду Kling 4.0','ElevenLabs':'1000 символов ElevenLabs','ElevenLabs fal':'1000 символов ElevenLabs через fal','Fish Audio':'1000 символов Fish Audio',sound:'секунду эффектов ElevenLabs',music:'секунду музыки ElevenLabs',Suno:'запрос Suno'}
+const mediaKeys=Object.keys(rateUnits).filter(k=>!['image','music','sound',...services].includes(k))
+const costKey='izt.rates.56'
+function readRates(){
+ try{return JSON.parse(localStorage.getItem(costKey))||{}}catch{return {}}
+}
+function rateBox(){
+ const r=readRates()
+ pop('Мои тарифы','<p>Введи цену в одной валюте или кредитах. Пустое поле оставляет прогноз в единицах работы. Ставки хранятся в этом браузере. Для GPT и Claude укажи среднюю стоимость обращения. Учитывай качество, разрешение и собственный тариф.</p>'+
+ inp('currencyLabel','Единица',r.unit||'$','','text','maxlength="8"')+'<div class="rateTable">'+Object.entries(rateUnits).map(([k,label],i)=>inp('tariff'+i,'За '+label,r[k]??'','Нет ставки','number','min="0" step="any" max="1000000"')).join('')+'</div>','Сохранить',()=>{
+ const next={unit:val('currencyLabel').slice(0,8)||'$'}
+ Object.keys(rateUnits).forEach((k,i)=>{
+ const el=$('#tariff'+i)
+ if(!el.checkValidity())throw Error('Проверь цену за '+rateUnits[k])
+ if(el.value!=='')next[k]=+el.value
+ })
+ localStorage.setItem(costKey,JSON.stringify(next));refreshRail();return limitsBox()
+ },true)
+}
+const meterLow=(k,n=1)=>{const m=meters()[k];return m?.cap!=null&&leftNow(m)-n<=m.cap*.1}
+const priceText=(k,n)=>{
+ const r=readRates()
+ if(!Number.isFinite(r[k]))return ''
+ const x=r[k]*n
+ return ' · ≈ '+(x>0&&x<.000001?'<0,000001':x.toLocaleString('ru-RU',{maximumFractionDigits:6}))+' '+String(r.unit||'$').slice(0,8)
+}
+const displayService=k=>k==='OpenAI'?'GPT':k
+function estimate(review=false){
+ const el=id=>document.getElementById(id)?.value
+ const field=id=>review?el(id):undefined
+ let op=field('generator')||(!review&&tab==='director'&&byShot()?'image':tab==='frames'?frameOp():tab==='video'?'video':tab==='audioLab'?(isSuno()?'suno':soundOp()):'')
+ if(review&&(field('brief')!=null||field('chatQuestion')!=null||field('layoutRequest')!=null))op=''
+ let key=field('brief')!=null?'OpenAI':tab==='space'?spaceJob().service:['script','director'].includes(tab)?'OpenAI':serviceFor()
+ let volume='',n=1,rate
+ if(op==='video'){
+ key=field('model')||selectedModel();n=Number(field('secondsGen')??videoLength(key));volume=numberText(n)+' с'
+ }else if(op==='image'||op==='banana'){
+ key=op==='image'?'OpenAI':'Nano Banana 3';rate=op==='image'?'image':key
+ n=op==='image'?+img26().variants:1;volume=n+' изобр.'
+ }else if(op==='suno')key='Suno'
+ else if(op==='sound'||op==='music'){
+ key='ElevenLabs';rate=op;n=Number(field('secondsGen')??audioDuration());volume=numberText(n)+' с'
+ }else if(op){
+ key=op==='voice'?'ElevenLabs fal':voiceEngines[op]
+ const length=Array.from((field('genText')??audioText()).trim()).length
+ n=length/1000;volume=numberText(length)+' зн.'
+ }else{
+ const chars=review?[field('brief'),field('context'),field('chatContext'),field('chatQuestion'),field('layoutRequest')].join('').length:tab==='assistant'?(sc.chatDraft||'').length:tab==='space'?spaceJob().inputs.length:['director','script'].includes(tab)?(sc.script||'').length:0
+ if(chars)volume=chars+(!review&&tab==='space'?' реф.':' зн.')
+ if(!review&&!['director','assistant','script','space'].includes(tab))return null
+ }
+ return {key,work:(volume?' · '+volume:'')+(n>0?priceText(rate||key,n):''),low:meterLow(key)}
+}
+function railHTML(){
+ if(!s||!sc)return ''
+ const plan=estimate()
+ const keys=services.concat(plan&&!services.includes(plan.key)?[plan.key]:[])
+ const counts=keys.map(k=>{
+ const m=meters()[k],left=leftNow(m)
+ const hint=displayService(k)+' · вызовы IZT за месяц · потрачено '+numberText(m?.used)+' · осталось '+numberText(left)+(m?.cap==null?' · лимит не задан':' из '+numberText(m.cap))
+ return '<button type="button" class="railCell '+(meterLow(k,0)?'danger':'')+'" data-op="limits" aria-label="'+esc(hint)+'" title="'+esc(hint)+'"><strong>'+esc(displayService(k))+'</strong><span>'+numberText(m?.used)+' / '+numberText(left)+'</span></button>'
+ }).join('')
+ const total=token&&cloud.control?numberText(Object.values(meters()).reduce((a,m)=>a+m.used,0)):'—'
+ return '<small>IZT · '+total+'<br>расход / остаток</small>'+counts+(plan?'<button class="railCell forecast '+(plan.low?'danger':'')+'" type="button" data-op="rates56" title="Прогноз по моим тарифам"><strong>'+esc(displayService(plan.key))+'</strong><span>'+esc('1 запрос'+plan.work)+'</span></button>':'')
+}
+function counterRail(){return '<div id="counterRail" role="group" aria-label="Лимиты вызовов IZT за месяц">'+railHTML()+'</div>'}
+function groupedJobs(jobs){
+ const rows={}
+ for(const {req} of jobs){const x=rows[req.model]??={count:0,time:0};x.count++;x.time+=req.seconds}
+ return Object.entries(rows)
+}
+function queueAllowed(jobs){return groupedJobs(jobs).every(([k,x])=>leftNow(meters()[k])==null||leftNow(meters()[k])>=x.count)}
+function refreshRail(opening=false){
+ const rail=$('#counterRail')
+ if(rail)rail.innerHTML=railHTML()
+ const box=$('#prediction56')
+ if(!box||!opening&&!modal.open)return
+ let rows
+ if($('#queueState')){
+ const queue=$('#queueState')
+ const next=Number(queue.dataset.sent||0)
+ rows=groupedJobs(sceneJobs().slice(next)).map(([k,x])=>[k,x.count,' · '+x.time+' с'+priceText(k,x.time)])
+ }else{
+ const p=estimate(true)
+ if(!p)return
+ rows=[[p.key,1,p.work]]
+ }
+ if(!rows.length){box.textContent='Очередь выполнена';return}
+ box.innerHTML=rows.map(([k,count,work])=>{
+ const l=leftNow(meters()[k])
+ return '<div class="'+(meterLow(k,count)?'danger':'')+'">'+esc(displayService(k)+' · '+count+' запр.'+work+' · '+(l==null?(token?'без лимита IZT':'остаток доступен на ПК'):l<count?'не хватает вызовов IZT':'останется '+(l-count)+' из '+meters()[k].cap))+'</div>'
+ }).join('')
+}
+function decorateForecast(title){
+ if((modal.querySelector('#brief')&&modal.querySelector('#context'))||modal.querySelector('#chatQuestion'))modal.classList.add('scriptDesk')
+ if(!$('#generator')&&!$('#brief')&&!$('#chatQuestion')&&!$('#layoutRequest')&&!$('#queueState')&&title!=='Проверка · Suno')return
+ modal.querySelector('header').insertAdjacentHTML('beforeend','<section id="prediction56" aria-live="polite"></section>')
+ if(!$('#generator'))refreshRail(true)
+}
+for(const event of ['input','change'])document.addEventListener(event,e=>{
+ if(e.target.matches('input,textarea,select'))queueMicrotask(refreshRail)
+})
+setInterval(async()=>{
+ if(token&&!document.hidden&&!busy&&$('#counterRail')){
+ try{cloud.control=await request('meter');refreshRail()}catch{cloud.control=null;refreshRail()}
+ }
+},30000)
 
