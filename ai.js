@@ -96,9 +96,8 @@ async function submitGeneration(){
  else{
  const t=addTake(s,a,track);t.note=a.note
  if(track==='video')s.screenTake=t.id
- if(lab&&tab==='video')s.screenTake=t.id
- else if(lab&&tab==='audioLab')t.cue=soundType()
- else tab='takes'
+ if(lab&&tab==='audioLab')t.cue=soundType()
+ else if(!lab||tab!=='video')tab='takes'
  }
  })
  $('.lab')?.scrollTo(0,0)
@@ -117,7 +116,7 @@ function intelligence(mode){
  frame=c.toDataURL('image/jpeg',.92)
  }
  const plans=whole?sc.shots:[s]
- const text=[f.name+' / '+ep.name+' / '+sc.name,f.style,f.memory,...(script?f.people.map(p=>p.name+' — '+p.look):[]),...(script?[sc.script]:plans.map((x,i)=>'План '+(i+1)+'\n'+promptFor(f,x)))].join('\n')
+ const text=[f.name+' / '+ep.name+' / '+sc.name,f.style,f.memory,...(script?f.people.map(heroText):[]),...(script?[sc.script]:plans.map((x,i)=>'План '+(i+1)+'\n'+promptFor(f,x)))].join('\n')
  const task=script?'Предложи постановку по сценарию и разбей его на планы.':whole?(sc.brief||'Проверь непрерывность и ритм сцены, согласуй камеру, действие и звук.'):compare?'Проверь соответствие образцам.':s.task||'Предложи точную постановку плана.'
  pop(compare?'Сверка с образцами':script?'Разбор сценария':whole?'Постановка сцены':'Правка плана',
  inp('brief','Задача',task,'','area')+inp('context','Контекст для OpenAI',text,'','area','rows="8"')+

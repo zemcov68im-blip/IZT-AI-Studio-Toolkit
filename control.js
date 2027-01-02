@@ -41,8 +41,8 @@ function shotRatio(model=selectedModel()){
  return videoRatios.includes(s.videoRatio)?s.videoRatio:f.ratio
 }
 function formatKey(){
- if(shotRatio()==='auto')return '<label>Формат кадра<select disabled id="videoRatio"><option>По первому кадру</option></select></label>'
- return sel('videoRatio','Формат кадра',s.videoRatio||'',{'':'Из фильма · '+f.ratio,...Object.fromEntries(videoRatios.map(r=>[r,r]))})
+ if(shotRatio()==='auto')return '<label>Формат кадра<select disabled id="videoRatio"><option>Авто · кадр 1</option></select></label>'
+ return sel('videoRatio','Формат кадра',s.videoRatio||'',{'':f.ratio+' · фильм',...Object.fromEntries(videoRatios.map(r=>[r,r]))})
 }
 function settingsDeck(){
  const op=genTool(),key=machine(op),values=configuredValues(op)

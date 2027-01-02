@@ -8,7 +8,7 @@ function castBin(a,p){
 function castFolders(p,i){
  const labels={character:'Кадры',motion:'Видео',voice:'Аудио',storyboard:'Раскадровки'}
  const iconsByType={character:'image',motion:'video',voice:'sound',storyboard:'board'}
- return '<div class="refFolders">'+Object.entries(labels).map(([k,label])=>b('castRefs:'+i+':'+k,label+' · '+p.refs.filter(id=>castBin(asset(f,id),p)===k).length,iconsByType[k],'hard')).join('')+b('castText:'+i,'Описания · '+Number(!!p.look),'page','hard')+'</div>'
+ return '<div class="refFolders">'+Object.entries(labels).map(([k,label])=>b('castRefs:'+i+':'+k,label+' · '+p.refs.filter(id=>castBin(asset(f,id),p)===k).length,iconsByType[k],'hard')).join('')+b('castText:'+i,'Описания · '+[p.look,p.motionText,p.speechText].filter(Boolean).length,'page','hard')+'</div>'
 }
 function castSummary(p){
  return Object.entries(banks).map(([k,t])=>t+' '+p.refs.filter(id=>castBin(asset(f,id),p)===k).length).join(' · ')
@@ -19,11 +19,12 @@ function castPicker(p){
 function castRefs(i,k='character'){
  const p=f.people[i],list=sharedAssets().filter(a=>kind(a)===({motion:'video',voice:'audio'}[k]||'image'))
  const pinned=a=>p.refs.includes(a.id)&&castBin(a,p)===k
+ const tiles=items=>items.map(a=>'<div class="mediaCell">'+player(a,'actor'+a.id)+'<strong>'+esc(a.name)+'</strong><small>'+(a.auto?'Авто':'Вручную')+'</small>'+b('castBind:'+i+':'+a.id,pinned(a)?'Открепить':p.refs.includes(a.id)?'Перенести сюда':'Закрепить',pinned(a)?'check':'plus','hard '+(pinned(a)?'latched':''))+'</div>').join('')
  const nav=Object.entries(banks).map(([v,n])=>b('castRefs:'+i+':'+v,n+' · '+p.refs.filter(id=>castBin(asset(f,id),p)===v).length,'','hard '+(k===v?'latched':''))).join('')
  pop(p.name+' · Исходники','<div class="actions">'+nav+'</div><p>Закрепи файлы из архива или загрузи новые. Подбор для планов использует метку «Авто» у файла. Категорию изображения можно изменить отдельно для героя.</p>'+
  b('castUpload:'+i+':'+k,'Загрузить · '+banks[k],'upload','hard')+
- '<div class="mediaShelf">'+list.sort((a,b)=>+pinned(b)-+pinned(a)).map(a=>'<div class="mediaCell">'+player(a,'actor'+a.id)+'<strong>'+esc(a.name)+'</strong><small>'+(a.auto?'Авто':'Вручную')+'</small>'+
- b('castBind:'+i+':'+a.id,pinned(a)?'Открепить':p.refs.includes(a.id)?'Перенести сюда':'Закрепить',pinned(a)?'check':'plus','hard '+(pinned(a)?'latched':''))+'</div>').join('')+'</div>',null,null,true)
+ '<h3>Закреплено · '+banks[k]+'</h3><div class="mediaShelf">'+(tiles(list.filter(pinned))||'<p>Пока нет материалов</p>')+'</div>'+
+ '<details><summary>Выбрать из архива · '+list.filter(a=>!pinned(a)).length+'</summary><div class="mediaShelf">'+tiles(list.filter(a=>!pinned(a)))+'</div></details>',null,null,true)
  modal.dataset.bank=k
 }
 function castBind(p,a,k){
@@ -242,7 +243,9 @@ function atelierCommand(op,k,z){
  case 'pickArt':return change(()=>s.frameResult=k)
  case 'castText':{
  const hero=f.people[i]
- return pop(hero.name+' · Текстовые референсы','<p>Эти описания входят в промпты планов с этим героем. Уже написанные вручную промпты сохранятся.</p>'+inp('refLook','Внешность, одежда, характер, поведение и речь',hero.look,'Что должно оставаться неизменным во всех сериях?','area','rows="13"'),'Сохранить',()=>change(()=>hero.look=val('refLook')),true)
+ return pop(hero.name+' · Текстовые референсы','<p>Эти описания входят в промпты планов с этим героем. Уже написанные вручную промпты сохранятся.</p>'+inp('refLook','Внешность, одежда и характер',hero.look,'Что должно оставаться неизменным во всех сериях?','area','rows="5"')+
+ inp('refMotion','Движения и мимика',hero.motionText,'Походка, жесты, характерные реакции','area','rows="4"')+
+ inp('refSpeech','Голос и речь',hero.speechText,'Тембр, интонации, паузы','area','rows="4"'),'Сохранить',()=>change(()=>Object.assign(hero,{look:val('refLook'),motionText:val('refMotion'),speechText:val('refSpeech')})),true)
  }
  case 'castRefs':return castRefs(i,z)
  case 'castBind':{

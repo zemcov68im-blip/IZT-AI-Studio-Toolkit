@@ -61,10 +61,13 @@ const chosen=(s,k)=>s.takes.find(t=>t.track===k&&t.use)
 function listInputs(f,s){
  return [...new Set([asset(f,s.image),...[s.keys?.first,...(s.keys?.middle||[]),s.keys?.last].map(id=>asset(f,id)),...references(f,s)])].filter(a=>a&&['image','audio','video'].includes(kind(a)))
 }
+function heroText(p){
+ return [p.name+' — '+p.look,p.motionText&&'Движения и мимика — '+p.motionText,p.speechText&&'Голос и речь — '+p.speechText].filter(Boolean).join(' · ')
+}
 function promptFor(f,s){
  if(typeof s.cuePrompt==='string')return s.cuePrompt
  const count={image:0,video:0,audio:0}
- return [f.style,f.ratio+' · '+f.fps+' fps · '+Number((s.frames/f.fps).toFixed(3))+' с',...shotPeople(f,s).map(p=>p.name+' — '+p.look),sizes[s.size]+' план. '+moves[s.move]+'. '+s.camera,s.action,s.dialogue&&'Реплика — '+s.dialogue,s.sound&&'Звук — '+s.sound,...listInputs(f,s).map(a=>{let k=kind(a);return ({image:'@Image',audio:'@Audio',video:'@Video'})[k]+(++count[k])+' '+a.name+' '+(s.notes?.[a.id]??a.note??'')})].filter(Boolean).join('\n')
+ return [f.style,f.ratio+' · '+f.fps+' fps · '+Number((s.frames/f.fps).toFixed(3))+' с',...shotPeople(f,s).map(heroText),sizes[s.size]+' план. '+moves[s.move]+'. '+s.camera,s.action,s.dialogue&&'Реплика — '+s.dialogue,s.sound&&'Звук — '+s.sound,...listInputs(f,s).map(a=>{let k=kind(a);return ({image:'@Image',audio:'@Audio',video:'@Video'})[k]+(++count[k])+' '+a.name+' '+(s.notes?.[a.id]??a.note??'')})].filter(Boolean).join('\n')
 }
 function addTake(s,a,track,select=!chosen(s,track)){
  if(select)s.takes.forEach(t=>{if(t.track===track)t.use=false})
@@ -107,7 +110,7 @@ function checkFilm(f){
  for(const a of f.assets){if(a.episode!==undefined&&!episodes.has(a.episode))fail();checkName(a);if(!Object.values(types).includes(a.mime)||!Object.hasOwn(roles,a.role)||typeof a.filename!=='string')fail()}
  const files=new Set(f.assets.map(a=>a.id)),cast=new Set(f.people.map(p=>p.id))
  const validateIds=(xs,set)=>{if(!Array.isArray(xs)||xs.some(x=>!set.has(x)))fail()}
- for(const p of f.people){checkName(p);validateIds(p.refs,files);if(p.boards!==undefined)validateIds(p.boards,new Set(p.refs));if(p.refs.some(id=>asset(f,id).episode))fail()}
+ for(const p of f.people){checkName(p);if([p.motionText,p.speechText].some(v=>v!==undefined&&typeof v!=='string'))fail();validateIds(p.refs,files);if(p.boards!==undefined)validateIds(p.boards,new Set(p.refs));if(p.refs.some(id=>asset(f,id).episode))fail()}
  for(const e of f.episodes){
  checkName(e)
  if(e.place!==undefined&&(!Array.isArray(e.place)||e.place.length!==2||!e.place.every(validId)))fail()
