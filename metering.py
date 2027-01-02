@@ -11,6 +11,10 @@ from urllib.request import Request, HTTPRedirectHandler, build_opener
 import workspace
 
 KEY = {'OpenAI':'OPENAI_API_KEY', 'Claude':'ANTHROPIC_API_KEY'}
+MEDIA = {'Seedance 2.6':'FAL_KEY','HappyWan':'FAL_KEY','Kling 4.0':'FAL_KEY','Nano Banana 3':'FAL_KEY',
+         'ElevenLabs fal':'FAL_KEY','ElevenLabs':'ELEVENLABS_API_KEY','Fish Audio':'FISH_API_KEY','Suno':''}
+ACTIONS = {'banana':'Nano Banana 3','voice':'ElevenLabs fal','speech':'ElevenLabs','sound':'ElevenLabs',
+           'music':'ElevenLabs','fish':'Fish Audio','sunoRun':'Suno'}
 ENDPOINT = {'OpenAI':'https://api.openai.com/v1/responses', 'Claude':'https://api.anthropic.com/v1/messages'}
 COMPLETIONS = 'https://api.openai.com/v1/chat/completions'
 
@@ -44,7 +48,7 @@ def ledger():
 
 
 def change_cap(service, cap):
-    if service not in KEY or (cap is not None and (type(cap)!=int or not 0<=cap<=1000000)):
+    if service not in (KEY | MEDIA) or (cap is not None and (type(cap)!=int or not 0<=cap<=1000000)):
         raise ValueError('Укажи целый лимит от 0 до 1 000 000 или оставь поле пустым')
     with ledger() as db:
         db.execute('INSERT OR REPLACE INTO caps VALUES(?,?)',(service,cap))
@@ -71,7 +75,7 @@ def report():
     period=month()
     result={'month':period,'meters':{}}
     with ledger() as db:
-        for service in KEY:
+        for service, env in (KEY | MEDIA).items():
             args=(period,service)
             used,tin,tout,known,successful=db.execute('''SELECT count(*),sum(tin),sum(tout),
                 count(tin),sum(CASE WHEN status=200 THEN 1 ELSE 0 END)
@@ -81,7 +85,7 @@ def report():
             last=[dict(model=m,op=o,stamp=t,status=s,input=i,output=u,rates=json.loads(r or '{}'))
                   for m,o,t,s,i,u,r in rows]
             result['meters'][service]=dict(cap=ceiling(db,service),used=used,input=tin,output=tout,
-                known=known,successful=successful or 0,last=last,model=model_for(service),configured=bool(os.getenv(KEY[service])))
+                known=known,successful=successful or 0,last=last,model=model_for(service) if service in KEY else service,configured=bool(env and os.getenv(env)))
     return result
 
 
@@ -208,3 +212,22 @@ def chat(job):
         raise ValueError('В ответе нет текста. Запрос мог быть оплачен. Проверь «Лимиты».')
     return dict(reply=reply,model=model,cut=cut)
 
+
+
+def media(job, invoke):
+    op=job['op']
+    name=job['model'] if op=='video' else ACTIONS[op]
+    if op=='video' and name not in ('Seedance 2.6','HappyWan','Kling 4.0'):
+        raise ValueError('Неизвестный видеогенератор')
+    env=MEDIA[name]
+    if env and not os.getenv(env):
+        raise ValueError('Нет ключа для '+name)
+    seq=reserve(name,op,name)
+    code=-1
+    try:
+        answer=invoke(job)
+        if not answer.get('failed'):code=200
+        return answer
+    finally:
+        with ledger() as db:
+            db.execute('UPDATE requests SET status=?,stamp=? WHERE id=?',(code,int(time.time()),seq))

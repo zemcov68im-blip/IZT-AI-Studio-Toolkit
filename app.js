@@ -47,6 +47,7 @@ function pop(title,body,ok='',fn=null,wide=false){
  modal.className=wide?'wide':''
  modal.innerHTML='<header><h2>'+esc(title)+'</h2>'+ib('close','x','Закрыть')+'</header><div class="inside">'+body+'</div>'+(ok?'<footer>'+b('close','Отмена')+b('submit',ok,'','lime')+'</footer>':'')+'<div role="alert" id="msg"></div>'
  modalFunc=fn
+ decorateForecast(title)
  if(!modal.open)modal.showModal()
  modal.scrollTop=0
 }
@@ -57,8 +58,9 @@ function download(name,data){
 }
 async function request(path,body,asBlob=false){
  const r=await fetch('./'+path,{method:body===undefined?'GET':'POST',headers:{'X-Mime':body instanceof Blob?body.type:'','X-IZT':token,'Content-Type':body instanceof Blob?'application/octet-stream':'application/json'},body:body instanceof Blob?body:JSON.stringify(body)})
- if(path==='run'&&token&&body&&['image','chat','direction','script','compare'].includes(body.op)){
+ if(path==='run'&&token&&body&&!['render','stage','film','native','sunoConnect','sunoDisconnect'].includes(body.op)){
  try{cloud.control=await request('meter')}catch{cloud.control=null}
+ refreshRail()
  }
  if(!r.ok){const msg=await r.json().catch(()=>({}));throw Error(msg.error||'Ошибка студии '+r.status)}
  return asBlob?r.blob():r.json()
@@ -230,7 +232,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.5.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.6.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
