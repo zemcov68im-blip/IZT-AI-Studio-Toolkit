@@ -232,7 +232,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.7.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.8.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -598,7 +598,7 @@ document.addEventListener('change',e=>{
  if(el.id==='generator')return genFields()
  if(el.id==='model'){
  const [lo,hi]=cuts[el.value],dur=$('#secondsGen')
- dur.min=lo;dur.max=hi;dur.value=videoLength(el.value);$('#summarySettings').textContent=ratioLabel(el.value)+' · '+summarySettings('video',el.value);$('#sendList').innerHTML=manifest(videoBundle(el.value))
+ dur.min=lo;dur.max=hi;dur.value=videoLength(el.value);$('#summarySettings').textContent=ratioLabel(el.value)+' · '+summarySettings('video',el.value);$('#sendList').innerHTML=manifest(videoBundle(el.value))+videoReview(el.value);dur.disabled=autoSeconds(el.value,poseMode(el.value));refreshRail()
  return
  }
  if(el.id==='stageEngine')return

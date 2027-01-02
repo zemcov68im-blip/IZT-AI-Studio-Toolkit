@@ -31,7 +31,7 @@ function genFields(){
  msg=videoText()
  extra=group(sel('model','Модель',model,Object.fromEntries(Object.keys(cuts).map(k=>[k,k]))),inp('secondsGen','Длина дубля, с',videoLength(model),'','number','min="'+lo+'" max="'+hi+'" step="1"'))+
  '<p>План занимает '+secs(s,f)+' с. Длинный дубль можно обрезать в монтаже. Назначение файлов ниже будет добавлено к тексту.</p>'
- listing=manifest(videoBundle())
+ listing=manifest(videoBundle())+videoReview(model)
  }else if(op==='image'||op==='banana'){
  msg=frameText()
  extra='<p>Результат · '+frameDestinations[lab?frameDest():'main']+'. Исходники сохранятся в архиве.</p>'
@@ -45,7 +45,7 @@ function genFields(){
  }
  $('#genfields').innerHTML=generationNotice(op)+'<p id="summarySettings">'+esc(op==='image'?imageSummary():(op==='video'?ratioLabel()+' · ':'')+summarySettings(op))+'</p>'+extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
  '<div class="actions">'+b('copyJob','Скопировать задание','copy','hard')+'</div><p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
- if($('#model'))$('#model').disabled=lab
+ if($('#model')){$('#model').disabled=lab;$('#secondsGen').disabled=autoSeconds(model,poseMode(model))}
  enable(provider[op])
  refreshRail()
 }
@@ -64,7 +64,7 @@ async function submitGeneration(){
  pack=videoBundle(j.model);items=pack.items
  if(pack.problems.length)throw Error(pack.problems[0])
  j.mode=pack.mode;j.prompt=fullVideoText(prompt,pack)
- if(j.model==='Kling 4.0'){j.voiceId=s.klingVoice?.trim()||'';j.keepAudio=!!(s.keepClipSound&&pack.groups.video.length)}
+ extendVideo(j,pack)
  }else if(target==='middle'&&mids().length>=midLimit())throw Error('В цепочке нет места. Проверь лимит модели и выбранный режим.')
  }else{
  j.text=prompt
@@ -85,13 +85,14 @@ async function submitGeneration(){
  }else for(const a of items)j[kind(a)].push(await data(a))
  if(op==='image')return requestImage(j,target,lab)
  const r=await request('run',j),blob=await makeBlob(r.data)
+ const end=await archiveEnd(r,idx())
  const ext=Object.keys(types).find(k=>types[k]===blob.type),still=blob.type.startsWith('image/')
  const track=['music','sound','video'].includes(op)?op:'voice'
  const label=lab&&tab==='audioLab'?soundKinds[soundType()][0]:still?frameDestinations[target]:models[op]
  const a=await rememberFile(new File([blob],'IZT-'+pad(idx()+1)+'-'+Date.now()+'.'+ext),still?'frame':'take',label+' · '+pad(idx()+1))
  a.episode=ep.id;a.note=(j.model||provider[op])+(r.request?' · '+r.request:'');a.prompt=j.prompt||prompt;a.auto=false
  change(()=>{
- f.assets.push(a)
+ f.assets.push(a);if(end)f.assets.push(end)
  if(still){linkFile(target,a);if(lab)s.frameResult=a.id;else tab='board'}
  else{
  const t=addTake(s,a,track);t.note=a.note

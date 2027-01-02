@@ -103,14 +103,18 @@ def fal_args(j):
     require(type(n)==int and low<=n<=high,f'Нужна целая длительность {low}–{high} с. Можно сделать длинный дубль и обрезать.')
     prompt=j['prompt']
     mode=j.get('mode','combined' if name=='Kling 4.0' else 'guide')
-    require(mode in (('combined',) if name=='Kling 4.0' else ('ends','guide')), 'Проверь режим генерации')
+    require(mode=='text' or mode in (('combined',) if name=='Kling 4.0' else ('ends','guide')), 'Проверь режим генерации')
     slots=['first','middle','last','image','video','audio']
     files={k:j.get(k,[]) for k in slots}
     require(all(isinstance(xs,list) for xs in files.values()),'Неверный список файлов')
     start,middle,end,images,videos,audios=files.values()
     require(len(start)<=1 and len(end)<=1 and len(middle)<=8,'Проверь цепочку кадров')
     require(len(start)+len(middle)+len(end)+len(images)<=limits[0] and len(videos)<=limits[1] and len(audios)<=limits[2],'Превышено число референсов для '+name)
-    require(start or middle or end or images or videos,'Добавь картинку или видео')
+    if mode=='text':
+        require(not any(files.values()) and prompt.strip(),'Для видео по тексту нужен только промпт')
+        endpoint=endpoint.replace('reference-to-video','text-to-video')
+    else:
+        require(start or middle or end or images or videos,'Добавь картинку или видео')
     require(mode!='ends' or (start and not (middle or images or videos or audios)),'Для крайних кадров оставь только первый и последний')
     require(mode!='guide' or not (start or middle or end),'В этом режиме все кадры передаются как образцы')
     # Reject incompatible inputs before the first upload.
@@ -129,7 +133,7 @@ def fal_args(j):
     if name=='Kling 4.0':
         prompt=prompt.replace('@image','@Image').replace('@video','@Video')
     require(j['ratio'] in ('16:9','9:16','1:1','4:3','3:4','21:9') or
-            (name=='Seedance 2.6' and mode=='ends' and j['ratio']=='auto'),'Проверь формат видео')
+            (name=='Seedance 2.6' and mode in ('ends','guide') and j['ratio']=='auto'),'Проверь формат видео')
     args=dict(prompt=prompt,duration=str(n) if name=='Seedance 2.6' else n,aspect_ratio=j['ratio'])
     if mode=='ends':
         endpoint=endpoint.replace('reference-to-video','image-to-video')
@@ -139,20 +143,38 @@ def fal_args(j):
     if middle:args['middle_image_urls']=middle
     if end:args['end_image_url']=end[0]
     if name=='Kling 4.0':
-        voice=j.get('voiceId','')
-        if voice:
-            require(re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',voice),'Проверь ID голоса Kling')
-            args['voice_ids']=[voice]
+        voices=[v.strip() for v in j.get('voiceId','').split(',') if v.strip()]
+        require(len(voices)<=3 and all(re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',v) for v in voices),'Проверь ID голосов Kling')
+        if voices:
+            require(mode!='text','Голоса требуют задания с материалами')
+            args['voice_ids']=voices
         if j.get('keepAudio') is True:
-            require(videos and not voice,'Для исходного звука нужно видео без ID голоса')
+            require(videos and not voices,'Для исходного звука нужно видео без ID голоса')
             args['keep_audio']=True
-    if name=='Seedance 2.6' and mode=='guide':args['task']='reference'
+        if j.get('shots'):
+            shots=j['shots']
+            require(isinstance(shots,list) and len(shots)<=30 and all(isinstance(t,dict) and type(t.get('duration'))==int and t['duration']>0 and isinstance(t.get('prompt'),str) and t['prompt'].strip() for t in shots) and sum(t['duration'] for t in shots)==n,'Проверь длительности планов Kling')
+            args.pop('prompt')
+            args['multi_prompt']=[dict(prompt=t['prompt'],duration=t['duration']) for t in shots]
+    if name=='Seedance 2.6' and mode=='guide':
+        task=j.get('task','reference')
+        require(task in ('reference','editing','extension','auto'),'Проверь задачу Seedance')
+        if task in ('editing','extension'):
+            require(videos,'Задача требует видеореференса')
+            args['aspect_ratio']='auto'
+            if task=='editing':args['duration']='auto'
+        args['task']=task
+        if j.get('seed') is not None:
+            require(type(j['seed'])==int and 0<=j['seed']<=2147483647,'Проверь seed')
+            args['seed']=j['seed']
+    if j.get('autoLength') and name!='Kling 4.0':
+        args['duration']='auto' if name=='Seedance 2.6' else None
     for k in ('image','video','audio'):
         if files[k]:args[('reference_' if name=='HappyWan' else '')+k+'_urls']=files[k]
     args.update(options(j))
     return endpoint,args
 
-def fal(job):
+def prepare_fal(job):
     endpoint,args=fal_args(job)
     require(os.getenv('FAL_KEY'),'Задай FAL_KEY на компьютере')
     import fal_client
@@ -161,6 +183,28 @@ def fal(job):
             args[k]=[fal_client.upload(*unpack(v,k.split('_')[-2])) for v in values]
         elif k in ('start_image_url','end_image_url','image_url'):
             args[k]=fal_client.upload(*unpack(values,'image'))
+    return endpoint,args
+
+def fal_estimate(job):
+    # The same allowlisted endpoint and normalized arguments as generation.
+    require(job.get('op')=='video' and job.get('confirmed') is True,'Подтверди передачу в fal')
+    endpoint,args=prepare_fal(job)
+    payload=dict(items=[dict(endpoint_id=endpoint,input=args)])
+    req=Request('https://api.fal.ai/v1/models/pricing/estimate?expand=account_pricing',
+                data=json.dumps(payload).encode(),headers={'Authorization':'Key '+os.environ['FAL_KEY'],'Content-Type':'application/json'})
+    with metering.build_opener(metering.NoRedirect()).open(req,timeout=25) as r:
+        result=json.loads(r.read(1024*1024))
+    items=result.get('items') or []
+    require(len(items)==1 and result.get('pricing')=='account' and result.get('status')=='complete'
+            and result.get('currency')=='USD' and items[0].get('status')=='complete'
+            and items[0].get('endpoint_id')==endpoint and not items[0].get('error')
+            and re.fullmatch(r'[0-9]{1,10}(?:\.[0-9]{1,12})?',str(result.get('cost_total'))),
+            'fal не подтвердил полный расчёт со скидками аккаунта')
+    return dict(usd=float(result['cost_total']),confidence=result.get('confidence')=='exact')
+
+def fal(job):
+    endpoint,args=prepare_fal(job)
+    import fal_client
     handle=fal_client.submit(endpoint,arguments=args)
     print('fal request',handle.request_id,flush=True)
     kind='audio' if job['op']=='voice' else 'video'
@@ -180,7 +224,18 @@ def fal(job):
         mime='image/png'
     if kind=='image' and raw[8:12]==b'WEBP':
         mime='image/webp'
-    return dict(data='data:'+mime+';base64,'+base64.b64encode(raw).decode(),request=handle.request_id)
+    if kind=='video' and args.get('output_format')=='mov':mime='video/quicktime'
+    reply=dict(data='data:'+mime+';base64,'+base64.b64encode(raw).decode(),request=handle.request_id)
+    if kind=='video' and args.get('return_last_frame') and result.get('last_frame'):
+        # Keep a successful video even if the optional still cannot be fetched.
+        try:
+            u=result['last_frame']['url']
+            require(urlparse(u).scheme=='https' and (urlparse(u).hostname or '').endswith(('.fal.media','.fal.ai')),'Неверный адрес')
+            with metering.build_opener(metering.NoRedirect()).open(u,timeout=25) as r:img=r.read(15*1024**2+1)
+            if len(img)<=15*1024**2 and img.startswith((b'\x89PNG',b'\xff\xd8')):
+                reply['still']='data:image/'+('png' if img.startswith(b'\x89') else 'jpeg')+';base64,'+base64.b64encode(img).decode()
+        except Exception:pass
+    return reply
 
 from providers import remote, stage, options
 from workspace import asset_path, upload, db, film_render, VALID, MIMES
@@ -276,6 +331,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(image26.preview(j['id']))
             if self.path=='/db':
                 return self.send(db(j))
+            if self.path=='/quote':
+                return self.send(fal_estimate(j))
             if self.path=='/cap':
                 require('cap' in j,'Задай лимит')
                 metering.change_cap(j.get('service'),j['cap'])

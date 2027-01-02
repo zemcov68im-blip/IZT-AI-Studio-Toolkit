@@ -154,9 +154,9 @@
 #ideaPaper[data-mode=wire]{cursor:crosshair}
 #wireHelp:empty{display:none}
 #wireHelp{font-size:13px;font-weight:bold;color:#d4ff92;white-space:nowrap;background:#253222;padding:5px 9px;border-radius:5px}
-@media(min-width:1200px){
+@media(min-width:1340px){
  #app #videoRack{display:grid;min-width:0;grid-template-columns:minmax(0,1fr)}
- #app #videoRack .rackHelp:not([open]){margin:-24px auto 4px 163px;align-self:start;z-index:1}
+ #app #videoRack .rackHelp:not([open]){margin:-24px auto 4px 248px;align-self:start;z-index:1}
  #app #videoRack .rackHead .modes{max-width:52%}
 }
 @media(max-width:720px){
@@ -172,3 +172,21 @@
 #app .work main.lab button.jobPrice.hard.danger{background:#ac1225!important}
 #app .work main.lab button.jobPrice.hard :is(strong,span){color:inherit;text-shadow:none}
 @media(max-width:1240px){#app .liveGrid .fields{display:grid;grid-template-columns:1fr 1fr}}
+
+#app #videoRack .rackHead{justify-content:flex-start;flex-wrap:wrap}
+#app #videoRack .rackHead .modes{margin-left:auto}
+#app #videoRack .rackHead button[data-op=foldRack]{font-size:11px;padding:3px 8px;min-height:24px}
+#app #videoRack.folded>:not(.rackHead),#app #videoRack.folded .modes{display:none}
+#app #videoRack.folded{padding-block:5px}
+
+#app .liveGrid .genConfig .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(102px,1fr));gap:7px}
+#app .liveGrid .genConfig .fields label{min-width:0}
+#app .taskPanel .modes{display:flex;gap:7px;margin-bottom:8px}
+#app .taskPanel .modes button{flex:1}
+#app .taskPanel div.tune58{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+#app .taskPanel .tune58{margin:8px 0;font-size:13px}
+#app .taskPanel .tune58 input[type=number]{width:124px}
+#app .taskPanel .tune58 input[type=checkbox]{width:16px;vertical-align:middle;accent-color:#98ea42}
+#app .taskPanel .tune58 summary{cursor:pointer;color:#c3ffa0}
+#app .rackHelp{display:block;line-height:1.45;margin:6px 0}
+

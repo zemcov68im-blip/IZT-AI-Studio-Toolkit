@@ -27,7 +27,7 @@ const soundTrack=()=>soundKinds[soundType()][2]
 const soundOp=()=>soundType()==='speech'?(Object.hasOwn(voiceEngines,audioJob().engine)?audioJob().engine:'speech'):soundTrack()
 const frameOp=()=>s.frameTool==='banana'?'banana':'image'
 const frameDest=()=>Object.hasOwn(frameDestinations,s.frameTarget)?s.frameTarget:'main'
-const poseMode=(model=selectedModel())=>model==='Kling 4.0'?'combined':s.frameMode==='ends'?'ends':'guide'
+const poseMode=(model=selectedModel())=>s.frameMode==='text'?'text':model==='Kling 4.0'?'combined':s.frameMode==='ends'?'ends':'guide'
 const firstId=()=>s.keys?.first??s.image
 const lastId=()=>s.keys?.last||''
 const mids=()=>s.keys?.middle||[]
@@ -138,6 +138,8 @@ function videoBundle(model=selectedModel()){
  const extra=pickedRefs().filter(a=>!keyIds.has(a.id))
  const groups={image:[],video:[],audio:[],first:[],middle:[],last:[]}
  const outside=[],notes=[],problems=[]
+ checkVideoExtras(model,mode,problems)
+ if(mode==='text')return {mode,groups,items:[],outside:[...keys.map(([id])=>asset(f,id)),...extra].filter(Boolean),notes,problems}
  const tag={image:'Image',video:'Video',audio:'Audio'}
  function push(a,slot,label){
  const arr=groups[slot]
@@ -157,7 +159,7 @@ function videoBundle(model=selectedModel()){
  if(mode==='ends'||(mode==='combined'&&k==='audio'))outside.push(a)
  else push(a,k,libraryBins[binOf(a)][0])
  }
- if(mode==='combined'&&s.klingVoice?.trim())notes.push('@Voice1 · Голос персонажа')
+ if(mode==='combined'&&s.klingVoice?.trim())s.klingVoice.split(',').filter(v=>v.trim()).forEach((_,i)=>notes.push('@Voice'+(i+1)+' · Голос персонажа'))
  const items=Object.values(groups).flat()
  const limits={'Seedance 2.6':[30,10,10],HappyWan:[50,10,10],'Kling 4.0':[10,5,0]}[model]
  if(mode==='combined'&&mids().length>8)problems.push('Kling допускает до 8 промежуточных кадров. Сократи цепочку или смени модель.')
@@ -168,12 +170,13 @@ function videoBundle(model=selectedModel()){
  if(groups.audio.some(a=>!['audio/mpeg','audio/wav'].includes(a.mime)))problems.push('Для звуковых референсов нужны MP3 или WAV.')
  if(model==='Seedance 2.6'&&groups.video.some(a=>a.mime==='video/webm'))problems.push('Seedance принимает видео MP4 или MOV.')
  if(groups.video.length&&mode==='combined'&&s.keepClipSound&&s.klingVoice?.trim())problems.push('Выбери один источник звука — голос Kling или звук первого видео.')
+ if(model==='Seedance 2.6'&&mode==='guide'&&['editing','extension'].includes(s.seedTask)&&!groups.video.length)problems.push('Добавь видео для обработки или продолжения.')
  return {mode,groups,items,outside,problems,notes}
 }
 function modeHint(model,mode){
  if(mode==='combined')return 'Кадры задают порядок движения. Kling принимает до 8 промежуточных кадров. Для голоса нужен ID Kling. Отдельные аудиофайлы остаются в студии.'
- if(mode==='ends')return 'В генератор идут первый и последний кадры. Все прочие материалы остаются в плане. Чтобы использовать их, переключись на «По референсам».'
- return 'Все ключевые кадры идут по порядку как образцы. Чтобы задать точное начало и конец, выбери «По крайним кадрам».'
+ if(mode==='ends')return 'В генератор идут первый и последний кадры. Все прочие материалы остаются в плане. Сними закрепление для отправки всех материалов.'
+ return 'Кадры и референсы идут вместе. Для точного начала закрепи крайние кадры. Тогда модель примет только первый кадр и, если есть, последний.'
 }
 function manifest(pack){
  return '<div class="manifest"><strong>На отправку · '+pack.items.length+'</strong>'+
@@ -274,6 +277,9 @@ function productionField(el){
  case 'stillText':remember(el);s.frameDraft=v;break
  case 'withBase':remember();s.withBase=el.checked;paint=true;break
  case 'frameTarget':remember();s.frameTarget=v;break
+ case 'seedTask':remember();s.seedTask=v;paint=true;break
+ case 'autoTime':remember();s.autoTime=el.checked;paint=true;break
+ case 'seedNum':case 'klingCuts':remember(el);s[el.id]=v;$('#packing').innerHTML=manifest(videoBundle());break
  case 'klingVoice':remember(el);s.klingVoice=v;$('#packing').innerHTML=manifest(videoBundle());break
  case 'keepClipSound':remember();s.keepClipSound=el.checked;paint=true;break
  case 'videoLen':remember(el);s.videoSeconds??={};s.videoSeconds[selectedModel()]=+v;break
@@ -299,7 +305,7 @@ function productionCommand(op,k,z){
  case 'newMid':return filePicker('middle')
  case 'unsetPose':return change(()=>{s.keys??={};if(k==='middle')mids().splice(+z,1);else s.keys[k]=''})
  case 'midLeft':case 'midRight':return change(()=>{const arr=mids();arr.splice(n+(op==='midLeft'?-1:1),0,arr.splice(n,1)[0])})
- case 'videoMode':return change(()=>s.frameMode=k)
+ case 'videoMode':return change(()=>{if(k==='text')s.previousVideoMode=s.frameMode==='ends'?'ends':'guide';s.frameMode=k==='media'?s.previousVideoMode||'guide':k})
  case 'frameEngine':return change(()=>s.frameTool=k)
  case 'soundKind':return change(()=>s.audioTab=k)
  case 'voiceEngine':return change(()=>editableSound().engine=k)
@@ -317,7 +323,7 @@ function productionCommand(op,k,z){
  case 'copyJob':return copyText(val('generator')==='video'?fullVideoText(val('genText'),videoBundle(val('model'))):val('genText'))
  case 'videoCopy':return copyText(fullVideoText(videoText(),videoBundle()))
  case 'videoDownload':return download('План-'+pad(idx()+1)+'-'+selectedModel()+'.txt',new Blob([fullVideoText(videoText(),videoBundle())],{type:'text/plain;charset=utf-8'}))
- case 'videoReview':if(!$('#videoLen').checkValidity()||!$('#videoLen').value)return $('#videoLen').reportValidity();return generateBox('video',true)
+ case 'videoReview':if($('#videoLen')&&(!$('#videoLen').checkValidity()||!$('#videoLen').value))return $('#videoLen').reportValidity();return generateBox('video',true)
  case 'frameReview':return generateBox(frameOp(),true)
  case 'audioReview':return generateBox(soundOp(),true)
  default:return controlsCommand(op,k,z)

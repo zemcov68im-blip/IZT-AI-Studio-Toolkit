@@ -74,9 +74,13 @@ def options(j):
         choice('resolution',['480p','720p','1080p'] if name=='HappyWan' else ['720p','1080p','4k'])
         if name=='Seedance 2.6':
             flag('audio','generate_audio')
+            choice('codec',['auto','H264','H265'])
+            choice('container',['mp4','mov'],'output_format')
+            flag('lastFrame','return_last_frame')
             choice('bitrate',['standard','high'],'bitrate_mode')
         elif name=='HappyWan':
             flag('audio','audio')
+            flag('safety','enable_safety_checker')
         elif name=='Kling 4.0':
             flag('hdr','hdr')
             if result.get('hdr') and result.get('resolution')=='720p':

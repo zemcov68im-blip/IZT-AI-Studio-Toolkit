@@ -8,7 +8,7 @@ const serviceFor=()=>services.includes(sc.chatService)?sc.chatService:'OpenAI'
 const canUse=k=>!!(token&&meters()[k]?.configured)
 const recent=k=>(sc.consultations||[]).filter(t=>t.service===k)
 const leftNow=m=>m?.cap==null?null:Math.max(0,m.cap-m.used)
-const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.7.0/IZT-Studio-Windows.zip'
+const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.8.0/IZT-Studio-Windows.zip'
 function meterCard(k,compact=false){
  const m=meters()[k],left=leftNow(m)
  const stateText=!token?'На компьютере':!m?'Нет данных':!m.configured?'Нет ключа':left===0?'Стоп':'Ключ задан'
@@ -129,6 +129,7 @@ function useTurn(n,script){
 }
 function copilotCommand(op,k,z){
  switch(op){
+ case 'accountPrice':return toggleQuote58()
  case 'rates56':return rateBox()
  case 'limits':return limitsBox()
  case 'editCap':return capBox(k)
@@ -150,15 +151,15 @@ function copilotCommand(op,k,z){
 
 
 // Forecast a local call allowance, never a provider's subscription balance.
-const rateUnits={'OpenAI':'запрос GPT','Claude':'запрос Claude','image':'изображение GPT','Nano Banana 3':'изображение Nano Banana','Seedance 2.6':'секунду Seedance 2.6','HappyWan':'секунду HappyWan','Kling 4.0':'секунду Kling 4.0','ElevenLabs':'1000 символов ElevenLabs','ElevenLabs fal':'1000 символов ElevenLabs через fal','Fish Audio':'1000 символов Fish Audio',sound:'секунду эффектов ElevenLabs',music:'секунду музыки ElevenLabs',Suno:'запрос Suno'}
-const mediaKeys=Object.keys(rateUnits).filter(k=>!['image','music','sound',...services].includes(k))
+const rateUnits={'OpenAI':'запрос GPT','Claude':'запрос Claude','image':'изображение GPT','Nano Banana 3':'изображение Nano Banana','ElevenLabs':'1000 символов ElevenLabs','ElevenLabs fal':'1000 символов ElevenLabs через fal','Fish Audio':'1000 символов Fish Audio',sound:'секунду эффектов ElevenLabs',music:'секунду музыки ElevenLabs',Suno:'запрос Suno'}
+const mediaKeys=[...Object.keys(cuts),...Object.keys(rateUnits)].filter(k=>!['image','music','sound',...services].includes(k))
 const costKey='izt.rates.56'
 function readRates(){
  try{return JSON.parse(localStorage.getItem(costKey))||{}}catch{return {}}
 }
 function rateBox(){
  const r=readRates()
- pop('Мои тарифы','<p>Введи цену в одной валюте или кредитах. Пустое поле оставляет прогноз в единицах работы. Ставки хранятся в этом браузере. Для GPT и Claude укажи среднюю стоимость обращения. Учитывай качество, разрешение и собственный тариф.</p>'+
+ pop('Мои тарифы','<p>Видео рассчитывается автоматически в USD по настройкам fal. Для остальных инструментов введи цену в одной валюте или кредитах. Пустое поле оставляет прогноз в единицах работы. Ставки хранятся в этом браузере. Для GPT и Claude укажи среднюю стоимость обращения. Учитывай качество, разрешение и собственный тариф.</p>'+
  inp('currencyLabel','Единица',r.unit||'$','','text','maxlength="8"')+'<div class="rateTable">'+Object.entries(rateUnits).map(([k,label],i)=>inp('tariff'+i,'За '+label,r[k]??'','Нет ставки','number','min="0" step="any" max="1000000"')).join('')+'</div>','Сохранить',()=>{
  const next={unit:val('currencyLabel').slice(0,8)||'$'}
  Object.keys(rateUnits).forEach((k,i)=>{
@@ -185,7 +186,8 @@ function estimate(review=false){
  let key=field('brief')!=null?'OpenAI':tab==='space'?spaceJob().service:['script','director'].includes(tab)?'OpenAI':serviceFor()
  let volume='',n=1,rate
  if(op==='video'){
- key=field('model')||selectedModel();n=Number(field('secondsGen')??videoLength(key));volume=numberText(n)+' с'
+ key=field('model')||selectedModel();n=Number(field('secondsGen')??videoLength(key));const job=pricingJob(key,n,(field('genText')??videoText()).trim())
+ return {key,low:meterLow(key),...videoBill(job,!review&&tab==='video')}
  }else if(op==='image'||op==='banana'){
  key=op==='image'?'OpenAI':'Nano Banana 3';rate=op==='image'?'image':key
  n=op==='image'?+img26().variants:1;volume=n+' изобр.'
@@ -204,6 +206,10 @@ function estimate(review=false){
  return {key,work:(volume?' · '+volume:'')+(n>0?priceText(rate||key,n):''),low:meterLow(key)}
 }
 function costBlock(){
+ if(tab==='video'){
+ const p=estimate()
+ return '<button type="button" class="jobPrice hard '+(p.low?'danger':'')+'" data-op="accountPrice" title="Оценка до генерации. Для Seedance базовая цена рассчитана по площади кадра 16:9."><strong>'+esc(p.key+' · 1 запрос'+p.work)+'</strong><span>'+(p.active?'Отключить расчёт':token&&cloud.tools.fal?'Считать по аккаунту':'Тариф аккаунта · ПК')+'</span></button>'
+ }
  const p=estimate()
  if(!p)return ''
  return '<button type="button" class="jobPrice hard '+(p.low?'danger':'')+'" data-op="rates56"><strong>'+esc(displayService(p.key)+' · 1 запрос'+p.work)+'</strong><span>'+(p.work.includes('≈')?'Мои тарифы':'Задать цену')+'</span></button>'
@@ -237,7 +243,8 @@ function refreshRail(opening=false){
  if($('#queueState')){
  const queue=$('#queueState')
  const next=Number(queue.dataset.sent||0)
- rows=groupedJobs(sceneJobs().slice(next)).map(([k,x])=>[k,x.count,' · '+x.time+' с'+priceText(k,x.time)])
+ const jobs=sceneJobs().slice(next)
+ rows=groupedJobs(jobs).map(([k,x])=>[k,x.count,sceneCost58(jobs,k)])
  }else{
  const p=estimate(true)
  if(!p)return
@@ -263,4 +270,97 @@ setInterval(async()=>{
  try{cloud.control=await request('meter');refreshRail()}catch{cloud.control=null;refreshRail()}
  }
 },30000)
+
+
+// Public fal estimates are local. An account quote requires explicit, scoped consent.
+const clipTimes58=new Map(),prices58=new Map()
+let consent58='',timer58,waiting58=''
+function mediaSeconds(a){
+ const src=urlOf(a.id)
+ if(!src)return NaN
+ if(clipTimes58.has(src))return clipTimes58.get(src)
+ clipTimes58.set(src,NaN)
+ const media=document.createElement('video')
+ media.preload='metadata'
+ media.onloadedmetadata=()=>{
+ if(Number.isFinite(media.duration)&&media.duration>0)clipTimes58.set(src,media.duration)
+ media.removeAttribute('src');media.load();refreshRail()
+ }
+ media.src=src
+ return NaN
+}
+function listUSD(req,input){
+ const {model,seconds:n,settings:{resolution:r,hdr}}=req
+ if(model==='HappyWan')return (n+input)*({'480p':.05,'720p':.10,'1080p':.20}[r])
+ if(model==='Kling 4.0'){
+ const base=input?Math.max(n+input,n*2)*({'720p':.094,'1080p':.141,'4k':.329}[r]):n*({'720p':.157,'1080p':.235,'4k':.549}[r])
+ return base+(hdr==='Вкл'?n*({'1080p':.047,'4k':.078}[r]):0)
+ }
+ const pixels={'720p':1280*720,'1080p':1920*1080,'4k':3840*2160}[r]
+ const rate=(input?{'720p':.014,'1080p':.0154,'4k':.0064}:{'720p':.0234,'1080p':.0256,'4k':.0104})[r]
+ return rate*pixels*24*(n+Math.min(input,30.2))/1024000
+}
+function pricingJob(model=selectedModel(),n=videoLength(model),prompt=videoText().trim()){
+ const pack=videoBundle(model)
+ const req=extendVideo({op:'video',model,mode:pack.mode,prompt:fullVideoText(prompt,pack),ratio:shotRatio(model),seconds:n,settings:configuredValues('video',model)},pack)
+ return {req,pack,shot:s}
+}
+function quoteKeys({req,pack,shot}){
+ const scope=JSON.stringify([f.id,shot.id,req.model,req.mode,req.prompt,req.shots,req.voiceId,pack.items.map(a=>[a.id,urlOf(a.id)])])
+ return [scope,JSON.stringify([scope,req])]
+}
+function videoBill(job,live=false){
+ const {req,pack}=job,{seconds:n,model}=req,[lo,hi]=cuts[model]
+ const [scope,id]=quoteKeys(job)
+ const active=scope===consent58&&token&&cloud.tools.fal
+ const saved=prices58.get(id)
+ const invalid=!Number.isInteger(n)||n<lo||n>hi||req.settings.hdr==='Вкл'&&req.settings.resolution==='720p'
+ if(invalid)return {work:' · Проверь длительность и HDR'}
+ if(live&&active&&!saved&&waiting58!==id&&!pack.problems.length&&req.prompt.trim()){
+ clearTimeout(timer58)
+ timer58=setTimeout(()=>askFal58(scope,id),650)
+ }
+ const input=pack.groups.video.reduce((t,a)=>t+mediaSeconds(a),0)
+ const source=saved?.usd!=null?'fal · аккаунт':'fal · базовая'
+ let usd=saved?.usd??(req.autoLength?NaN:listUSD(req,input))
+ const volume=(req.autoLength?'авто':n+' с')+(input>0?' + '+numberText(input)+' с входа':'')
+ const cost=Number.isFinite(usd)?'≈ '+usd.toFixed(4)+' USD':!Number.isFinite(input)?'нужна длина видео':'цена неизвестна'
+ const status=saved?.failed?' · аккаунт недоступен':active&&!saved&&!pack.problems.length?' · уточняю…':''
+ return {work:' · '+volume+' · '+source+' '+cost+status,usd,source,active}
+}
+function toggleQuote58(){
+ if(!token||!cloud.tools.fal)return toast('Тариф аккаунта доступен в версии для ПК с ключом fal. Сейчас показана оценка по открытым ценам fal.')
+ const job=pricingJob(),[scope,id]=quoteKeys(job)
+ if(scope===consent58){
+ consent58='';prices58.clear();clearTimeout(timer58);refreshRail();return
+ }
+ if(job.pack.problems.length)return toast(job.pack.problems[0])
+ if(!videoText().trim())return toast('Заполни промпт')
+ if(!confirm('Передавать в fal промпт и файлы этого плана для оценки по аккаунту при изменении настроек? Файлы будут загружаться повторно. Генерация не запускается. Отключить можно этой же кнопкой.\n'+job.pack.items.map(a=>a.name).join('\n')))return
+ consent58=scope;prices58.delete(id);refreshRail()
+}
+async function askFal58(scope,id){
+ if(tab!=='video'||consent58!==scope)return
+ const film=f,job=pricingJob()
+ if(quoteKeys(job)[1]!==id||waiting58===id)return
+ waiting58=id
+ try{
+ const body={...job.req,confirmed:true}
+ for(const [role,files] of Object.entries(job.pack.groups)){
+ body[role]=[]
+ for(const a of files)body[role].push(await readData(await getBlob(film,a)))
+ }
+ if(scope!==consent58||f!==film||quoteKeys(pricingJob())[1]!==id)return
+ const result=await request('quote',body)
+ if(!Number.isFinite(result.usd)||result.usd<0)throw Error('Цена не подтверждена')
+ if(scope===consent58)prices58.set(id,result)
+ }catch{if(scope===consent58)prices58.set(id,{failed:true})}
+ finally{if(waiting58===id)waiting58='';refreshRail()}
+}
+function sceneCost58(jobs,key){
+ const bills=jobs.filter(j=>j.req.model===key).map(j=>videoBill(j))
+ if(bills.some(x=>!Number.isFinite(x.usd)))return ' · Стоимость не определена'
+ const sources=new Set(bills.map(x=>x.source))
+ return ' · '+(sources.size===1?bills[0].source:'fal · часть по базовой цене')+' ≈ '+bills.reduce((t,x)=>t+x.usd,0).toFixed(4)+' USD'
+}
 

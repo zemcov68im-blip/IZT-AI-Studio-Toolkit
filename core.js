@@ -150,7 +150,7 @@ function checkFilm(f){
  if(s.audioRoles!==undefined&&(!dict(s.audioRoles)||Object.entries(s.audioRoles).some(([id,v])=>!scoped(id,'audio')||!['voice','sound','music'].includes(v))))fail()
  if(s.videoSeconds!==undefined&&(!dict(s.videoSeconds)||Object.values(s.videoSeconds).some(v=>!Number.isFinite(v))))fail()
  if(s.audioJobs!==undefined&&(!dict(s.audioJobs)||Object.values(s.audioJobs).some(j=>!dict(j)||['text','lyrics','engine'].some(k=>j[k]!==undefined&&typeof j[k]!=='string')||j.seconds!==undefined&&!Number.isFinite(j.seconds)||j.speakers!==undefined&&(!dict(j.speakers)||Object.values(j.speakers).some(v=>typeof v!=='string')))))fail()
- for(const k of ['audioTab','frameDraft','frameTarget','frameMode','frameTool','klingVoice'])if(s[k]!==undefined&&typeof s[k]!=='string')fail()
+ for(const k of ['audioTab','frameDraft','frameTarget','frameMode','frameTool','klingVoice','seedTask','seedNum','klingCuts','previousVideoMode'])if(s[k]!==undefined&&typeof s[k]!=='string')fail()
  if((s.videoDraft!==undefined&&typeof s.videoDraft!=='string')||(s.videoModel!==undefined&&typeof s.videoModel!=='string'))fail()
  if(s.cuePrompt!==undefined&&typeof s.cuePrompt!=='string')fail()
  key(s.id);validateIds(s.refs,files);validateIds(s.cast,cast);validateIds(s.skip,files)

@@ -5,8 +5,8 @@ function generatorBar(){
  return '<nav class="toolStrip" aria-label="Генераторы"><strong>Генераторы</strong>'+Object.entries(genNames).map(([v,n])=>b('tab:'+v,n,v,'hard '+(tab===v?'latched':''),'Генератор · '+n)).join('')+'</nav>'
 }
 const genSpecs={
- 'Seedance 2.6':{resolution:['Разрешение','720p','1080p','4k'],audio:['Звук','Вкл','Выкл'],bitrate:['Битрейт','standard','high']},
- 'HappyWan':{resolution:['Разрешение','1080p','720p','480p'],audio:['Звук','Вкл','Выкл']},
+ 'Seedance 2.6':{resolution:['Разрешение','720p','1080p','4k'],audio:['Звук','Вкл','Выкл'],bitrate:['Битрейт','standard','high'],codec:['Кодек','auto','H264','H265'],container:['Файл','mp4','mov'],lastFrame:['Финал в архив','Выкл','Вкл']},
+ 'HappyWan':{resolution:['Разрешение','1080p','720p','480p'],audio:['Звук','Вкл','Выкл'],safety:['Проверка контента','Вкл','Выкл']},
  'Kling 4.0':{resolution:['Разрешение','1080p','720p','4k'],hdr:['HDR','Выкл','Вкл']},
  image:{quality:['Качество','auto','low','medium','high'],size:['Размер','auto','1536x1024','1024x1024','1024x1536']},
  banana:{resolution:['Разрешение','1K','2K','4K','8K'],format:['Файл','jpeg','png','webp']},
@@ -37,11 +37,11 @@ function summarySettings(op,model){
 }
 const videoRatios=['16:9','9:16','1:1','4:3','3:4','21:9']
 function shotRatio(model=selectedModel()){
- if(model==='Seedance 2.6'&&poseMode(model)==='ends')return 'auto'
+ if(model==='Seedance 2.6'&&(poseMode(model)==='ends'||poseMode(model)==='guide'&&['editing','extension'].includes(s.seedTask)))return 'auto'
  return videoRatios.includes(s.videoRatio)?s.videoRatio:f.ratio
 }
 function formatKey(){
- if(shotRatio()==='auto')return '<label>Формат кадра<select disabled id="videoRatio"><option>Авто · кадр 1</option></select></label>'
+ if(shotRatio()==='auto')return '<label>Формат кадра<select disabled id="videoRatio"><option>Авто · исходник</option></select></label>'
  return sel('videoRatio','Формат кадра',s.videoRatio||'',{'':f.ratio+' · фильм',...Object.fromEntries(videoRatios.map(r=>[r,r]))})
 }
 function settingsDeck(){
@@ -99,22 +99,30 @@ function renderScreen(){
  '<small>Результаты только этого плана</small>'
  return '<section class="workBay programBay">'+headline+'<div class="programGlass">'+media+'</div><div class="programTools">'+tools+ib('loadVideo','upload','Загрузить готовый видеодубль')+'</div></section>'
 }
+let rackFolded=false
+function foldRack(value){
+ rackFolded=value
+ const rack=$('#videoRack'),key=rack.querySelector('[data-op=foldRack]')
+ rack.classList.toggle('folded',value)
+ key.querySelector('span').textContent=value?'Развернуть':'Свернуть'
+ key.setAttribute('aria-expanded',String(!value))
+}
 function videoPage(){
- const model=selectedModel(),pack=videoBundle(),[lo,hi]=cuts[model],kling=pack.mode==='combined'
+ const model=selectedModel(),pack=videoBundle(),[lo,hi]=cuts[model],kling=pack.mode==='combined',textOnly=pack.mode==='text'
  return '<div class="modes modelRow">'+Object.keys(cuts).map((name,i)=>switchKey('profile:'+i,name,'video',model===name,cuts[name].join('–')+' с').replace('modeKey','modeKey profile')).join('')+'</div>'+
  '<div class="labGrid liveGrid">'+renderScreen()+
- '<section class="workBay taskPanel">'+settingsDeck()+
+ '<section class="workBay taskPanel">'+toolsRow('videoMode',{media:'Кадры + референсы',text:'Только текст'},textOnly?'text':'media','frames')+settingsDeck()+videoExtras(model,pack)+
  '<div class="labHead scriptHead"><h3>Промпт видео</h3>'+b('videoReset','Из плана','sync','hard')+'</div>'+
  '<textarea id="vidDraft" aria-label="Промпт видео" rows="5" placeholder="Движение, действие, оптика…">'+esc(videoText())+'</textarea>'+
- '<div class="durationSet">'+inp('videoLen','Длина, с',videoLength(model),'','number','required min="'+lo+'" max="'+hi+'" step="1"')+'<small>План '+secs(s,f)+' с</small>'+b('videoCopy','Копировать','copy','hard','Копировать задание')+b('videoDownload','TXT','export','hard')+'</div>'+
- '<div class="actions">'+b('goRack','Кадры и референсы · '+pack.items.length,'archive','hard')+'</div></section></div>'+
- '<section class="workBay" id="videoRack"><div class="labHead rackHead"><h3>Кадры и референсы</h3>'+
- (kling?'':toolsRow('videoMode',{guide:'По референсам',ends:'По крайним кадрам'},pack.mode,'frames'))+'</div>'+
- '<details class="rackHelp"><summary>Как передаются кадры?</summary>'+modeHint(model,pack.mode)+'</details>'+keyStrip()+
+ '<div class="durationSet">'+(autoSeconds(model,pack.mode)?'<strong>Длина · авто</strong>':inp('videoLen','Длина, с',videoLength(model),'','number','required min="'+lo+'" max="'+hi+'" step="1"'))+'<small>План '+secs(s,f)+' с</small>'+b('videoCopy','Копировать','copy','hard','Копировать задание')+b('videoDownload','TXT','export','hard')+'</div>'+
+ (textOnly?'<small>Файлы сохранятся в плане. В запрос уйдёт только текст.</small>':'<div class="actions">'+b('goRack','Кадры и референсы · '+pack.items.length,'archive','hard')+'</div>')+'</section></div>'+
+ (textOnly?'<div id="packing">'+manifest(pack)+'</div>':'<section class="workBay '+(rackFolded?'folded':'')+'" id="videoRack"><div class="labHead rackHead"><h3>Кадры и референсы</h3>'+b('foldRack',rackFolded?'Развернуть':'Свернуть','','hard')+
+ (kling?'':b('videoMode:'+(pack.mode==='ends'?'guide':'ends'),pack.mode==='ends'?'✓ Края закреплены · снять':'Закрепить начало и конец','frames','hard '+(pack.mode==='ends'?'latched':'')))+'</div>'+
+ '<small class="rackHelp">'+modeHint(model,pack.mode)+'</small>'+keyStrip()+
  '<div class="labHead"><h3>Референсы плана</h3>'+b('toScreen','К монитору','up','hard')+'</div>'+
  bins(Object.keys(libraryBins),a=>pack.items.includes(a))+
- (kling?inp('klingVoice','ID разрешённого голоса Kling · необязательно',s.klingVoice||'','Укажи @Voice1 в промпте')+(pack.groups.video.length?'<label class="row"><input type="checkbox" id="keepClipSound" '+(s.keepClipSound?'checked':'')+'>Оставить звук первого видео</label>':''):'')+
- '<div id="packing">'+manifest(pack)+'</div></section>'
+ (kling?inp('klingVoice','До 3 ID голосов Kling через запятую',s.klingVoice||'','Укажи @Voice1 в промпте')+(pack.groups.video.length?'<label class="row"><input type="checkbox" id="keepClipSound" '+(s.keepClipSound?'checked':'')+'>Оставить звук первого видео</label>':''):'')+
+ '<div id="packing">'+manifest(pack)+'</div></section>')
 }
 // Collect immutable instructions per shot, then let the director review every request.
 function sceneJobs(){
@@ -127,7 +135,7 @@ function sceneJobs(){
  if(!prompt)pack.problems.push('Не заполнен промпт.')
  if(settings.hdr==='Вкл'&&settings.resolution==='720p')pack.problems.push('HDR требует 1080p или 4K.')
  const req={op:'video',model,mode:pack.mode,prompt:fullVideoText(prompt,pack),ratio:shotRatio(model),seconds:videoLength(model),settings}
- if(model==='Kling 4.0'){req.voiceId=s.klingVoice?.trim()||'';req.keepAudio=!!(s.keepClipSound&&pack.groups.video.length)}
+ extendVideo(req,pack)
  return {shot:x,req,pack,i,summary:ratioLabel(model)+' · '+summarySettings('video',model)}
  })}finally{s=original}
 }
@@ -155,10 +163,11 @@ function sceneQueue(){
  for(const a of files)body[role].push(await readData(await getBlob(f,a)))
  }
  const result=await request('run',body),blob=await makeBlob(result.data)
- if(blob.type!=='video/mp4')throw Error('Неверный формат видео')
- const a=await rememberFile(new File([blob],'IZT-'+pad(i+1)+'-'+Date.now()+'.mp4'),'take','Видео · '+pad(i+1))
+ if(!['video/mp4','video/quicktime'].includes(blob.type))throw Error('Неверный формат видео')
+ const a=await rememberFile(new File([blob],'IZT-'+pad(i+1)+'-'+Date.now()+(blob.type==='video/mp4'?'.mp4':'.mov')),'take','Видео · '+pad(i+1))
  a.prompt=req.prompt;a.note=req.model+(result.request?' · '+result.request:'')
- change(()=>{f.assets.push(a);const t=addTake(shot,a,'video');t.note=a.note;shot.screenTake=t.id},false)
+ const end=await archiveEnd(result,i)
+ change(()=>{f.assets.push(a);if(end)f.assets.push(end);const t=addTake(shot,a,'video');t.note=a.note;shot.screenTake=t.id},false)
  done++;status.dataset.sent=String(done);refreshRail();await flush()
  }
  }catch(err){
@@ -203,9 +212,10 @@ function controlsCommand(op,k,z){
  switch(op){
  case 'folder':return archiveSelection(k)
  case 'kindFilter':fileType=k;$$('.cabinets [data-op^="kindFilter:"]').forEach(el=>el.classList.toggle('latched',el.dataset.op==='kindFilter:'+k));$('#gallery').innerHTML=gallery();return
- case 'goRack':return $('#videoRack').scrollIntoView({block:'start'})
+ case 'foldRack':return foldRack(!rackFolded)
+ case 'goRack':foldRack(false);return $('#videoRack').scrollIntoView({block:'start'})
  case 'toScreen':return $('.lab').scrollTo(0,0)
- case 'clearKnobs':return change(()=>{if(genTool()==='image'){delete s.illustration;layers.delete(editKey())}if(genTool()==='video')delete s.videoRatio;if(s.recipes)delete s.recipes[dialBank(genTool())]})
+ case 'clearKnobs':return change(()=>{if(genTool()==='image'){delete s.illustration;layers.delete(editKey())}if(genTool()==='video')for(const v of ['videoRatio','seedTask','autoTime','seedNum','klingCuts','keepClipSound','klingVoice'])delete s[v];if(s.recipes)delete s.recipes[dialBank(genTool())]})
  case 'loadVideo':return uploads('take','video')
  case 'sceneQueue':return sceneQueue()
  case 'jobEdit':modal.close();return selectShot(+k)
@@ -215,3 +225,56 @@ function controlsCommand(op,k,z){
 
 
 function folderHint(){return (filter==='character'?'Здесь лежат файлы для героев. Открой «Персонажи» слева, чтобы связать их с героем, его описанием и голосом.':filter==='storyboard'?'Кадры планов этой серии и загруженные раскадровки.':filter==='reference'?'Визуальные и звуковые образцы, в том числе из других папок. Файл хранится один раз.':'Общие исходники фильма и дубли этой серии. Кнопка + подключает файл к текущему плану.')}
+
+function autoSeconds(model,mode){
+ return model!=='Kling 4.0'&&(s.autoTime===true||model==='Seedance 2.6'&&mode==='guide'&&s.seedTask==='editing')
+}
+function videoExtras(model,pack){
+ if(model==='Kling 4.0')return '<details class="tune58" '+(s.klingCuts?'open':'')+'><summary>Несколько планов в одном дубле</summary>'+inp('klingCuts','Секунды | действие · по строке на план. Замещает общий промпт.',s.klingCuts||'','2 | Общий план\n3 | Наезд','area','rows="3"')+'</details>'
+ const guide=model==='Seedance 2.6'&&pack.mode==='guide'
+ return '<div class="tune58">'+(guide?sel('seedTask','Задача',s.seedTask||'reference',{reference:'Создать видео',editing:'Изменить видео',extension:'Продолжить видео',auto:'Авто'})+inp('seedNum','Seed',s.seedNum||'','Случайный','number','min="0" max="2147483647"'):'')+
+ (guide&&s.seedTask==='editing'?'<small>Длина исходника</small>':'<label><input id="autoTime" type="checkbox" '+(s.autoTime?'checked':'')+'> Автодлина</label>')+'</div>'
+}
+function klingPlans(){
+ return (s.klingCuts||'').trim().split('\n').filter(t=>t.trim()).map(line=>{
+ const [n,...rest]=line.split('|')
+ return {duration:Number(n),prompt:rest.join('|').trim()}
+ })
+}
+function videoReview(model){
+ return (autoSeconds(model,poseMode(model))?'<p>Длительность выберет модель.</p>':'')+(model==='Kling 4.0'&&s.klingCuts?.trim()?'<p>Вместо общего промпта уйдут планы</p><pre>'+esc(s.klingCuts)+'</pre>':'')
+}
+function checkVideoExtras(model,mode,errors){
+ if(model==='Seedance 2.6'&&mode==='guide'&&s.seedNum&&!/^\d+$/.test(s.seedNum))errors.push('Seed должен быть целым числом.')
+ if(model==='Seedance 2.6'&&mode==='guide'&&+s.seedNum>2147483647)errors.push('Максимальный seed — 2147483647.')
+ if(model!=='Kling 4.0')return
+ if(mode==='combined'&&s.klingVoice?.trim()&&!/^[\w.-]{1,128}(\s*,\s*[\w.-]{1,128}){0,2}$/.test(s.klingVoice.trim()))errors.push('Укажи до трёх ID голосов через запятую.')
+ const rows=klingPlans()
+ if(rows.some(r=>!Number.isInteger(r.duration)||r.duration<1||!r.prompt))errors.push('Заполни планы в формате «2 | Описание».')
+ else if(rows.length&&rows.reduce((n,r)=>n+r.duration,0)!==videoLength(model))errors.push('Сумма секунд всех планов должна совпадать с длиной дубля.')
+}
+function extendVideo(req,pack){
+ if(autoSeconds(req.model,pack.mode))req.autoLength=true
+ if(req.model==='Seedance 2.6'&&pack.mode==='guide'){
+ req.task=s.seedTask||'reference'
+ if(s.seedNum)req.seed=Number(s.seedNum)
+ }
+ if(req.model==='Kling 4.0'){
+ if(s.klingCuts?.trim())req.shots=klingPlans()
+ if(pack.mode==='combined'){
+ req.voiceId=s.klingVoice?.trim()||''
+ req.keepAudio=!!(s.keepClipSound&&pack.groups.video.length)
+ }
+ }
+ return req
+}
+async function archiveEnd(result,i){
+ if(!result.still)return
+ try{
+ const blob=await makeBlob(result.still)
+ const end=await rememberFile(new File([blob],'End-'+Date.now()+(blob.type==='image/png'?'.png':'.jpg')),'frame','Финальный кадр · '+pad(i+1))
+ end.auto=false
+ return end
+ }catch{toast('Не удалось сохранить финальный кадр')}
+}
+
