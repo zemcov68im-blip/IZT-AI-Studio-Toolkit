@@ -618,6 +618,38 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(page.locator('.topbar .crumb').first).to_contain_text('Копия')
     click('tab:board')
     expect(page.locator('.shot')).to_have_count(7)
+    # Exercise masked edits and 3D proposals through the server and stubbed HTTP.
+    import base64
+    result=metering.build_opener.return_value.open.return_value.__enter__.return_value
+    click('tab:frames')
+    click('frameEngine:image')
+    page.select_option('#parameter-engine','flare')
+    page.select_option('#parameter-format','webp')
+    page.select_option('#parameter-variants','2')
+    click('paint:mask')
+    page.wait_for_function('document.querySelector("#over").width===document.querySelector("#under").naturalWidth && document.querySelector("#over").width>0')
+    page.locator('#over').click()
+    click('submit')
+    expect(page.locator('#modal')).not_to_be_visible()
+    result.read.return_value=json.dumps(dict(data=[dict(b64_json=base64.b64encode(Path('opening.webp').read_bytes()).decode())]*2)).encode()
+    click('frameReview')
+    click('submit')
+    expect(page.locator('#modal')).not_to_be_visible(timeout=15000)
+    req=metering.build_opener.return_value.open.call_args.args[0]
+    sent=json.loads(req.data)
+    assert req.full_url.endswith('/images/edits') and sent['model']=='gpt-image-2.6-flare' and sent['mask']['image_url'].startswith('data:image/png') and sent['n']==2
+    assert page.evaluate('s.frameOptions.length===2 && checkFilm(f)===f')
+    click('tab:space')
+    click('spacePlan')
+    page.fill('#spacePrompt','Макет сцены')
+    click('spaceAI:OpenAI')
+    proposal=dict(lens=51,depth=7,angle=12,count=1,objects=[[-2,1,1,3,2]],report="Layout")
+    result.read.return_value=json.dumps(dict(output=[dict(type='message',content=[dict(type='output_text',text=json.dumps(proposal))])])).encode()
+    click('solveSpace')
+    click('submit')
+    expect(page.locator('#modal h2')).to_contain_text('Предложение')
+    click('submit')
+    assert page.evaluate('s.space.lens===51 && checkFilm(f)===f')
     # Author a last frame, a song and a guided video via the live local server.
     # Only the vendor responses are replaced. No external account is used.
     import base64

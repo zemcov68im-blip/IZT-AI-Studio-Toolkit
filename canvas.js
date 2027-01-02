@@ -52,7 +52,7 @@ function newCard(kind,id,text='',pos){
  change(()=>{const a=pageData().nodes;kind==='frame'?a.unshift(p):a.push(p)},false)
  penMode='select';focusCard=p.id;drawIdeas()
  if(!pos&&!focal&&kind==='image')fitAll()
- if((p.x+p.w)*cam.k+cam.x>c.clientWidth&&focal)fitAll()
+ if((p.x+p.w)*cam.k+cam.x>paper().clientWidth&&focal)fitAll()
  if(!text&&kind!=='image')editNote()
 }
 function editNote(){
@@ -207,8 +207,8 @@ function ideaCommand(op,k,z){
  if(k==='story'){
  const images=sc.shots.map(x=>asset(f,x.image))
  if(pageScope==='film'&&images.some(a=>a?.episode))throw Error('Для кадров серии выбери доску сцены или серии')
- const [,y,,h]=bounds()
- change(()=>sc.shots.forEach((x,i)=>pg.nodes.push({id:uid(),kind:images[i]?'image':'note',asset:images[i]?.id||'',text:pad(i+1)+' · '+nameShot(x),comment:x.action,color:papers[0],x:i%4*300,y:(pg.nodes.length?y+h+40:340)+Math.floor(i/4)*205,w:264,h:149})))
+ const [,y,,h]=bounds(),top=pg.nodes.length?y+h+40:340
+ change(()=>sc.shots.forEach((x,i)=>pg.nodes.push({id:uid(),kind:images[i]?'image':'note',asset:images[i]?.id||'',text:pad(i+1)+' · '+nameShot(x),comment:x.action,color:papers[0],x:i%4*300,y:top+Math.floor(i/4)*205,w:264,h:149})))
  return fitAll()
  }
  if(k==='png'){

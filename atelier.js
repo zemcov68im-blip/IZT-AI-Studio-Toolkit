@@ -3,7 +3,7 @@ Object.assign(screens,{space:'3D-визуализация',ideas:'Доска и�
 Object.assign(icons,{space:icons.cube,ideas:'M3 3H21V16L16 21H3ZM16 21V16H21M7 8H17M7 12H13',audio:icons.sound})
 const banks={character:'Изображения',motion:'Видеореференсы',voice:'Аудиореференсы',storyboard:'Раскадровки'}
 function castBin(a,p){
- return kind(a)==='video'?'motion':kind(a)==='audio'?'voice':p.boards?.includes(a.id)||a.role==='storyboard'?'storyboard':'character'
+ return kind(a)==='video'?'motion':kind(a)==='audio'?'voice':(p.boards?p.boards.includes(a.id):a.role==='storyboard')?'storyboard':'character'
 }
 function castSummary(p){
  return Object.entries(banks).map(([k,t])=>t+' '+p.refs.filter(id=>castBin(asset(f,id),p)===k).length).join(' · ')
@@ -23,7 +23,7 @@ function castRefs(i,k='character'){
 }
 function castBind(p,a,k){
  const same=p.refs.includes(a.id)&&castBin(a,p)===k
- p.refs=p.refs.filter(id=>id!==a.id);p.boards=(p.boards||[]).filter(id=>id!==a.id)
+ p.refs=p.refs.filter(id=>id!==a.id);p.boards=p.refs.filter(id=>castBin(asset(f,id),p)==='storyboard')
  if(!same){p.refs.push(a.id);if(k==='storyboard')p.boards.push(a.id)}
 }
 const frameBudget=()=>({'Seedance 2.6':30,HappyWan:50,'Kling 4.0':10})[selectedModel()]
