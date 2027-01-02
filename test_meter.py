@@ -34,8 +34,9 @@ with TemporaryDirectory() as d,patch.dict(os.environ,OPENAI_API_KEY='test_value'
     met.change_cap('OpenAI',None)
     response.read.return_value=json.dumps(dict(choices=[dict(message=dict(content='{"report":"test"}'))],usage=dict(prompt_tokens=20,completion_tokens=13))).encode()
     assert studio.ai(dict(op='direction',count=1,text='test'))['report']=='test'
-    response.read.return_value=json.dumps(dict(output=[dict(type='image_generation_call',result='AA==')])).encode()
-    assert providers.remote(dict(op='image',prompt='test',image=[]))['data'].endswith('AA==')
+    response.read.return_value=json.dumps(dict(data=[dict(b64_json='AA==')])).encode()
+    assert providers.remote(dict(op='image',prompt='test',image=[]))['items']==['AA==']
+    assert send.call_args.args[0].full_url.endswith('/images/generations')
     row=met.report()['meters']['OpenAI']
     assert row['used']==3 and row['known']==2 and row['input']==32 and row['output']==30
     response.headers={'anthropic-ratelimit-input-tokens-remaining':'1200','anthropic-ratelimit-input-tokens-reset':'2027-01-01T10:00:00Z'}
@@ -64,3 +65,14 @@ with TemporaryDirectory() as d,patch.dict(os.environ,OPENAI_API_KEY='test_value'
         assert met.report()['meters']['Claude']['used']==0
     assert met.report()['meters']['OpenAI']['used']==3
 print('Metering, rate headers, month boundary, concurrent caps, provider mocks passed')
+
+with patch.object(met,'send') as send:
+    src='data:image/png;base64,AAAA'
+    for service in ('OpenAI','Claude'):
+        send.return_value=json.dumps(dict(output=[dict(type='message',content=[dict(type='output_text',text='ok')])],content=[dict(type='text',text='ok')]))
+        assert met.chat(dict(confirmed=True,service=service,text='3D',images=[src]))['reply']=='ok'
+        payload=send.call_args.args[2]
+        if service=='Claude':assert payload['messages'][0]['content'][0]['source']==dict(type='base64',media_type='image/png',data='AAAA')
+        else:assert payload['input'][0]['content'][0]['image_url']==src
+    reject(lambda:met.chat(dict(confirmed=True,service='OpenAI',text='3D',images=['https://invalid'])))
+    assert send.call_count==2

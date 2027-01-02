@@ -1,0 +1,84 @@
+/* Workshop controls. Keep the scene row independent of the app transport. */
+#app .roomTitle .toolStrip{margin:auto;flex-wrap:wrap;justify-content:center;gap:10px}
+#app .roomTitle .toolStrip strong{color:#f7f1e8;letter-spacing:1.4px;text-transform:uppercase;font-size:11px}
+#app .roomTitle .toolStrip button{min-height:33px;padding:6px 14px}
+#app .catalogHead>label{margin:0;flex:1}
+#app .catalogHead input{margin:0}
+#app .cabinets h3:not(:first-child){margin-top:7px;border-top:1px solid #fff3;padding-top:10px}
+#app .storage .cabinets{max-height:62vh;overflow:auto;scrollbar-width:thin;position:sticky;top:0}
+#app .storage .catalogHead{margin-bottom:15px}
+#app .lab .poses.compact{display:flex;flex-flow:row nowrap;overflow:auto;align-items:center;gap:10px;max-height:none;padding:10px}
+#app .compact .pose{display:flex;flex-flow:column;flex:0 0 154px;min-width:154px;gap:6px;padding:0}
+#app .compact .pose .keyArt,#app .compact .blankPose{height:82px;min-height:0;max-height:82px;aspect-ratio:auto}
+#app .compact .between{overflow-x:auto;display:flex;gap:10px;align-items:center;min-width:160px;flex:1;padding:2px 3px 6px;scrollbar-width:thin}
+#app .compact .blankPose{min-width:126px;flex:1;max-width:170px}
+#app .compact .poseOps{gap:4px;flex-wrap:nowrap}
+#app .lab .compact .poseOps button.hard{padding:4px 7px;font-size:11px}
+#app .keyTitle>span{font-size:13px;color:var(--lit)}
+#modal .castBin{border-bottom:1px solid #fff2;padding:10px 0}
+#modal .castBin summary{cursor:pointer;color:var(--lit)}
+#modal .mediaShelf{max-height:54vh;overflow:auto}
+#app .person .actions,#modal .actions{flex-wrap:wrap}
+#app .atelier .labHead>label{max-width:280px;flex:1 1 190px}
+#modelGlass{display:block;width:100%;height:auto;max-height:44vh;object-fit:contain;touch-action:none;cursor:grab;background:#181919;border-radius:12px}
+.spacedials{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px}
+.spacedials output{color:var(--lit)}
+#app .spacedials input{width:100%;accent-color:var(--lit)}
+#app .modelShots{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+#app .lab .modelShots button.keyArt{width:102px;height:68px;min-height:0}
+#app .modelShot{display:flex;align-items:center;gap:5px}
+#app .lab .modelShot .icon{min-width:25px;height:25px;width:25px}
+#app .atelier .genConfig .packet,#app .lab .packet{max-height:200px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+#app .lab .genConfig .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:5px 10px}
+#app .genConfig select{text-overflow:ellipsis}
+#app .lab .pictureOptions{margin-bottom:14px}
+#app .pictureOptions summary{cursor:pointer;color:var(--lit);font-size:13px;margin:9px 0}
+#paintBox{position:relative;width:fit-content;margin:auto}
+#paintBox img{display:block;max-height:52vh;max-width:100%}
+#paintBox canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair;opacity:.76}
+#modal #ink{width:48px;height:32px;padding:0}
+.partial{width:min(420px,100%)}
+.ideasMain{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--housing)}
+.boardTop,.zoomBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:9px 13px;border-bottom:1px solid #27241f}
+#app .boardTop h2{margin:0 8px 0 0;font-size:18px}
+#app .boardTop button,#app .zoomBar button{font-size:12px;min-height:31px;padding:4px 12px}
+#app .boardTop .swatch{border-radius:50%;width:24px;min-height:24px;box-shadow:var(--rim);border:0}
+#app .boardTop .scene{max-width:210px}
+#app .boardTop small{font-size:12px}
+#ideaSearch{margin:0 0 0 auto;width:190px;height:32px}
+.universe{position:relative;min-height:0;flex:1;box-shadow:inset 0 1px 5px #0009}
+#ideaPaper{position:absolute;width:100%;height:100%;inset:0;touch-action:none;cursor:grab}
+#ideaPaper:active{cursor:grabbing}
+.zoomBar{position:absolute;right:12px;bottom:12px;border-radius:28px;background:var(--housing);box-shadow:var(--seam);font:13px monospace}
+@media(min-width:851px) and (max-width:1530px){
+ #app .topbar .premiere span,#app .topbar .white span,#app .topbar .undoButton span,#app .topbar .meterKey span{display:none}
+ #app .topbar .white svg{display:inline}
+ #app .topbar .crumb.direct{max-width:15%}
+ #app .toolStrip{gap:5px;padding-inline:5px}
+ #app .topbar .toolStrip button{font-size:11.5px;padding-inline:6px}
+ #app .roomTitle .toolStrip button{padding-inline:10px}
+}
+@media(min-width:851px) and (max-width:1340px){
+ #app .topbar:has(.toolStrip) .crumb:not(.direct),#app .toolStrip button:after,#app .topbar>svg{display:none}
+ #app .roomTitle .toolStrip{gap:6px}
+ #app .roomTitle .toolStrip button{font-size:12px;padding-inline:7px}
+}
+@media(max-width:1000px){
+ #app .roomTitle{flex-wrap:wrap}
+ #app .roomTitle .toolStrip{flex-basis:100%;order:10}
+ #app .roomTitle .toolStrip button{flex:auto}
+ #app .boardTop{flex-wrap:nowrap;overflow-x:auto}
+ #app .boardTop>*{flex-shrink:0;white-space:nowrap}
+}
+@media(max-width:700px){
+ #app .storage .cabinets{position:static;max-height:186px}
+ #app .roomTitle .toolStrip{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #app .roomTitle .toolStrip button{font-size:11px;padding:4px;min-height:27px}
+ #app .topbar .toolStrip{display:grid;grid-template-columns:1fr 1fr}
+ #app .toolStrip button:after{display:none}
+ #app .lab .poses.compact{display:grid;grid-template-columns:1fr 1fr}
+ #app .compact .between{grid-column:span 2;grid-row:2}
+ #app .compact>.pose{min-width:0}
+ #app .keyTitle .actions{flex-wrap:wrap}
+ #app .atelier .labHead>label{max-width:100%}
+}

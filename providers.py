@@ -8,9 +8,16 @@ def stage(j):
     binary=os.getenv('IZT_BLENDER') or shutil.which('blender')
     if not binary:
         raise ValueError('Установи Blender и укажи путь в IZT_BLENDER')
-    for k,lo,hi in [('frames',1,12000),('fps',1,120),('lens',8,300),('count',1,12),('move',0,5),('size',0,4)]:
+    for k,lo,hi in [('frames',1,12000),('fps',1,120),('lens',8,300),('count',0,12),('move',0,5),('size',0,4)]:
         if not isinstance(j[k],int) or not lo<=j[k]<=hi:
             raise ValueError('Проверь параметры сцены. Максимум 12 000 кадров.')
+    blocks=j.get('objects',[])
+    if not isinstance(blocks,list) or len(blocks)>24 or any(not isinstance(row,list) or len(row)!=5 or
+        any(type(n) not in (float,int) or not (-24 if i<2 else .05)<=n<=24 for i,n in enumerate(row)) for row in blocks):
+        raise ValueError('Проверь геометрию')
+    for k,lo,hi in [('angle',-180,180),('depth',2,45)]:
+        if k in j and (type(j[k])!=int or not lo<=j[k]<=hi):
+            raise ValueError('Проверь камеру')
     ext=j['ext']
     if ext not in ('fbx','blend'):
         raise ValueError('Неверный формат')
@@ -96,20 +103,8 @@ def options(j):
 def remote(j):
     op=j['op']
     if op=='image':
-        content=[{'type':'input_text','text':j['prompt']}]
-        for src in j['image']:
-            if not re.match(r'^data:image/(png|jpeg|webp);base64,',src):
-                raise ValueError('Нужны PNG, JPG или WebP')
-            content.append({'type':'input_image','image_url':src})
-        payload={'model':os.getenv('IZT_IMAGE_HOST','gpt-4.1'),
-                 'input':[{'role':'user','content':content}],
-                 'tools':[{'type':'image_generation','output_format':'png',**options(j)}],
-                 'tool_choice':{'type':'image_generation'},'store':False}
-        body=post('https://api.openai.com/v1/responses',{'Authorization':'Bearer '+key('OPENAI_API_KEY')},payload)
-        result=next((x.get('result') for x in json.loads(body)['output'] if x['type']=='image_generation_call'),None)
-        if not result:
-            raise ValueError('OpenAI не вернул изображение. Проверь запрос.')
-        return {'data':'data:image/png;base64,'+result}
+        import image26
+        return image26.run(j)
     text=j['text'].strip()
     if not 1<=len(text)<=4100:
         raise ValueError('Укажи от 1 до 4100 символов')

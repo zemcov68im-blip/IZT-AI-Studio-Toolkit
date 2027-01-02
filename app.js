@@ -230,7 +230,7 @@ function aiPanel(){
  b('prompt','Показать промпт','script','fill')+b('stage','Собрать 3D-сцену','cube','fill')+(s.aiLog?'<p>'+esc(s.aiLog)+'</p>':'')+access()
 }
 function access(){return token?'<small>Ключи хранятся на компьютере. Отправка запроса требует подтверждения.</small>':'<p>Для вызова моделей и экспорта MP4 открой <a href="'+release+'">версию для компьютера</a>. Проект можно перенести через «Экспорт».</p>'}
-const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.4.0'
+const release='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/tag/v5.5.0'
 function scriptPage(){
  return '<section class="panel"><div class="row"><h2>Сценарий сцены</h2>'+ib('sceneEdit','settings','Название сцены')+'</div><p>Одна строка — один план. Можно указать секунды, действие, реплику, камеру и звук через |. Для свободного текста используй разбор с ИИ.</p>'+
  inp('script','',sc.script,'2 | Мира открывает дверь | Здесь кто-нибудь есть?\n3 | Лис выглядывает из-за двери','area','rows="10"')+
@@ -240,7 +240,7 @@ function peoplePage(){
  return '<p>Здесь хранятся паспорта героев. Подключи файлы из архива и укажи голос. Назови героя в действии или реплике, и студия добавит его утверждённые референсы в план.</p>'+
  (f.people.map((p,i)=>{
  const a=p.refs.map(id=>asset(f,id)).find(x=>kind(x)==='image')
- return '<article class="panel person">'+(a?img(a):ico('people',40))+'<div class="grow"><h2>'+esc(p.name)+'</h2><p>'+esc(p.look)+'</p><small>'+p.refs.length+' реф. · '+esc(p.voice||'Без голоса')+'</small><div class="actions">'+b('person:'+i,'Изменить')+b('cast:'+i,s.cast.includes(p.id)?'Открепить':shotPeople(f,s).includes(p)?'В кадре по тексту':'В кадр',shotPeople(f,s).includes(p)?'check':'plus','',undefined,!s.cast.includes(p.id)&&shotPeople(f,s).includes(p))+'</div></div></article>'
+ return '<article class="panel person">'+(a?img(a):ico('people',40))+'<div class="grow"><h2>'+esc(p.name)+'</h2><p>'+esc(p.look)+'</p><small>'+castSummary(p)+' · '+esc(p.voice||'Без голоса')+'</small><div class="actions">'+b('person:'+i,'Паспорт','people','hard')+b('castRefs:'+i,'Референсы','archive','hard')+b('cast:'+i,s.cast.includes(p.id)?'Открепить':shotPeople(f,s).includes(p)?'В кадре по тексту':'В кадр',shotPeople(f,s).includes(p)?'check':'plus','',undefined,!s.cast.includes(p.id)&&shotPeople(f,s).includes(p))+'</div></div></article>'
  }).join('')||empty('Создай паспорт героя и выбери его изображения из архива.','person','Создать героя'))
 }
 function empty(text,cmd,title){return '<div class="blank"><p>'+esc(text)+'</p>'+b(cmd,title,'plus','white')+'</div>'}
@@ -271,6 +271,8 @@ function teamPage(){
 }
 function draw(){
  destroyDeck()
+ if(tab==='ideas')return drawIdeas()
+ if(tab==='space')return drawSpace()
  if(tab==='director')return drawRoom()
  if(tab==='desk')return drawDesk()
  if(tab==='assistant')return drawAssistant()
@@ -330,10 +332,10 @@ function addScene(op,i){
 function refCheck(list,ids){return '<div class="checks">'+list.map(a=>'<label class="row"><input type="checkbox" name="check" value="'+a.id+'" '+(ids.includes(a.id)?'checked':'')+'>'+ (kind(a)==='image'?img(a):ico('archive'))+esc(a.name)+'</label>').join('')+'</div>'}
 function person(i){
  const p=f.people[i]||{id:uid(),refs:[]}
- pop('Паспорт героя',inp('pName','Имя',p.name,'Имя персонажа')+inp('also','Другие имена и формы через запятую',p.also,'Псевдоним, сокращение')+inp('look','Внешность и характер',p.look,'Что всегда сохранять в кадре?','area')+inp('pVoice','Голос ElevenLabs · ID',p.voice,'Необязательно')+inp('fishVoice','Голос Fish Audio · ID',p.fish,'Необязательно')+'<h3>Привязать исходники</h3>'+refCheck(sharedAssets(),p.refs)+'<p>В сцену автоматически попадут только исходники с включённым автоподбором.</p>','Сохранить',()=>{
+ pop('Паспорт героя',inp('pName','Имя',p.name,'Имя персонажа')+inp('also','Другие имена и формы через запятую',p.also,'Псевдоним, сокращение')+inp('look','Внешность и характер',p.look,'Что всегда сохранять в кадре?','area')+inp('pVoice','Голос ElevenLabs · ID',p.voice,'Необязательно')+inp('fishVoice','Голос Fish Audio · ID',p.fish,'Необязательно')+'<h3>Привязать исходники</h3>'+castPicker(p)+'<p>В сцену автоматически попадут только исходники с включённым автоподбором.</p>','Сохранить',()=>{
  if(!val('pName'))throw Error('Введи имя')
- change(()=>{Object.assign(p,{name:val('pName'),also:val('also'),look:val('look'),voice:val('pVoice'),fish:val('fishVoice'),refs:$$('[name=check]:checked').map(el=>el.value)});if(!f.people.includes(p))f.people.push(p)})
- })
+ change(()=>{Object.assign(p,{name:val('pName'),also:val('also'),look:val('look'),voice:val('pVoice'),fish:val('fishVoice'),refs:$$('[name=check]:checked').map(el=>el.value),boards:$$('[name=check]:checked').filter(el=>el.closest('[data-bank=storyboard]')).map(el=>el.value)});if(!f.people.includes(p))f.people.push(p)})
+ },true)
 }
 function readInfo(){
  if(!val('aname'))throw Error('Введи имя')
@@ -563,9 +565,8 @@ document.addEventListener('click',e=>{
 $('#files').onchange=e=>{const files=Array.from(e.target.files);if(files.length)guard(()=>chooseFiles(files))}
 document.addEventListener('focusout',()=>{lastInput=null})
 function control(el){
- if(busy||modal.open||el.id==='labScene'&&knobInput(el)||setDeskInput(el)||roomField(el)||specialField(el)||productionField(el)||chatField(el))return
+ if(busy||modal.open||atelierInput(el)||el.id==='labScene'&&knobInput(el)||setDeskInput(el)||roomField(el)||specialField(el)||productionField(el)||chatField(el))return
  const k=el.id,v=el.value
- if(k==='folderSlider')return archiveSelection(Object.keys(folders)[+v])
  if(k==='filter'||k==='search'){
  if(k==='filter')filter=v;else search=v
  $('#gallery').innerHTML=gallery();return
@@ -589,8 +590,7 @@ function control(el){
 document.addEventListener('input',e=>control(e.target))
 document.addEventListener('change',e=>{
  const el=e.target
- if(el.id==='folderSlider')return
- if(el.id==='labScene'||el.closest('main.lab')||el.id==='durationBar'||el.id==='filmPlan'||el.id==='vidDraft'||el.closest('.assistantPanel'))return
+ if(el.closest('.atelier, .ideasMain')||el.id==='labScene'||el.closest('main.lab')||el.id==='durationBar'||el.id==='filmPlan'||el.id==='vidDraft'||el.closest('.assistantPanel'))return
  if(el.id==='roomText'||el.id==='roomPlan')return
  if(el.dataset.fader||el.dataset.dial){lastInput=null;return}
  if(el.id==='generator')return genFields()
@@ -635,7 +635,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){$('aside')?.classList.remove('show');$('.inspector')?.classList.remove('show')}
  if(busy||modal.open||e.target.matches('textarea,input,select'))return
  if((e.ctrlKey||e.metaKey)&&/^[zy]$/i.test(e.key)){e.preventDefault();guard(()=>cmd(e.key.toLowerCase()==='y'||e.shiftKey?'redo':'undo'))}
- if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&tab!=='assistant')selectShot(idx()+(e.key==='ArrowRight'?1:-1))
+ if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&tab!=='assistant'&&tab!=='ideas')selectShot(idx()+(e.key==='ArrowRight'?1:-1))
 })
 window.addEventListener('beforeunload',e=>{if(dirty||busy){e.preventDefault();e.returnValue=''}})
 document.addEventListener('visibilitychange',()=>{if(dirty&&document.hidden)flush().catch(report)})

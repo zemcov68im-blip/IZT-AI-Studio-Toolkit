@@ -118,13 +118,15 @@ def parse_usage(body, service):
     return n,m
 
 
-def send(service, op, payload):
+def send(service, op, payload, preview_key=''):
     if service not in KEY:
         raise ValueError('Выбери OpenAI или Claude')
     key=os.getenv(KEY[service])
     if not key:
         raise ValueError('Нет ключа для '+service+' на этом компьютере')
     url=ENDPOINT[service]
+    if service=='OpenAI' and op=='image':
+        url='https://api.openai.com/v1/images/'+('edits' if 'images' in payload or 'previous_request_id' in payload else 'generations')
     if service=='OpenAI' and op in ('direction','script','compare'):
         url=COMPLETIONS
     headers={'Authorization':'Bearer '+key,'Content-Type':'application/json'}
@@ -138,12 +140,20 @@ def send(service, op, payload):
     try:
         with build_opener(NoRedirect()).open(req,timeout=600 if op=='image' else 180) as response:
             rates=read_rates(service,response.headers)
-            raw=response.read(60*1024**2+1)
-        if not raw or len(raw)>60*1024**2:
+            req_id=response.headers.get('x-request-id','')
+            if op=='image' and payload.get('stream'):
+                from image26 import read_stream
+                raw=read_stream(response,preview_key)
+            else:
+                raw=response.read((300 if op=='image' else 60)*1024**2+1)
+        if not raw or len(raw)>(300 if op=='image' else 60)*1024**2:
             raise ValueError('Проверь результат в кабинете провайдера')
         body=json.loads(raw)
         tin,tout=parse_usage(body,service)
         status=200
+        if op=='image':
+            body['izt_request']=req_id
+            return json.dumps(body).encode()
         return raw
     except HTTPError as exc:
         status=exc.code
@@ -168,14 +178,28 @@ def chat(job):
             'Для запроса на сценарий выдай по одному плану на строку в формате секунды | действие | реплика | камера | звук. '
             'При запросе промпта выдай только текст промпта.')
     model=model_for(service)
+    images=job.get('images',[])
+    if not isinstance(images,list) or len(images)>6:
+        raise ValueError('До шести изображений')
+    blocks=[]
+    for src in images:
+        if not isinstance(src,str) or len(src)>6600000 or not re.fullmatch(r'data:image/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*',src):
+            raise ValueError('Нужны кадры JPG, PNG или WebP до 4,9 МБ')
+        if service=='OpenAI':
+            blocks.append(dict(type='input_image',image_url=src))
+        else:
+            head,data=src.split(',',1)
+            blocks.append(dict(type='image',source=dict(type='base64',media_type=head[5:-7],data=data)))
+    if blocks:
+        blocks.append(dict(type='input_text' if service=='OpenAI' else 'text',text=text))
     if service=='OpenAI':
-        payload=dict(model=model,input=text,instructions=system,max_output_tokens=4096,store=False)
+        payload=dict(model=model,input=[dict(role='user',content=blocks)] if blocks else text,instructions=system,max_output_tokens=4096,store=False)
         body=json.loads(send(service,'chat',payload))
         parts=[b.get('text','') for x in body.get('output',[]) if x.get('type')=='message'
                for b in x.get('content',[]) if b.get('type')=='output_text']
         cut=body.get('status')=='incomplete'
     else:
-        payload=dict(model=model,system=system,max_tokens=4096,messages=[{'role':'user','content':text}])
+        payload=dict(model=model,system=system,max_tokens=4096,messages=[{'role':'user','content':blocks or text}])
         body=json.loads(send(service,'chat',payload))
         parts=[x.get('text','') for x in body.get('content',[]) if x.get('type')=='text']
         cut=body.get('stop_reason')=='max_tokens'
