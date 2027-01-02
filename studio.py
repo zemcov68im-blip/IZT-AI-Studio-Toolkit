@@ -99,20 +99,53 @@ def fal_args(j):
     name=j['model']
     endpoint,low,high,*limits=MODELS[name]
     n=j['seconds']
-    require(isinstance(n,int) and low<=n<=high,f'Нужна целая длительность {low}–{high} с. Можно сделать длинный дубль и обрезать.')
+    require(type(n)==int and low<=n<=high,f'Нужна целая длительность {low}–{high} с. Можно сделать длинный дубль и обрезать.')
     prompt=j['prompt']
-    if name=='Kling 4.0':
-        prompt=prompt.replace('@image','@Image').replace('@video','@Video')
+    mode=j.get('mode','combined' if name=='Kling 4.0' else 'guide')
+    require(mode in (('combined',) if name=='Kling 4.0' else ('ends','guide')), 'Проверь режим генерации')
+    slots=['first','middle','last','image','video','audio']
+    files={k:j.get(k,[]) for k in slots}
+    require(all(isinstance(xs,list) for xs in files.values()),'Неверный список файлов')
+    start,middle,end,images,videos,audios=files.values()
+    require(len(start)<=1 and len(end)<=1 and len(middle)<=8,'Проверь цепочку кадров')
+    require(len(start)+len(middle)+len(end)+len(images)<=limits[0] and len(videos)<=limits[1] and len(audios)<=limits[2],'Превышено число референсов для '+name)
+    require(start or middle or end or images or videos,'Добавь картинку или видео')
+    require(mode!='ends' or (start and not (middle or images or videos or audios)),'Для крайних кадров оставь только первый и последний')
+    require(mode!='guide' or not (start or middle or end),'В этом режиме все кадры передаются как образцы')
+    # Reject incompatible inputs before the first upload.
+    for slot,items in files.items():
+        kind=slot if slot in ('audio','video') else 'image'
+        for src in items:
+            data,mime=unpack(src,kind)
+            require(data,'Пустой файл')
+            if kind=='audio':
+                require(mime in ('audio/mpeg','audio/wav') and len(data)<=15*1024**2,'Нужен MP3 или WAV до 15 МБ')
+            if name=='Seedance 2.6':
+                require(mime!='video/webm','Нужен MP4 или MOV')
+                require(kind!='image' or len(data)<=30*1024**2,'Кадр больше 30 МБ')
     if name=='HappyWan':
         prompt=re.sub(r'@(Image|Audio|Video)([0-9]+)',r'\1 \2',prompt)
+    if name=='Kling 4.0':
+        prompt=prompt.replace('@image','@Image').replace('@video','@Video')
     args=dict(prompt=prompt,duration=str(n) if name=='Seedance 2.6' else n,aspect_ratio=j['ratio'])
-    require(j['image'] or j['video'],'Добавь картинку или видео')
-    for k,m in zip(['image','video','audio'],limits):
-        require(len(j[k])<=m,f'{k} — максимум {m} для {name}')
-        for src in j[k]:
-            unpack(src,k)
-        if j[k]:
-            args[('reference_' if name=='HappyWan' else '')+k+'_urls']=j[k]
+    if mode=='ends':
+        endpoint=endpoint.replace('reference-to-video','image-to-video')
+        if name=='Seedance 2.6':
+            args['aspect_ratio']='auto'
+    if start:args['image_url' if name=='Seedance 2.6' else 'start_image_url']=start[0]
+    if middle:args['middle_image_urls']=middle
+    if end:args['end_image_url']=end[0]
+    if name=='Kling 4.0':
+        voice=j.get('voiceId','')
+        if voice:
+            require(re.fullmatch(r'[A-Za-z0-9_.-]{1,128}',voice),'Проверь ID голоса Kling')
+            args['voice_ids']=[voice]
+        if j.get('keepAudio') is True:
+            require(videos and not voice,'Для исходного звука нужно видео без ID голоса')
+            args['keep_audio']=True
+    if name=='Seedance 2.6' and mode=='guide':args['task']='reference'
+    for k in ('image','video','audio'):
+        if files[k]:args[('reference_' if name=='HappyWan' else '')+k+'_urls']=files[k]
     return endpoint,args
 
 def fal(job):
@@ -122,6 +155,8 @@ def fal(job):
     for k,values in list(args.items()):
         if k.endswith('_urls'):
             args[k]=[fal_client.upload(*unpack(v,k.split('_')[-2])) for v in values]
+        elif k in ('start_image_url','end_image_url','image_url'):
+            args[k]=fal_client.upload(*unpack(values,'image'))
     handle=fal_client.submit(endpoint,arguments=args)
     print('fal request',handle.request_id,flush=True)
     kind='audio' if job['op']=='voice' else 'video'
@@ -218,7 +253,7 @@ class Handler(BaseHTTPRequestHandler):
             html=(ROOT/file).read_text(encoding='utf8')
             html=html.replace("connect-src 'none'","connect-src 'self'").replace('<head>',f'<head><meta name="studio-token" content="{TOKEN}">',1)
             return self.send(html.encode(),'text/html; charset=utf-8')
-        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
+        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','texture.js','production.js','concrete.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
             return self.send_error(404)
         return self.send((ROOT/file).read_bytes(),{'js':'application/javascript','css':'text/css','svg':'image/svg+xml','ico':'image/x-icon','webp':'image/webp'}[file.split('.')[-1]])
 

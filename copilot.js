@@ -8,7 +8,7 @@ const serviceFor=()=>services.includes(sc.chatService)?sc.chatService:'OpenAI'
 const canUse=k=>!!(token&&meters()[k]?.configured)
 const recent=k=>(sc.consultations||[]).filter(t=>t.service===k)
 const leftNow=m=>m?.cap==null?null:Math.max(0,m.cap-m.used)
-const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.2.0/IZT-Studio-Windows.zip'
+const linkApp='https://github.com/zemcov68im-blip/IZT-AI-Studio-Toolkit/releases/download/v5.3.0/IZT-Studio-Windows.zip'
 function meterCard(k,compact=false){
  const m=meters()[k],left=leftNow(m)
  const stateText=!token?'На компьютере':!m?'Нет данных':!m.configured?'Нет ключа':left===0?'Стоп':'Ключ задан'

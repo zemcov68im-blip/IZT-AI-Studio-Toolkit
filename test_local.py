@@ -36,11 +36,49 @@ with tempfile.TemporaryDirectory() as d:
         j=dict(op='video',model=model,seconds=5,ratio='16:9',prompt='@Image1',image=[data],audio=[],video=[])
         assert studio.fal_args(j)[0]==url
         rejects(lambda:studio.fal_args({**j,'seconds':1}))
+    for model in ['HappyWan','Seedance 2.6']:
+        anchors=dict(j,model=model,mode='ends',image=[],first=[data],last=[data])
+        path,args=studio.fal_args(anchors)
+        assert path.endswith('/image-to-video') and args['end_image_url']==data
+        assert args['image_url' if model=='Seedance 2.6' else 'start_image_url']==data
+        rejects(lambda:studio.fal_args(dict(anchors,middle=[data])))
+        rejects(lambda:studio.fal_args(dict(anchors,first=[])))
+        sound='data:audio/wav;base64,UklGRg=='
+        video='data:video/mp4;base64,QUJD'
+        _,args=studio.fal_args(dict(j,model=model,mode='guide',video=[video],audio=[sound]))
+        prefix='' if model=='Seedance 2.6' else 'reference_'
+        assert args[prefix+'audio_urls']==[sound] and args[prefix+'video_urls']==[video]
+    second='data:image/png;base64,QUJD'
+    moving=dict(j,model='Kling 4.0',mode='combined',first=[data],middle=[second,data],last=[second],video=[video],voiceId='voice-id')
+    _,args=studio.fal_args(moving)
+    assert args['middle_image_urls']==[second,data] and args['end_image_url']==second and args['voice_ids']==['voice-id']
+    rejects(lambda:studio.fal_args(dict(moving,audio=[sound])))
+    rejects(lambda:studio.fal_args(dict(moving,keepAudio=True)))
+    rejects(lambda:studio.fal_args(dict(moving,middle=[data]*9)))
+    rejects(lambda:studio.fal_args(dict(moving,middle=[data]*8)))
+    rejects(lambda:studio.fal_args(dict(moving,first=[sound])))
+    # Exercise the actual transport with an in-memory client. No outbound traffic.
+    from unittest.mock import MagicMock
+    client=MagicMock()
+    client.upload.side_effect=lambda binary,mime:'https://mock.invalid/'+mime
+    client.submit.return_value.request_id='test'
+    client.submit.return_value.get.return_value={'video':{'url':'https://v1.fal.media/file.mp4'}}
+    with patch.dict('sys.modules',{'fal_client':client}),patch.dict(os.environ,{'FAL_KEY':'test'}),patch.object(studio,'urlopen') as get:
+        get.return_value.__enter__.return_value.read.return_value=b'local-test'
+        studio.fal(moving)
+        sent=client.submit.call_args.kwargs['arguments']
+        assert sent['start_image_url']=='https://mock.invalid/image/webp' and sent['end_image_url']=='https://mock.invalid/image/png'
+        assert sent['middle_image_urls']==['https://mock.invalid/image/png','https://mock.invalid/image/webp']
+        assert sent['video_urls']==['https://mock.invalid/video/mp4'] and 'data:' not in str(sent)
+
     assert studio.fal_args(dict(op='banana',ratio='16:9',prompt='Test',image=[data]))[0].endswith('/edit')
     with patch.dict(os.environ,dict(ELEVENLABS_API_KEY='test',FISH_API_KEY='test',OPENAI_API_KEY='test')):
         with patch.object(providers,'post',return_value=b'sample') as mock:
             for op in ('fish','speech','music','sound'):
                 assert providers.remote(dict(op=op,text='Test',voice='id',seconds=4))['data'].startswith('data:audio/')
+            for vocal in (True,False):
+                providers.remote(dict(op='music',text='Test',seconds=4,vocal=vocal))
+                assert mock.call_args.args[2]['force_instrumental'] is not vocal
             mock.return_value=b'{"output":[{"type":"image_generation_call","result":"AA=="}]}'
             assert providers.remote(dict(op='image',prompt='Test',image=[data]))['data'].endswith('AA==')
     if shutil.which('ffmpeg') and shutil.which('ffprobe'):
