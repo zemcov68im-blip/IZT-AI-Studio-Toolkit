@@ -76,3 +76,18 @@ with patch.object(met,'send') as send:
         else:assert payload['input'][0]['content'][0]['image_url']==src
     reject(lambda:met.chat(dict(confirmed=True,service='OpenAI',text='3D',images=['https://invalid'])))
     assert send.call_count==2
+
+with TemporaryDirectory() as d,patch.dict(os.environ,FAL_KEY='test_value',ELEVENLABS_API_KEY='test_value'):
+    workspace.DATA=Path(d)
+    send=MagicMock(return_value={'data':'ok'})
+    met.change_cap('HappyWan',1)
+    job={'op':'video','model':'HappyWan'}
+    met.media(job,send)
+    reject(lambda:met.media(job,send))
+    assert send.call_count==1
+    met.media({'op':'music'},send)
+    met.media({'op':'sunoRun'},lambda j:{'failed':True})
+    counts=met.report()['meters']
+    assert counts['HappyWan']['used']==counts['ElevenLabs']['successful']==1
+    assert counts['Kling 4.0']['used']==0 and counts['Suno']['successful']==0 and counts['Suno']['used']==1
+

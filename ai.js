@@ -47,6 +47,7 @@ function genFields(){
  '<div class="actions">'+b('copyJob','Скопировать задание','copy','hard')+'</div><p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
  if($('#model'))$('#model').disabled=lab
  enable(provider[op])
+ refreshRail()
 }
 async function submitGeneration(){
  const op=val('generator'),lab=$('#generator').disabled

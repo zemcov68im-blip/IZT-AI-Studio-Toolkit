@@ -289,7 +289,7 @@ class Handler(BaseHTTPRequestHandler):
             require(j.get('confirmed') is True,'Нет подтверждения')
             if op in ('sunoConnect','sunoRun','sunoDisconnect'):
                 import suno_bridge
-                return self.send(suno_bridge.run(j))
+                return self.send(metering.media(j,suno_bridge.run) if op=='sunoRun' else suno_bridge.run(j))
             if op=='native':
                 import native
                 return self.send(native.exchange(j))
@@ -298,9 +298,9 @@ class Handler(BaseHTTPRequestHandler):
             if op in ('script','compare','direction'):
                 return self.send(ai(j))
             if op in ('voice','video','banana'):
-                return self.send(fal(j))
+                return self.send(metering.media(j,fal))
             if op in ('fish','image','speech','music','sound'):
-                return self.send(remote(j))
+                return self.send(remote(j) if op=='image' else metering.media(j,remote))
             raise ValueError('Неизвестная операция')
         except ModuleNotFoundError:
             self.send({'error':'Установи fal-client'},code=400)
