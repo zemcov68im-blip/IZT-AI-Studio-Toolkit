@@ -89,9 +89,10 @@ def ai(job):
 def fal_args(j):
     if j['op']=='voice':
         require(j['text'].strip() and len(j['text'])<=3000,'Введи до 3000 символов')
-        return 'fal-ai/elevenlabs/tts/multilingual-v2',dict(text=j['text'],voice=j['voice'])
+        return 'fal-ai/elevenlabs/tts/multilingual-v2',dict(text=j['text'],voice=j['voice'],**options(j))
     if j['op']=='banana':
         args=dict(prompt=j['prompt'],aspect_ratio=j['ratio'],output_format='jpeg')
+        args.update(options(j))
         if j['image']:
             args['image_urls']=j['image']
             return 'google/nano-banana-3/edit',args
@@ -146,6 +147,7 @@ def fal_args(j):
     if name=='Seedance 2.6' and mode=='guide':args['task']='reference'
     for k in ('image','video','audio'):
         if files[k]:args[('reference_' if name=='HappyWan' else '')+k+'_urls']=files[k]
+    args.update(options(j))
     return endpoint,args
 
 def fal(job):
@@ -178,7 +180,7 @@ def fal(job):
         mime='image/webp'
     return dict(data='data:'+mime+';base64,'+base64.b64encode(raw).decode(),request=handle.request_id)
 
-from providers import remote, stage
+from providers import remote, stage, options
 from workspace import asset_path, upload, db, film_render, VALID, MIMES
 class Handler(BaseHTTPRequestHandler):
     def log_request(self,*args,**kwargs):
@@ -253,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             html=(ROOT/file).read_text(encoding='utf8')
             html=html.replace("connect-src 'none'","connect-src 'self'").replace('<head>',f'<head><meta name="studio-token" content="{TOKEN}">',1)
             return self.send(html.encode(),'text/html; charset=utf-8')
-        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','texture.js','production.js','concrete.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
+        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','texture.js','control.css','control.js','production.js','concrete.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
             return self.send_error(404)
         return self.send((ROOT/file).read_bytes(),{'js':'application/javascript','css':'text/css','svg':'image/svg+xml','ico':'image/x-icon','webp':'image/webp'}[file.split('.')[-1]])
 

@@ -12,7 +12,7 @@ function mentions(text,phrase){
 }
 const sizes=['Общий','Средний','Крупный','Деталь','Дальний']
 const moves=['Статика','Наезд','Отъезд','Панорама','Облёт','Сопровождение']
-const roles={frame:'Кадры',character:'Герои',location:'Локации',prop:'Реквизит',transport:'Транспорт',motion:'Движение',voice:'Голоса',music:'Музыка',sound:'Шумы',style:'Стиль',model:'3D',other:'Наработки',take:'Дубли'}
+const roles={reference:'Референсы',storyboard:'Раскадровки',frame:'Кадры',character:'Герои',location:'Локации',prop:'Реквизит',transport:'Транспорт',motion:'Движение',voice:'Голоса',music:'Музыка',sound:'Шумы',style:'Стиль',model:'3D',other:'Наработки',take:'Дубли'}
 const tracks={video:'Видео',voice:'Речь',sound:'Шумы',music:'Музыка'}
 const types={png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',webp:'image/webp',wav:'audio/wav',mp3:'audio/mpeg',m4a:'audio/mp4',ogg:'audio/ogg',flac:'audio/flac',aac:'audio/aac',webm:'video/webm',mp4:'video/mp4',mov:'video/quicktime',blend:'application/octet-stream',max:'application/octet-stream',fbx:'application/octet-stream',glb:'application/octet-stream',uproject:'application/octet-stream',txt:'text/plain',pdf:'application/pdf'}
 const clean=n=>n.replace(/[^\p{L}\d._ -]/gu,'_').slice(0,100)
@@ -129,6 +129,7 @@ function checkFilm(f){
  if(owner&&owner!==e.id)fail()
  }
  checkRoute(s,true,e.id)
+ if(s.recipes!==undefined&&(!s.recipes||typeof s.recipes!=='object'||Array.isArray(s.recipes)||Object.values(s.recipes).some(row=>!row||typeof row!=='object'||Array.isArray(row))))fail()
  const dict=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
  const scoped=(id,type)=>{const a=asset(f,id);return !!a&&(!a.episode||a.episode===e.id)&&kind(a)===type}
  if(s.keys!==undefined){

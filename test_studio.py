@@ -22,7 +22,7 @@ with sync_playwright() as pw:
         if width==390:
             expect(page.locator('.topbar .white svg')).to_be_visible()
         else:
-            assert page.locator('aside .nav[data-op="tab:video"] span').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+            assert page.locator('.toolStrip [data-op="tab:video"] span').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
         page.screenshot(type='jpeg',path='room'+str(width)+'.jpg',quality=85)
         assert page.evaluate('document.body.scrollWidth <= innerWidth && document.querySelector(".roomSpace").scrollWidth<=document.querySelector(".roomSpace").clientWidth+1')
     page.set_viewport_size(dict(width=1440,height=900))
@@ -176,7 +176,13 @@ with sync_playwright() as pw:
     page.screenshot(type='jpeg',path='keys.jpg',quality=86)
     click('tab:video')
     expect(page.locator('.profile')).to_have_count(3)
+    assert page.locator('.topbar').bounding_box()['height']<=42
+    expect(page.locator('.version')).to_have_text('5.4.0')
     click('profile:2')
+    page.select_option('#parameter-resolution','4k')
+    click('sceneQueue')
+    expect(page.locator('#modal details').first).to_be_visible()
+    click('close')
     page.fill('#vidDraft','Reference prompt')
     click('videoReview')
     expect(page.locator('#model')).to_have_value('Kling 4.0')
@@ -191,6 +197,8 @@ with sync_playwright() as pw:
         click('tab:'+op)
         for width,height in [(390,844),(1280,720),(1440,900)]:
             page.set_viewport_size(dict(width=width,height=height))
+            expect(page.locator('button.fire')).to_be_in_viewport()
+            expect(page.locator('.genConfig')).to_be_visible()
             page.screenshot(type='jpeg',path='lab'+op+str(width)+'.jpg',quality=90)
             assert page.evaluate('document.body.scrollWidth <= innerWidth && document.querySelector(".lab").scrollWidth<=document.querySelector(".lab").clientWidth+1')
     click('tab:frames')
@@ -238,6 +246,12 @@ with sync_playwright() as pw:
     click('unsetPose:middle:0')
     click('unsetPose:middle:0')
 
+    click('tab:archive')
+    click('folder:reference')
+    expect(page.locator('.catalogHead h2')).to_have_text('Референсы')
+    page.locator('#folderSlider').press('ArrowRight')
+    expect(page.locator('.catalogHead h2')).to_have_text('Раскадровки')
+    page.screenshot(type='jpeg',path='archive54.jpg',quality=90)
     click('tab:assistant')
     click('chooseAI:Claude')
     click('idea:0')
@@ -602,6 +616,7 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     click('tab:video')
     click('profile:1')
     click('videoMode:guide')
+    page.select_option('#parameter-resolution','720p')
     click('videoReview')
     expect(page.locator('#sendList')).to_contain_text('Audio 1')
     assert len(calls)==2
@@ -609,6 +624,8 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     expect(page.locator('#modal')).not_to_be_visible()
     assert [j['op'] for j in calls]==['banana','music','video']
     assert calls[1]['vocal'] and 'Demo lyrics' in calls[1]['text']
+    assert calls[2]['settings']=={'resolution':'720p','audio':'Вкл'}
+    expect(page.locator('#outputVideo')).to_be_visible()
     assert len(calls[2]['audio'])==1 and len(calls[2]['image'])>=2
     assert page.evaluate('!!chosen(s,"video") && !!chosen(s,"music") && checkFilm(f)===f')
     page.wait_for_timeout(650)

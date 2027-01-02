@@ -195,38 +195,19 @@ function videoLength(model){
  return clipValue(Number(s.videoSeconds?.[model])||Math.ceil(secs(s,f)),lo,hi)
 }
 function labActions(op,copy,engine){
- const local=token&&cloud.tools[provider[engine]]
- const text=op==='videoReview'?'дубль':op==='frameReview'?'кадр':'звук'
- return '<div class="taskFoot"><div class="actions">'+b(copy,'Копировать','copy','hard')+b(op,local?'Создать '+text:'Проверить задание','star','hard lime')+'</div>'+
- '<small>'+(local?'Перед отправкой проверь материалы. Тариф зависит от твоего аккаунта.':token?'Для генерации настрой '+provider[engine]+' на компьютере.':'На сайте можно собрать задание. Для генерации нужна '+ '<a href="'+linkApp+'">версия для Windows</a> и ключ '+provider[engine]+'.')+'</small></div>'
-}
-function videoPage(){
- const model=selectedModel(),pack=videoBundle(),[lo,hi]=cuts[model]
- const isK=pack.mode==='combined'
- return '<div class="modes modelRow">'+Object.keys(cuts).map((name,i)=>switchKey('profile:'+i,name,'video',model===name,cuts[name].join('–')+' с').replace('modeKey','modeKey profile')).join('')+'</div>'+
- '<div class="labGrid"><section class="workBay">'+
- (isK?'<h3>Кадры и референсы</h3>':toolsRow('videoMode',{guide:'По референсам',ends:'По крайним кадрам'},pack.mode,'frames'))+
- '<p class="guideText">'+modeHint(model,pack.mode)+'</p>'+
- keyStrip()+'<div class="labHead"><h3>Референсы плана</h3>'+b('tab:frames','Создать кадр','frames','hard')+'</div>'+
- bins(Object.keys(libraryBins),a=>pack.items.includes(a))+
- '<div class="actions">'+b('tab:audioLab','Звук и музыка','audioLab','hard')+b('tab:takes','Дубли','takes','hard')+b('takeFile','Загрузить дубль','upload','hard')+'</div></section>'+
- '<section class="workBay taskPanel"><div class="labHead"><h3>Задание · '+model+'</h3>'+b('videoReset','Из плана','sync','hard')+'</div>'+
- inp('vidDraft','Промпт видео',videoText(),'Движение, действие, оптика…','area','rows="6"')+
- '<div class="labHead">'+inp('videoLen','Длина дубля, с',videoLength(model),'','number','required min="'+lo+'" max="'+hi+'" step="1"')+'<span>'+f.ratio+' · план '+secs(s,f)+' с</span>'+b('videoDownload','TXT','export','hard')+'</div>'+
- (isK?inp('klingVoice','ID разрешённого голоса Kling · необязательно',s.klingVoice||'','Укажи @Voice1 в промпте')+(pack.groups.video.length?'<label class="row"><input type="checkbox" id="keepClipSound" '+(s.keepClipSound?'checked':'')+'>Оставить звук первого видео</label>':''):'')+
- '<div id="packing">'+manifest(pack)+'</div>'+labActions('videoReview','videoCopy','video')+'</section></div>'
+ return '<div class="actions">'+b(copy,'Копировать','copy','hard')+b('connections','Подключение','settings','hard')+'</div>'
 }
 function framePage(){
  const a=asset(f,s.image),dest=frameDest(),tool=frameOp()
  const active=asset(f,s.frameResult)||a
  return '<div class="labGrid frameGrid"><section class="workBay">'+
- '<div class="labHead"><h3>'+(active&&active!==a?'Последний результат':'Главный кадр')+'</h3>'+b('tab:video','К видео','video','hard')+'</div>'+
+ '<div class="labHead"><h3>'+(active&&active!==a?'Последний результат':'Главный кадр')+'</h3>'+'</div>'+
  '<button class="frameGlass keyArt" data-op="'+(active?'inspectMedia:'+active.id:'browse:main')+'">'+(active?img(active):ico('image',46)+'<span>Выбрать кадр из архива</span>')+'</button>'+
  '<div class="actions">'+b('browse:main','Выбрать главный','archive','hard')+b('loadBin:main','Загрузить кадр','upload','hard')+
  (active&&active!==a?b('makeMain:'+active.id,'Сделать главным','check','hard'):'')+'</div>'+
  (a?'<label class="row"><input id="withBase" type="checkbox" '+(s.withBase!==false?'checked':'')+'>Использовать главный кадр как образец</label>':'')+
  bins(['picture'],a=>imageInputs().includes(a))+'</section>'+
- '<section class="workBay taskPanel"><h3>Создать изображение</h3>'+toolsRow('frameEngine',frameEngines,tool,'image')+
+ '<section class="workBay taskPanel"><h3>Создать изображение</h3>'+toolsRow('frameEngine',frameEngines,tool,'image')+settingsDeck()+
  '<div class="labHead"><strong>Описание кадра</strong>'+b('frameReset','Из плана','sync','hard')+'</div>'+
  '<textarea id="stillText" rows="7" aria-label="Описание кадра" placeholder="Композиция, персонажи, освещение…">'+esc(frameText())+'</textarea>'+
  sel('frameTarget','Куда поставить результат',dest,frameDestinations)+
@@ -257,7 +238,7 @@ function audioPage(){
  '<div class="labGrid"><section class="workBay taskPanel">'+
  '<div class="labHead"><h3>'+ico(ic,19)+title+'</h3>'+b('soundReset','Из плана','sync','hard')+'</div>'+
  (voice?toolsRow('voiceEngine',voiceEngines,op,'mic')+(op==='voice'?sel('labSpeaker','Голос',defaultVoice(op),options):inp('labSpeaker','ID разрешённого голоса · '+voiceEngines[op],defaultVoice(op),'Можно взять из карточки героя')):'')+
- inp('audioText',label,audioText(),ph,'area','rows="5"')+
+ settingsDeck()+inp('audioText',label,audioText(),ph,'area','rows="5"')+
  (key==='song'?inp('lyrics','Твой текст песни',audioJob().lyrics||'','Куплет и припев…','area','rows="6"'):'')+
  (!voice?inp('labDuration','Длительность, с · ElevenLabs',audioDuration(),'','number',track==='sound'?'min=".5" max="30" step=".1"':'min="3" max="600" step="1"'):'')+
  labActions('audioReview','audioCopy',op)+'<p class="guideText">На генерацию идёт текст'+(voice?' и выбранный голос':' и длительность')+'. Образцы доступны для прослушивания и работы с видео.</p></section>'+
@@ -269,16 +250,17 @@ function audioPage(){
  return '<article class="trackTake"><div class="labHead"><strong>'+esc(a.name)+'</strong><small>'+esc(soundKinds[t.cue]?.[0]||tracks[t.track])+'</small></div>'+player(a,'aud'+i)+
  '<div class="actions">'+switchKey('pickTake:'+i,t.use?'В монтаже':'В монтаж','edit',t.use)+b('takeRef:'+i,'В референсы','plus','hard')+'</div></article>'
  }).join('')||'<div class="silent">'+ico('audioLab',28)+'Здесь можно слушать и выбирать дубли</div>')+'</div>'+
- bins([bin])+'<div class="actions">'+b('play','Смотреть отсюда','play','hard')+b('tab:video','К видео','video','hard')+b('tab:takes','Все дубли','takes','hard')+'</div></section></div>'
+ bins([bin])+'<div class="actions">'+b('play','Смотреть отсюда','play','hard')+b('tab:takes','Все дубли','takes','hard')+'</div></section></div>'
 }
 
 
 function drawLab(){
- const prior=$('main.lab'),offset=prior?.dataset.tab===tab?prior.scrollTop:0
+ const prior=$('main.lab'),offset=prior?.dataset.tab===tab&&prior.dataset.plan===s.id?prior.scrollTop:0
  const content=({frames:framePage,video:videoPage,audioLab:audioPage})[tab]()
  const plan=sel('filmPlan','План',idx(),Object.fromEntries(sc.shots.map((x,i)=>[i,pad(i+1)+' · '+nameShot(x)])))
- const head='<div class="labTitle"><h1>'+screens[tab]+'</h1>'+b('episodes',sceneTitle(),'down','scene hard')+plan+b('tab:board','Раскадровка','board','hard')+'</div>'
- $('#app').innerHTML=side()+'<div class="work">'+header()+'<main class="main lab" data-tab="'+tab+'">'+head+content+'</main>'+strip()+'</div>'
+ const scene=sel('labScene','Сцена',ep.scenes.indexOf(sc),Object.fromEntries(ep.scenes.map((x,i)=>[i,pad(i+1)+' · '+x.name])))
+ const head='<div class="labTitle"><h1>'+screens[tab]+'</h1>'+scene+plan+launchBar()+'</div>'
+ $('#app').innerHTML=side()+'<div class="work">'+header()+head+'<main class="main lab" data-plan="'+s.id+'" data-tab="'+tab+'">'+content+'</main>'+strip()+'</div>'
  $('.main').scrollTop=offset
  document.title=screens[tab]+' · '+f.name
  saved(dirty?'Сохраняю…':token?'На диске':'В браузере')
@@ -290,6 +272,8 @@ function editableSound(){
 function productionField(el){
  const v=el.value
  if(!el.closest('main.lab'))return false
+ if(knobInput(el))return true
+ if(el.id==='screenTake'){s.screenTake=v;persist();draw();return true}
  let paint=false
  switch(el.id){
  case 'stillText':remember(el);s.frameDraft=v;break
@@ -341,7 +325,7 @@ function productionCommand(op,k,z){
  case 'videoReview':if(!$('#videoLen').checkValidity()||!$('#videoLen').value)return $('#videoLen').reportValidity();return generateBox('video',true)
  case 'frameReview':return generateBox(frameOp(),true)
  case 'audioReview':return generateBox(soundOp(),true)
- default:return copilotCommand(op,k,z)
+ default:return controlsCommand(op,k,z)
  }
 }
 
