@@ -378,7 +378,7 @@ function uploads(mode,preferred){
 function selectTrack(a,preferred){
  const video=kind(a)==='video'
  pop('Новый дубль',player(a)+sel('track','Дорожка',video?'video':preferred||(a.role==='music'?'music':a.role==='sound'?'sound':'voice'),video?{video:'Видео'}:{voice:'Речь',sound:'Шумы',music:'Музыка'})+inp('price','Стоимость, USD',0,'','number','step=".01" min="0"'),'Добавить к плану',()=>{
- change(()=>{const t=addTake(s,a,val('track'));t.cost=Math.max(0,+val('price')||0);tab=preferred?'desk':'takes'})
+ change(()=>{const t=addTake(s,a,val('track'));t.cost=Math.max(0,+val('price')||0);if(tab==='video'&&video)s.screenTake=t.id;else tab=preferred?'desk':'takes'})
  })
 }
 function chooser(frame){

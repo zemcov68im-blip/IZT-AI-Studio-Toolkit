@@ -194,8 +194,8 @@ function videoLength(model){
  const [lo,hi]=cuts[model]
  return clipValue(Number(s.videoSeconds?.[model])||Math.ceil(secs(s,f)),lo,hi)
 }
-function labActions(op,copy,engine){
- return '<div class="actions">'+b(copy,'Копировать','copy','hard')+b('connections','Подключение','settings','hard')+'</div>'
+function labActions(copy){
+ return '<div class="actions">'+b(copy,'Копировать','copy','hard')+'</div>'
 }
 function framePage(){
  const a=asset(f,s.image),dest=frameDest(),tool=frameOp()
@@ -212,7 +212,7 @@ function framePage(){
  '<textarea id="stillText" rows="7" aria-label="Описание кадра" placeholder="Композиция, персонажи, освещение…">'+esc(frameText())+'</textarea>'+
  sel('frameTarget','Куда поставить результат',dest,frameDestinations)+
  '<div class="manifest"><strong>На отправку · '+imageInputs().length+'</strong><p>'+esc(imageInputs().map(a=>a.name).join(' · ')||'Только описание')+'</p></div>'+
- labActions('frameReview','frameCopy',tool)+'</section></div>'+
+ labActions('frameCopy')+'</section></div>'+
  '<section class="workBay">'+keyStrip()+'</section>'
 }
 function defaultVoice(op){
@@ -241,7 +241,7 @@ function audioPage(){
  settingsDeck()+inp('audioText',label,audioText(),ph,'area','rows="5"')+
  (key==='song'?inp('lyrics','Твой текст песни',audioJob().lyrics||'','Куплет и припев…','area','rows="6"'):'')+
  (!voice?inp('labDuration','Длительность, с · ElevenLabs',audioDuration(),'','number',track==='sound'?'min=".5" max="30" step=".1"':'min="3" max="600" step="1"'):'')+
- labActions('audioReview','audioCopy',op)+'<p class="guideText">На генерацию идёт текст'+(voice?' и выбранный голос':' и длительность')+'. Образцы доступны для прослушивания и работы с видео.</p></section>'+
+ labActions('audioCopy')+'<p class="guideText">На генерацию идёт текст'+(voice?' и выбранный голос':' и длительность')+'. Образцы доступны для прослушивания и работы с видео.</p></section>'+
  '<section class="workBay"><div class="labHead"><h3>Дорожка · '+tracks[track]+'</h3>'+b('tab:desk','Открыть пульт','desk','hard')+'</div>'+
  '<p class="guideText">На одной дорожке звучит один выбранный дубль. При замене прежний остаётся в списке.</p>'+
  '<div class="actions">'+b('browse:trackAudio','Из архива','archive','hard')+b('loadBin:trackAudio','Загрузить звук','upload','hard')+'</div>'+

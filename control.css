@@ -130,3 +130,41 @@ body.waiting #modal .inside #queueStop{pointer-events:auto}
  #app .topbar .visit{gap:3px}
 }
 @media(max-width:365px){#app .toolStrip button svg,#app .launch .wiring svg,#app .miniVersion{display:none}}
+
+#app .cabinets button span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;text-align:left}
+#app .cabinets button[data-op="folder:"] svg{display:none}
+#app .cabinets button[aria-pressed=true] small{color:inherit}
+#app .durationSet label{white-space:nowrap;flex-shrink:0}
+#app .durationSet input{flex-shrink:0;width:58px}
+#app .launch [data-op=sceneQueue]{min-height:34px;padding:5px 13px;font-size:13px}
+#app .launch [data-op=sceneQueue]:not(:active){box-shadow:var(--rim),inset 0 0 0 2px #c5f99985}
+#app .liveGrid .actions button[data-op=goRack]{width:100%;margin:0}
+@media(min-width:1141px) and (max-width:1399px){#app .labTitle:has([data-op=sceneQueue]) h1{display:none}}
+@media(min-width:980px) and (max-width:1380px){
+ #app .liveGrid .durationSet [data-op=videoCopy] span{display:none}
+ #app .liveGrid .durationSet [data-op=videoCopy] svg{width:17px}
+}
+@media(min-width:980px) and (max-height:760px){
+ #app .lab .liveGrid .workBay{padding:10px 12px}
+ #app .lab .liveGrid .genConfig{padding:8px 11px;margin:0 0 6px}
+ #app .lab .liveGrid .genConfig label{margin:4px 0 0}
+ #app .lab #vidDraft{min-height:72px;height:12vh}
+ #app .lab>.modelRow{margin-bottom:8px}
+ #app .liveGrid .actions{margin-top:5px}
+ #app .lab .liveGrid .durationSet{margin:5px 0}
+}
+@media(max-width:1150px){#app .miniVersion{display:inline}}
+@media(max-width:1030px) and (min-width:851px){#app .launch:has([data-op=sceneQueue]) .wiring span{display:none}}
+@media(max-width:850px){
+ #app .launch:has([data-op=sceneQueue]) .wiring span{display:none}
+ #app .launch [data-op=sceneQueue]{padding-inline:9px;font-size:12px}
+ #app .launch .wiring{padding-inline:7px}
+}
+@media(max-width:440px){
+ #app .launch [data-op=sceneQueue] svg,#app .launch:has([data-op=sceneQueue]) .fire svg{display:none}
+ #app .topbar .visit{display:none}
+ #app .topbar .crumb.direct{max-width:105px}
+ #app .launch [data-op=sceneQueue]{font-size:11.5px}
+ #app .launch button.fire{padding-inline:9px}
+}
+@media(max-width:365px){#app .miniVersion{font-size:9px}#app .cabinets button svg{display:none}}

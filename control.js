@@ -69,7 +69,7 @@ function launchBar(){
  const op=genTool(),service=provider[op],ready=token&&cloud.tools[service]
  const label=ready?service+' · ключ задан':token?'Нужен ключ '+service:'Веб · запуск в Windows'
  const action={video:'videoReview',frames:'frameReview',audioLab:'audioReview'}[tab]
- return '<div class="launch">'+b('connections',label,ready?'check':'lock','hard wiring','Подключение · '+service)+b(action,'Генерировать','star','hard fire','Генерировать · сначала проверить задание')+'</div>'
+ return '<div class="launch">'+b('connections',label,ready?'check':'lock','hard wiring','Подключение · '+service)+(tab==='video'?b('sceneQueue','Вся сцена · '+sc.shots.length+' пл.','takes','hard','Проверить генерацию всех планов текущей сцены'):'')+b(action,'Генерировать','star','hard fire','Генерировать · сначала проверить задание')+'</div>'
 }
 function generationNotice(op){
  if(token&&cloud.tools[provider[op]])return ''
@@ -87,7 +87,7 @@ function renderScreen(){
  const media=item?player(a,'outputVideo'):a?img(a):'<div>'+ico('video',38)+'<br>Здесь появится видео плана</div>'
  const tools=item?sel('screenTake','Дубль',item.t.id,Object.fromEntries(takes.map(({t},i)=>[t.id,pad(i+1)+' · '+asset(f,t.asset).name+(t.use?' · В монтаже':'') ])))+b('use:'+item.i,item.t.use?'В монтаже':'В монтаж','edit','hard '+(item.t.use?'latched':''),'Использовать в монтаже',item.t.use)+ib('download:'+a.id,'export','Скачать видео'):
  (a?'<small>Исходный кадр · видео ещё нет</small>':b('browse:first','Первый кадр','image','hard'))
- return '<section class="workBay programBay">'+headline+'<div class="programGlass">'+media+'</div><div class="programTools">'+tools+ib('takeFile','upload','Загрузить готовый дубль')+'</div></section>'
+ return '<section class="workBay programBay">'+headline+'<div class="programGlass">'+media+'</div><div class="programTools">'+tools+ib('loadVideo','upload','Загрузить готовый видеодубль')+'</div></section>'
 }
 function videoPage(){
  const model=selectedModel(),pack=videoBundle(),[lo,hi]=cuts[model],kling=pack.mode==='combined'
@@ -96,8 +96,8 @@ function videoPage(){
  '<section class="workBay taskPanel">'+settingsDeck()+
  '<div class="labHead scriptHead"><h3>Промпт видео</h3>'+b('videoReset','Из плана','sync','hard')+'</div>'+
  '<textarea id="vidDraft" aria-label="Промпт видео" rows="5" placeholder="Движение, действие, оптика…">'+esc(videoText())+'</textarea>'+
- '<div class="durationSet">'+inp('videoLen','Длина, с',videoLength(model),'','number','required min="'+lo+'" max="'+hi+'" step="1"')+'<small>'+f.ratio+' · план '+secs(s,f)+' с</small>'+b('videoCopy','Копировать','copy','hard')+b('videoDownload','TXT','export','hard')+'</div>'+
- '<div class="actions">'+b('goRack','Кадры и референсы · '+pack.items.length,'archive','hard')+b('sceneQueue','Вся сцена · '+sc.shots.length+' пл.','takes','hard','Проверить генерацию всех планов текущей сцены')+'</div></section></div>'+
+ '<div class="durationSet">'+inp('videoLen','Длина, с',videoLength(model),'','number','required min="'+lo+'" max="'+hi+'" step="1"')+'<small>'+f.ratio+' · план '+secs(s,f)+' с</small>'+b('videoCopy','Копировать','copy','hard','Копировать задание')+b('videoDownload','TXT','export','hard')+'</div>'+
+ '<div class="actions">'+b('goRack','Кадры и референсы · '+pack.items.length,'archive','hard')+'</div></section></div>'+
  '<section class="workBay" id="videoRack"><div class="labHead"><h3>Входы видеогенератора</h3>'+
  (kling?'':toolsRow('videoMode',{guide:'По референсам',ends:'По крайним кадрам'},pack.mode,'frames'))+'</div>'+
  '<p class="guideText">'+modeHint(model,pack.mode)+'</p>'+keyStrip()+
@@ -112,6 +112,8 @@ function sceneJobs(){
  try{return sc.shots.map((x,i)=>{
  s=x
  const model=selectedModel(),pack=videoBundle(model),settings=configuredValues('video',model),prompt=videoText().trim()
+ const duration=x.videoSeconds?.[model],limits=cuts[model]
+ if(duration!=null&&(!Number.isInteger(duration)||duration<limits[0]||duration>limits[1]))pack.problems.push('Исправь длительность дубля.')
  if(!prompt)pack.problems.push('Не заполнен промпт.')
  if(settings.hdr==='Вкл'&&settings.resolution==='720p')pack.problems.push('HDR требует 1080p или 4K.')
  const req={op:'video',model,mode:pack.mode,prompt:fullVideoText(prompt,pack),ratio:f.ratio,seconds:videoLength(model),settings}
@@ -131,6 +133,7 @@ function sceneQueue(){
  stop.onclick=()=>{stopQueue=true;stop.disabled=true;stop.textContent='Останавливаю после плана…'}
  $('#modal [data-op=submit]').disabled=true
  let done=0
+ stop.scrollIntoView({block:'nearest'})
  try{
  for(const {shot,req,pack,i} of jobs){
  if(stopQueue)break
@@ -187,6 +190,10 @@ function archiveSelection(k){
  if(slider){
  slider.setAttribute('aria-valuetext',folders[k]);slider.value=Object.keys(folders).indexOf(k)
  $$('.cabinets button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.op==='folder:'+k)))
+ if(matchMedia('(max-width:660px)').matches){
+ const key=$('.cabinets [aria-pressed=true]'),nav=$('.cabinets')
+ nav.scrollTop+=key.getBoundingClientRect().top-nav.getBoundingClientRect().top-nav.clientHeight/2
+ }
  $('.catalog p').textContent=folderHint();$('.catalogHead h2').textContent=folders[k];$('#search').value=''
  $$('.catalog [data-op^="kindFilter:"]').forEach(el=>el.classList.toggle('latched',el.dataset.op==='kindFilter:'))
  $('#gallery').innerHTML=gallery()
@@ -194,11 +201,12 @@ function archiveSelection(k){
 }
 function controlsCommand(op,k,z){
  switch(op){
- case 'folder':archiveSelection(k);return draw()
+ case 'folder':return archiveSelection(k)
  case 'kindFilter':fileType=k;return draw()
  case 'goRack':return $('#videoRack').scrollIntoView({block:'start'})
  case 'toScreen':return $('.lab').scrollTo(0,0)
  case 'clearKnobs':return change(()=>{if(s.recipes)delete s.recipes[dialBank(genTool())]})
+ case 'loadVideo':return uploads('take','video')
  case 'sceneQueue':return sceneQueue()
  case 'jobEdit':modal.close();return selectShot(+k)
  default:return copilotCommand(op,k,z)

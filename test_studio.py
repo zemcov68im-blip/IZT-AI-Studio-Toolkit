@@ -633,6 +633,23 @@ with tempfile.TemporaryDirectory() as tmp,sync_playwright() as pw:
     click('tab:video')
     assert page.evaluate('s.videoModel==="HappyWan" && lastId() && videoBundle().groups.audio.length===1 && checkFilm(f)===f')
 
+    expect(page.locator('#parameter-resolution')).to_have_value('720p')
+    # Test the entire queue, using only local media and the fake vendor above.
+    page.evaluate('''() => {
+        for(const [i,x] of sc.shots.entries()){
+            x.videoDraft='Plan '+i
+            if(!x.image)x.image=s.image
+        }
+    }''')
+    before=page.evaluate('sc.shots.map(x=>x.takes.length)')
+    click('sceneQueue')
+    click('submit')
+    expect(page.locator('#modal')).not_to_be_visible(timeout=20000)
+    assert len(calls)==len(before)+3
+    assert all(call['prompt'].startswith('Plan '+str(i)) for i,call in enumerate(calls[3:]))
+    assert page.evaluate('sc.shots.map(x=>x.takes.length)')==[n+1 for n in before]
+    assert page.evaluate('checkFilm(f)===f')
+    page.screenshot(type='jpeg',path='queue54.jpg',quality=90)
     assert not errors,errors
     browser.close()
     local.shutdown()
