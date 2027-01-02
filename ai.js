@@ -3,7 +3,7 @@ function dispatchBox(){
  pop('Подготовка сцены','<p>Раздать задачи — создать список по отделам из действий, реплик, длительности и файлов. Готовность отмечаешь ты. Локальная подготовка не вызывает ИИ.</p>'+b('tasks','Раздать задачи','team','white')+'<p>Для нового режиссёрского решения по всей сцене можно обратиться к OpenAI. Сначала проверь предложенные изменения.</p>'+b('directScene','Согласовать постановку с ИИ','star','lime','',!token)+access())
 }
 
-const models={video:'Видео · fal',image:'Кадр · GPT Image',banana:'Кадр · Nano Banana 3 / fal',speech:'Реплика · ElevenLabs',voice:'Реплика · ElevenLabs / fal',fish:'Реплика · Fish Audio',sound:'Шумы · ElevenLabs',music:'Музыка · ElevenLabs'}
+const models={video:'Видео · fal',image:'Кадр · GPT Image 2.6',banana:'Кадр · Nano Banana 3 / fal',speech:'Реплика · ElevenLabs',voice:'Реплика · ElevenLabs / fal',fish:'Реплика · Fish Audio',sound:'Шумы · ElevenLabs',music:'Музыка · ElevenLabs'}
 const provider={video:'fal',image:'OpenAI',banana:'fal',speech:'ElevenLabs',voice:'fal',fish:'Fish Audio',sound:'ElevenLabs',music:'ElevenLabs'}
 const cuts={'Seedance 2.6':[4,30],HappyWan:[2,45],'Kling 4.0':[3,30]}
 function enable(key){
@@ -13,7 +13,7 @@ function enable(key){
  $('#msg').textContent=token?'Не настроен '+key+'. Проверь переменные среды и перезапусти студию.':'Доступно в версии для компьютера'
  }else{if(button)button.disabled=false;$('#msg').textContent=''}
 }
-const sentFiles=op=>op==='video'?videoBundle().items:['image','banana'].includes(op)?imageInputs():[]
+const sentFiles=op=>op==='video'?videoBundle().items:op==='image'&&s.illustration?.previous?.trim()?[]:['image','banana'].includes(op)?imageInputs():[]
 const fileNames=items=>items.length?'<p>Будут отправлены файлы</p><div class="refs">'+items.map(a=>kind(a)==='image'?'<span class="ref">'+img(a)+'</span>':ico(kind(a)==='video'?'video':'sound')).join('')+'</div><p>'+esc(items.map(a=>a.name).join(' · '))+'</p>':'<p>Будет отправлен только текст с настройками.</p>'
 function generateBox(k,dedicated=false){
  const key=Object.hasOwn(models,k)?k:'video'
@@ -43,7 +43,7 @@ function genFields(){
  msg=lab?soundBrief():s.dialogue
  extra=op==='voice'?sel('speaker','Голос',defaultVoice(op),{George:'George',Sarah:'Sarah',Rachel:'Rachel',Brian:'Brian'}):inp('speaker','ID разрешённого голоса '+provider[op],defaultVoice(op))
  }
- $('#genfields').innerHTML=generationNotice(op)+'<p id="summarySettings">'+esc(summarySettings(op))+'</p>'+extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
+ $('#genfields').innerHTML=generationNotice(op)+'<p id="summarySettings">'+esc(op==='image'?imageSummary():summarySettings(op))+'</p>'+extra+inp('genText','Запрос',msg,'Введи текст','area','rows="6"')+'<div id="sendList">'+listing+'</div>'+
  '<div class="actions">'+b('copyJob','Скопировать задание','copy','hard')+'</div><p>Платный запрос · '+esc(provider[op])+'. Передача материалов происходит после подтверждения. Тариф зависит от твоего аккаунта.</p>'
  if($('#model'))$('#model').disabled=lab
  enable(provider[op])
@@ -64,7 +64,7 @@ async function submitGeneration(){
  if(pack.problems.length)throw Error(pack.problems[0])
  j.mode=pack.mode;j.prompt=fullVideoText(prompt,pack)
  if(j.model==='Kling 4.0'){j.voiceId=s.klingVoice?.trim()||'';j.keepAudio=!!(s.keepClipSound&&pack.groups.video.length)}
- }else if(target==='middle'&&mids().length>=8)throw Error('В цепочке уже 8 промежуточных кадров. Освободи место перед генерацией.')
+ }else if(target==='middle'&&mids().length>=midLimit())throw Error('В цепочке нет места. Проверь лимит модели и выбранный режим.')
  }else{
  j.text=prompt
  if($('#secondsGen'))j.seconds=+val('secondsGen')
@@ -72,7 +72,8 @@ async function submitGeneration(){
  if($('#speaker')){j.voice=val('speaker');if(!j.voice)throw Error('Укажи голос')}
  }
  if(j.settings.hdr==='Вкл'&&j.settings.resolution==='720p')throw Error('Для HDR выбери 1080p или 4K')
- if(!confirm('Передать запрос и '+items.length+' файл(ов) в '+provider[op]+'? Провайдер может списать средства.'))return false
+ if(op==='image')imageJob(j)
+ if(!confirm((op==='image'?'Вариантов: '+j.settings.variants+'. ':'')+'Передать запрос и '+items.length+' файл(ов) в '+provider[op]+'? Провайдер может списать средства.'))return false
  $('#msg').textContent='Ожидаю результат. Не закрывай студию и не повторяй запрос.'
  const data=async a=>readData(await getBlob(f,a))
  if(pack){
@@ -81,6 +82,7 @@ async function submitGeneration(){
  for(const a of files)j[role].push(await data(a))
  }
  }else for(const a of items)j[kind(a)].push(await data(a))
+ if(op==='image')return requestImage(j,target,lab)
  const r=await request('run',j),blob=await makeBlob(r.data)
  const ext=Object.keys(types).find(k=>types[k]===blob.type),still=blob.type.startsWith('image/')
  const track=['music','sound','video'].includes(op)?op:'voice'

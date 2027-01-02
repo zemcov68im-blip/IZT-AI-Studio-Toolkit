@@ -101,12 +101,13 @@ function checkFilm(f){
  if(!isShot&&r.step===1)parseScript(r.source,f.fps)
  }
  checkName(f)
+ if(f.canvases!==undefined)checkCanvases(f,fail)
  if(!Number.isInteger(f.fps)||f.fps<1||f.fps>120||!['16:9','9:16','4:3','1:1'].includes(f.ratio)||!f.episodes.length)fail()
  const episodes=new Set(f.episodes.map(e=>e.id))
  for(const a of f.assets){if(a.episode!==undefined&&!episodes.has(a.episode))fail();checkName(a);if(!Object.values(types).includes(a.mime)||!Object.hasOwn(roles,a.role)||typeof a.filename!=='string')fail()}
  const files=new Set(f.assets.map(a=>a.id)),cast=new Set(f.people.map(p=>p.id))
  const validateIds=(xs,set)=>{if(!Array.isArray(xs)||xs.some(x=>!set.has(x)))fail()}
- for(const p of f.people){checkName(p);validateIds(p.refs,files);if(p.refs.some(id=>asset(f,id).episode))fail()}
+ for(const p of f.people){checkName(p);validateIds(p.refs,files);if(p.boards!==undefined)validateIds(p.boards,new Set(p.refs));if(p.refs.some(id=>asset(f,id).episode))fail()}
  for(const e of f.episodes){
  checkName(e)
  if(e.place!==undefined&&(!Array.isArray(e.place)||e.place.length!==2||!e.place.every(validId)))fail()
@@ -132,12 +133,15 @@ function checkFilm(f){
  if(s.recipes!==undefined&&(!s.recipes||typeof s.recipes!=='object'||Array.isArray(s.recipes)||Object.values(s.recipes).some(row=>!row||typeof row!=='object'||Array.isArray(row))))fail()
  const dict=x=>!!x&&typeof x==='object'&&!Array.isArray(x)
  const scoped=(id,type)=>{const a=asset(f,id);return !!a&&(!a.episode||a.episode===e.id)&&kind(a)===type}
+ if(s.space!==undefined&&(!dict(s.space)||!Array.isArray(s.space.inputs)||s.space.inputs.some(id=>!scoped(id,'image'))||s.space.inputs.length>6||typeof s.space.prompt!=='string'||typeof s.space.report!=='string'))fail()
  if(s.keys!==undefined){
  if(!dict(s.keys))fail()
  const mid=s.keys.middle??[]
- if(!Array.isArray(mid)||mid.length>8||mid.some(id=>!scoped(id,'image')))fail()
+ if(!Array.isArray(mid)||mid.length>50||mid.some(id=>!scoped(id,'image')))fail()
  for(const id of [s.keys.first,s.keys.last])if(id!==undefined&&id!==''&&!scoped(id,'image'))fail()
  }
+ if(s.frameOptions!==undefined&&(!Array.isArray(s.frameOptions)||s.frameOptions.some(id=>!scoped(id,'image'))))fail()
+ if(s.space!==undefined){try{geometry(s.space)}catch{fail()};if(!['OpenAI','Claude'].includes(s.space.service))fail()}
  if(s.frameResult!==undefined&&!scoped(s.frameResult,'image'))fail()
  if(s.audioRoles!==undefined&&(!dict(s.audioRoles)||Object.entries(s.audioRoles).some(([id,v])=>!scoped(id,'audio')||!['voice','sound','music'].includes(v))))fail()
  if(s.videoSeconds!==undefined&&(!dict(s.videoSeconds)||Object.values(s.videoSeconds).some(v=>!Number.isFinite(v))))fail()

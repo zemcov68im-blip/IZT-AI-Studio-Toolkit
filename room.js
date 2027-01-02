@@ -215,7 +215,7 @@ function roomReceiver(){
  return '<section class="metal stationMonitor receiver"><div class="bezel">'+receiveTitle()+'</div><div class="receive" id="received">'+stageContent()+'</div></section>'
 }
 function drawRoom(){
- const markup='<main class="roomSpace"><div class="roomTitle">'+b('episodes',sceneTitle(),'down','hard scene direct')+'<div class="push"></div><small>'+ico('lock',14)+'Внутри студии</small>'+b('tab:assistant','Спросить ИИ','star','hard')+b('journal','Журнал','history','hard')+'</div>'+
+ const markup='<main class="roomSpace"><div class="roomTitle">'+b('episodes',sceneTitle(),'down','hard scene direct')+generatorBar()+b('tab:assistant','Спросить ИИ','star','hard')+b('journal','Журнал','history','hard')+'</div>'+
  '<div class="monitors">'+roomWriter()+roomReceiver()+'</div>'+
  '<nav aria-label="Передача работы" id="stationKeys" class="stations metal">'+roomSteps()+'</nav>'+roomScenes()+'</main>'
  $('#app').innerHTML=side()+'<div class="work">'+header()+markup+'</div>'

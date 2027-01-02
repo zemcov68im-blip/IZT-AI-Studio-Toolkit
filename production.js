@@ -20,7 +20,7 @@ const soundKinds={
  music:['Музыка','tune','music','Музыкальное сопровождение','Ритм, настроение, инструменты и синхронные акценты…']
 }
 const voiceEngines={speech:'ElevenLabs',fish:'Fish Audio',voice:'ElevenLabs · fal'}
-const frameEngines={image:'GPT Image',banana:'Nano Banana 3'}
+const frameEngines={image:'GPT Image 2.6',banana:'Nano Banana 3'}
 const soundType=()=>Object.hasOwn(soundKinds,s.audioTab)?s.audioTab:'speech'
 const audioJob=()=>s.audioJobs?.[soundType()]||{}
 const soundTrack=()=>soundKinds[soundType()][2]
@@ -53,7 +53,7 @@ function linkFile(k,a){
  if(k==='main'){s.image=a.id;delete s.frameResult}
  else if(k==='first'||k==='last'){s.keys??={};s.keys[k]=a.id}
  else if(k==='middle'){
- if(mids().length>=8)throw Error('Можно назначить до восьми промежуточных кадров')
+ if(mids().length>=midLimit())throw Error('Лимит текущего режима. Проверь счётчик изображений.')
  s.keys??={};s.keys.middle=[...mids(),a.id]
  }else{
  s.skip=s.skip.filter(id=>id!==a.id)
@@ -71,14 +71,6 @@ function slotTile(k,id,label,n=0){
  const nav=mid&&a?ib('midLeft:'+n,'left','Раньше',!n)+ib('midRight:'+n,'right','Позже',n===mids().length-1):''
  const tool=a?b('browse:'+k+(mid?':'+n:''),'Сменить','','hard','Выбрать другой кадр')+ib('unsetPose:'+k+':'+n,'x','Убрать из цепочки'):b('loadBin:'+k,'С диска','upload','hard')
  return '<div class="pose"><strong>'+label+'</strong><button class="keyArt" title="'+esc(a?.name||'Открыть архив')+'" data-op="'+(a?'inspectMedia:'+id:cmd)+'">'+(a?img(a):ico('plus',21)+'<span>Из архива</span>')+'</button><div class="poseOps">'+nav+tool+'</div></div>'
-}
-function keyStrip(){
- return '<div class="labHead"><h3>Ключевые кадры</h3><div class="actions">'+
- (!firstId()&&s.image?b('followFrame','Из главного','sync','hard'):'')+b('newMid','Промежуточный','plus','hard','Вставить ещё один кадр',mids().length>=8)+'</div></div>'+
- '<div class="poses">'+slotTile('first',firstId(),'Первый')+
- (mids().length?mids().map((id,n)=>slotTile('middle',id,'Между · '+pad(n+1),n)).join(''):slotTile('middle','','Промежуточный'))+
- slotTile('last',lastId(),'Последний')+'</div>'+
- (s.keys?.first!==undefined&&s.image&&firstId()?b('followFrame','Брать первый из главного кадра','sync','hard'):'')
 }
 function displayRef(a,off=false){
  const ic=targetIcon(binOf(a))
@@ -106,7 +98,7 @@ function filePicker(k,n){
  $('#binSearch').oninput=e=>{for(const item of $$('.mediaCell'))item.hidden=!item.dataset.name.includes(lower(e.target.value))}
 }
 function attachFiles(k,n,files,fresh){
- if(k==='middle'&&n==null&&files.length+mids().length>8)throw Error('Можно назначить до восьми промежуточных кадров')
+ if(k==='middle'&&n==null&&files.length+mids().length>midLimit())throw Error('Лимит текущего режима. Проверь счётчик изображений.')
  modal.close()
  change(()=>{
  if(fresh)f.assets.push(...files)
@@ -125,7 +117,7 @@ function loadBin(k,n){
  const extensions=Object.keys(types).filter(x=>types[x].startsWith(type+'/')).map(x=>'.'+x).join(',')
  pick(extensions,!!libraryBins[k]||k==='middle'&&n==null,async files=>{
  if(files.some(file=>!extensions.split(',').includes('.'+file.name.split('.').at(-1).toLowerCase())))throw Error('Проверь формат. Подойдут '+extensions)
- if(k==='middle'&&n==null&&files.length+mids().length>8)throw Error('Слишком много промежуточных кадров')
+ if(k==='middle'&&n==null&&files.length+mids().length>midLimit())throw Error('Слишком много промежуточных кадров')
  const items=[]
  for(const file of files){
  const a=await rememberFile(file,track?'take':libraryBins[k]?.[2]||'frame')
@@ -167,6 +159,7 @@ function videoBundle(model=selectedModel()){
  if(mode==='combined'&&s.klingVoice?.trim())notes.push('@Voice1 · Голос персонажа')
  const items=Object.values(groups).flat()
  const limits={'Seedance 2.6':[30,10,10],HappyWan:[50,10,10],'Kling 4.0':[10,5,0]}[model]
+ if(mode==='combined'&&mids().length>8)problems.push('Kling допускает до 8 промежуточных кадров. Сократи цепочку или смени модель.')
  if(mode==='ends'&&!firstId())problems.push('Добавь первый кадр.')
  else if(!items.some(a=>kind(a)!=='audio'))problems.push('Добавь кадр или видеореференс.')
  if(items.filter(a=>kind(a)==='image').length>limits[0])problems.push('Максимум изображений с учётом ключевых кадров — '+limits[0]+'.')
@@ -203,11 +196,11 @@ function framePage(){
  return '<div class="labGrid frameGrid"><section class="workBay">'+
  '<div class="labHead"><h3>'+(active&&active!==a?'Последний результат':'Главный кадр')+'</h3>'+'</div>'+
  '<button class="frameGlass keyArt" data-op="'+(active?'inspectMedia:'+active.id:'browse:main')+'">'+(active?img(active):ico('image',46)+'<span>Выбрать кадр из архива</span>')+'</button>'+
- '<div class="actions">'+b('browse:main','Выбрать главный','archive','hard')+b('loadBin:main','Загрузить кадр','upload','hard')+
+ artResults()+'<div class="actions">'+b('browse:main','Выбрать главный','archive','hard')+b('loadBin:main','Загрузить кадр','upload','hard')+
  (active&&active!==a?b('makeMain:'+active.id,'Сделать главным','check','hard'):'')+'</div>'+
  (a?'<label class="row"><input id="withBase" type="checkbox" '+(s.withBase!==false?'checked':'')+'>Использовать главный кадр как образец</label>':'')+
  bins(['picture'],a=>imageInputs().includes(a))+'</section>'+
- '<section class="workBay taskPanel"><h3>Создать изображение</h3>'+toolsRow('frameEngine',frameEngines,tool,'image')+settingsDeck()+
+ '<section class="workBay taskPanel"><h3>Создать изображение</h3>'+toolsRow('frameEngine',frameEngines,tool,'image')+settingsDeck()+(tool==='image'?artworkControls():'')+
  '<div class="labHead"><strong>Описание кадра</strong>'+b('frameReset','Из плана','sync','hard')+'</div>'+
  '<textarea id="stillText" rows="7" aria-label="Описание кадра" placeholder="Композиция, персонажи, освещение…">'+esc(frameText())+'</textarea>'+
  sel('frameTarget','Куда поставить результат',dest,frameDestinations)+
@@ -237,11 +230,11 @@ function audioPage(){
  return '<div class="modes audioTabs">'+Object.entries(soundKinds).map(([id,[label,ic]])=>switchKey('soundKind:'+id,label,ic,key===id)).join('')+'</div>'+
  '<div class="labGrid"><section class="workBay taskPanel">'+
  '<div class="labHead"><h3>'+ico(ic,19)+title+'</h3>'+b('soundReset','Из плана','sync','hard')+'</div>'+
- (voice?toolsRow('voiceEngine',voiceEngines,op,'mic')+(op==='voice'?sel('labSpeaker','Голос',defaultVoice(op),options):inp('labSpeaker','ID разрешённого голоса · '+voiceEngines[op],defaultVoice(op),'Можно взять из карточки героя')):'')+
+ musicProvider()+(isSuno()?sunoPanel():(voice?toolsRow('voiceEngine',voiceEngines,op,'mic')+(op==='voice'?sel('labSpeaker','Голос',defaultVoice(op),options):inp('labSpeaker','ID разрешённого голоса · '+voiceEngines[op],defaultVoice(op),'Можно взять из карточки героя')):'')+
  settingsDeck()+inp('audioText',label,audioText(),ph,'area','rows="5"')+
  (key==='song'?inp('lyrics','Твой текст песни',audioJob().lyrics||'','Куплет и припев…','area','rows="6"'):'')+
  (!voice?inp('labDuration','Длительность, с · ElevenLabs',audioDuration(),'','number',track==='sound'?'min=".5" max="30" step=".1"':'min="3" max="600" step="1"'):'')+
- labActions('audioCopy')+'<p class="guideText">На генерацию идёт текст'+(voice?' и выбранный голос':' и длительность')+'. Образцы доступны для прослушивания и работы с видео.</p></section>'+
+ labActions('audioCopy')+'<p class="guideText">На генерацию идёт текст'+(voice?' и выбранный голос':' и длительность')+'. Образцы доступны для прослушивания и работы с видео.</p>')+'</section>'+
  '<section class="workBay"><div class="labHead"><h3>Дорожка · '+tracks[track]+'</h3>'+b('tab:desk','Открыть пульт','desk','hard')+'</div>'+
  '<p class="guideText">На одной дорожке звучит один выбранный дубль. При замене прежний остаётся в списке.</p>'+
  '<div class="actions">'+b('browse:trackAudio','Из архива','archive','hard')+b('loadBin:trackAudio','Загрузить звук','upload','hard')+'</div>'+
