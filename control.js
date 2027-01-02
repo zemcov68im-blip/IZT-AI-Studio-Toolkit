@@ -1,6 +1,6 @@
 'use strict'
 // A generation belongs to a specific shot in the selected episode.
-const genNames={frames:'Кадры',video:'Видео',audioLab:'Звук и музыка'}
+const genNames={frames:'Кадры',video:'Видео',audioLab:'Звук и музыка',space:'3D-визуализация'}
 function generatorBar(){
  return '<nav class="toolStrip" aria-label="Генераторы"><strong>Генераторы</strong>'+Object.entries(genNames).map(([v,n])=>b('tab:'+v,n,v,'hard '+(tab===v?'latched':''),'Генератор · '+n)).join('')+'</nav>'
 }
@@ -63,9 +63,10 @@ function knobInput(el){
  ;(s.recipes[bank]??={})[k]=v
  if(el.dataset.knob)$('#out-'+k).value=v+'%'
  $('#configWarning').textContent=settingHint(genTool())
- persist();return true
+ persist();if(['format','size'].includes(k)&&tab==='frames')draw();return true
 }
 function launchBar(){
+ if(isSuno())return sunoLaunch()
  const op=genTool(),service=provider[op],ready=token&&cloud.tools[service]
  const label=ready?service+' · ключ задан':token?'Нужен ключ '+service:'Веб · запуск в Windows'
  const action={video:'videoReview',frames:'frameReview',audioLab:'audioReview'}[tab]
@@ -166,6 +167,7 @@ const fileKinds={'':'Все типы',image:'Изображения',video:'Ви
 let fileType=''
 function archiveFilter(){
  const board=new Set(),refs=new Set(f.people.flatMap(p=>p.refs))
+ for(const p of f.people)for(const id of p.boards||[])board.add(id)
  for(const x of filmShots(ep)){
  if(x.image)board.add(x.image)
  for(const id of [x.keys?.first,...(x.keys?.middle||[]),x.keys?.last])if(id)board.add(id)
@@ -177,39 +179,27 @@ function archiveFilter(){
 function archivePage(){
  const list=showAssets(),match=archiveFilter(),items=Object.entries(folders)
  const buttons=items.map(([id,n])=>'<button type="button" class="hard" aria-pressed="'+(filter===id)+'" data-op="folder:'+id+'">'+ico(id?'filing':'board',15)+'<span>'+n+'</span><small>'+list.filter(a=>match(a,id)).length+'</small></button>').join('')
- const kinds=Object.entries(fileKinds).map(([id,t])=>b('kindFilter:'+id,t,'','hard '+(id===fileType?'latched':''))).join('')
- return '<section class="storage"><nav class="cabinets"><h3>Папки фильма</h3>'+buttons+'</nav><div class="catalog"><div class="catalogHead"><h2>'+esc(folders[filter])+'</h2>'+
- b('addFile','Загрузить','upload','hard')+'</div><input id="folderSlider" type="range" min="0" max="'+(items.length-1)+'" step="1" value="'+items.findIndex(([id])=>filter===id)+'" aria-label="Папки фильма" aria-valuetext="'+esc(folders[filter])+'">'+
- '<div class="actions">'+kinds+'</div>'+inp('search','',search,'Найти по названию или метке…')+
- '<p>'+folderHint()+'</p>'+
- '<div id="gallery">'+gallery()+'</div></div></section>'
+ const kinds=Object.entries(fileKinds).map(([id,t])=>b('kindFilter:'+id,t,id||'list','hard '+(id===fileType?'latched':''))).join('')
+ return '<section class="storage"><nav class="cabinets"><h3>Папки фильма</h3>'+buttons+'<h3>Тип файла</h3>'+kinds+'</nav><div class="catalog"><div class="catalogHead">'+
+ inp('search','',search,'Найти по названию или метке…')+b('addFile','Загрузить','upload','hard')+'</div><p>'+folderHint()+'</p><div id="gallery">'+gallery()+'</div></div></section>'
 }
 function archiveSelection(k){
  filter=k;fileType=search=''
- const slider=$('#folderSlider')
- if(slider){
- slider.setAttribute('aria-valuetext',folders[k]);slider.value=Object.keys(folders).indexOf(k)
- $$('.cabinets button').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.op==='folder:'+k)))
- if(matchMedia('(max-width:660px)').matches){
- const key=$('.cabinets [aria-pressed=true]'),nav=$('.cabinets')
- nav.scrollTop+=key.getBoundingClientRect().top-nav.getBoundingClientRect().top-nav.clientHeight/2
- }
- $('.catalog p').textContent=folderHint();$('.catalogHead h2').textContent=folders[k];$('#search').value=''
- $$('.catalog [data-op^="kindFilter:"]').forEach(el=>el.classList.toggle('latched',el.dataset.op==='kindFilter:'))
- $('#gallery').innerHTML=gallery()
- }
+ $$('.cabinets [data-op^="folder:"]').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset.op==='folder:'+k)))
+ $$('.cabinets [data-op^="kindFilter:"]').forEach(el=>el.classList.toggle('latched',el.dataset.op==='kindFilter:'))
+ $('#search').value='';$('.catalog p').textContent=folderHint();$('#gallery').innerHTML=gallery()
 }
 function controlsCommand(op,k,z){
  switch(op){
  case 'folder':return archiveSelection(k)
- case 'kindFilter':fileType=k;return draw()
+ case 'kindFilter':fileType=k;$$('.cabinets [data-op^="kindFilter:"]').forEach(el=>el.classList.toggle('latched',el.dataset.op==='kindFilter:'+k));$('#gallery').innerHTML=gallery();return
  case 'goRack':return $('#videoRack').scrollIntoView({block:'start'})
  case 'toScreen':return $('.lab').scrollTo(0,0)
- case 'clearKnobs':return change(()=>{if(s.recipes)delete s.recipes[dialBank(genTool())]})
+ case 'clearKnobs':return change(()=>{if(genTool()==='image'){delete s.illustration;layers.delete(editKey())}if(s.recipes)delete s.recipes[dialBank(genTool())]})
  case 'loadVideo':return uploads('take','video')
  case 'sceneQueue':return sceneQueue()
  case 'jobEdit':modal.close();return selectShot(+k)
- default:return copilotCommand(op,k,z)
+ default:return atelierCommand(op,k,z)
  }
 }
 

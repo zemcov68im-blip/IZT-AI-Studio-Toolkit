@@ -255,7 +255,7 @@ class Handler(BaseHTTPRequestHandler):
             html=(ROOT/file).read_text(encoding='utf8')
             html=html.replace("connect-src 'none'","connect-src 'self'").replace('<head>',f'<head><meta name="studio-token" content="{TOKEN}">',1)
             return self.send(html.encode(),'text/html; charset=utf-8')
-        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','texture.js','control.css','control.js','production.js','concrete.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
+        if file not in ('app.js','core.js','ai.js','edit.js','studio.css','director.js','console.css','room.js','room.css','switches.js','keys.css','texture.js','control.css','control.js','atelier.js','canvas.js','atelier.css','production.js','concrete.css','copilot.js','opening.webp','logo.svg','izt.ico','demo.webp'):
             return self.send_error(404)
         return self.send((ROOT/file).read_bytes(),{'js':'application/javascript','css':'text/css','svg':'image/svg+xml','ico':'image/x-icon','webp':'image/webp'}[file.split('.')[-1]])
 
@@ -269,6 +269,9 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send(upload(*obj.groups(),self.headers.get('X-Mime'),self.rfile,n))
             require(0<n<=300*1024*1024,'Слишком большой запрос')
             j=json.loads(self.rfile.read(n))
+            if self.path=='/preview':
+                import image26
+                return self.send(image26.preview(j['id']))
             if self.path=='/db':
                 return self.send(db(j))
             if self.path=='/cap':
@@ -284,6 +287,12 @@ class Handler(BaseHTTPRequestHandler):
             if op=='stage':
                 return self.send(stage(j),'application/octet-stream')
             require(j.get('confirmed') is True,'Нет подтверждения')
+            if op in ('sunoConnect','sunoRun','sunoDisconnect'):
+                import suno_bridge
+                return self.send(suno_bridge.run(j))
+            if op=='native':
+                import native
+                return self.send(native.exchange(j))
             if op=='chat':
                 return self.send(metering.chat(j))
             if op in ('script','compare','direction'):

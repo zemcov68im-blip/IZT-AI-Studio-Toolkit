@@ -86,8 +86,12 @@ with tempfile.TemporaryDirectory() as d:
             for vocal in (True,False):
                 providers.remote(dict(op='music',text='Test',seconds=4,vocal=vocal))
                 assert mock.call_args.args[2]['force_instrumental'] is not vocal
-            mock.return_value=b'{"output":[{"type":"image_generation_call","result":"AA=="}]}'
-            assert providers.remote(dict(op='image',prompt='Test',image=[data]))['data'].endswith('AA==')
+            import image26
+            p=image26.payload(dict(prompt='Test',image=[data],settings=dict(engine='flare',format='webp',size='3840x2160',quality='max',complexity='medium',background='transparent')))
+            assert p['model']=='gpt-image-2.6-flare' and p['images'][0]['image_url']==data and not p['store']
+            rejects(lambda:image26.payload(dict(prompt='Test',settings=dict(format='jpeg',background='transparent'))))
+            rejects(lambda:image26.payload(dict(prompt='Test',settings=dict(size='123x456'))))
+            rejects(lambda:image26.payload(dict(prompt='Test',image=[data]*17)))
     if shutil.which('ffmpeg') and shutil.which('ffprobe'):
         def tone(freq):
             b=io.BytesIO()
@@ -119,7 +123,7 @@ with tempfile.TemporaryDirectory() as d:
         print('MP4 test passed, 48 frames, three distinct audio signals present')
     if shutil.which('blender'):
         for ext,header in [('blend',b'BLENDER'),('fbx',b'Kaydara')]:
-            data=providers.stage(dict(ext=ext,ratio='16:9',fps=24,frames=36,count=2,lens=40,move=5,size=1))
+            data=providers.stage(dict(ext=ext,ratio='16:9',fps=24,frames=36,count=2,lens=40,move=5,size=1,objects=[[-2,1,1,3,2]],angle=20,depth=7))
             assert data.startswith(header)
     print('Local workspace tests passed')
 

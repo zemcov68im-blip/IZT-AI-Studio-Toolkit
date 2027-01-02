@@ -27,8 +27,11 @@ def finish(name,scale,color):
     mat.diffuse_color=(*color,1.0)
     obj.data.materials.append(mat)
 
-bpy.ops.mesh.primitive_plane_add(size=24)
+bpy.ops.mesh.primitive_plane_add(size=96)
 finish('Stage',(1,1,1),(.12,.15,.19))
+for i,(x,y,w,d,h) in enumerate(job.get('objects',[])):
+    bpy.ops.mesh.primitive_cube_add(size=1,location=(x,y,h/2))
+    finish('Block %02d'%(i+1),(w,d,h),(.61,.39,.2))
 for i in range(job['count']):
     x=(i-(job['count']-1)/2)*1.4
     col=[(.2,.8,.42),(.9,.35,.08),(.24,.38,.9)][i%3]
@@ -48,11 +51,13 @@ cam.name='IZT Camera'
 cam.data.lens=job['lens']
 r=[5.8,3.8,1.85,1.15,10][job['size']]*job['lens']/40
 r*=max(1,job['count']/2) if job['size'] in (0,4) else 1
+r=job.get('depth',r)
 m=job['move']
-focus=1.5 if job['size'] in (2,3) else 1
+focus=1.5 if job['size'] in (2,3) and 'depth' not in job else 1
 for frame in sorted(set([1,sc.frame_end])):
     t=(frame-1)/max(1,sc.frame_end-1)
     angle=(t-.5)*math.pi*.55 if m==4 else 0
+    angle+=math.radians(job.get('angle',0))
     d=r*(1-.26*t if m==1 else 1+.3*t if m==2 else 1)
     shift=(t-.5)*r*.35 if m==5 else 0
     cam.location=(math.sin(angle)*d+shift,-math.cos(angle)*d,1.55)
